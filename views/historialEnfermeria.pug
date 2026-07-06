@@ -35,7 +35,7 @@ block content
     h4 Plan de Cuidados
     .info-group
       span.label Cuidado del Catálogo:
-      span.value #{evaluacion.CuidadoPaciente ? evaluacion.CuidadoPaciente.descripcion : 'No especificado'}
+      span.value #{evaluacion.Cuidado ? evaluacion.Cuidado.descripcion : 'No especificado'}
     .info-group
       span.label Observaciones / Detalles:
       p.value #{evaluacion.plan_cuidados || 'Sin detalles adicionales.'}

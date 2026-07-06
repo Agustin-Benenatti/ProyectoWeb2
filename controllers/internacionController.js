@@ -453,8 +453,13 @@ const mostrarHistorialEnfermeria= async (req, res) => {
         
         const evaluacion = await EvaluacionEnfermeria.findOne({
             where: { id_internacion },
-            include: [CuidadoPaciente]
+            
+            include: [{
+                model: CuidadoPaciente,
+                as: 'Cuidado'
+            }]
         });
+        
 
         if (!evaluacion) {
             return res.status(404).send('No se encontró una evaluación de enfermería para este paciente.');

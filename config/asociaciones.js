@@ -18,6 +18,7 @@ const TipoAdmision = require('../models/TipoAdmisionModels');
 const Enfermero = require('../models/EnfermeroModels');
 const EvaluacionEnfermeria = require('../models/EvaluacionEnfermeriaModels');
 const CuidadosPaciente = require('../models/CuidadosPacienteModels');
+const AsignacionCama = require("../models/AsignacionCamaModels");
 
 // Asociación MEDICO
 Medico.belongsTo(Especializacion, { foreignKey: 'id_especializacion' });
@@ -73,6 +74,13 @@ Ala.hasMany(Habitacion, { foreignKey: 'id_ala', as:"Habitaciones" });
 Habitacion.hasMany(Cama, { foreignKey: 'id_habitacion' ,as: "Camas" });
 Cama.belongsTo(Habitacion, { foreignKey: 'id_habitacion', as: "Habitacion" });
 
+// Asociacion AsignacionCama
+AsignacionCama.belongsTo(Internacion, { foreignKey: "id_internacion" });
+Internacion.hasMany(AsignacionCama, { foreignKey: "id_internacion" });
+
+AsignacionCama.belongsTo(Cama, { foreignKey: "id_cama" });
+Cama.hasMany(AsignacionCama, { foreignKey: "id_cama" });
+
 // Asociación ENFERMERIA
 Internacion.hasMany(EvaluacionEnfermeria, { foreignKey: 'id_internacion' });
 EvaluacionEnfermeria.belongsTo(Internacion, { foreignKey: 'id_internacion' });
@@ -80,15 +88,5 @@ EvaluacionEnfermeria.belongsTo(Internacion, { foreignKey: 'id_internacion' });
 EvaluacionEnfermeria.belongsTo(Enfermero, { foreignKey: 'id_enfermero' });
 Enfermero.hasMany(EvaluacionEnfermeria, { foreignKey: 'id_enfermero' });
 
-EvaluacionEnfermeria.belongsTo(CuidadosPaciente, { foreignKey: 'id_cuidados_paciente' });
-CuidadosPaciente.hasMany(EvaluacionEnfermeria, { foreignKey: 'id_cuidados_paciente' });
-
-const AsignacionCama = require("../models/AsignacionCamaModels");
-
-// Asociacion AsignacionCama
-AsignacionCama.belongsTo(Internacion, { foreignKey: "id_internacion" });
-Internacion.hasMany(AsignacionCama, { foreignKey: "id_internacion" });
-
-
-AsignacionCama.belongsTo(Cama, { foreignKey: "id_cama" });
-Cama.hasMany(AsignacionCama, { foreignKey: "id_cama" });
+EvaluacionEnfermeria.belongsTo(CuidadosPaciente, { foreignKey: 'id_cuidado_paciente', as: 'Cuidado' });
+CuidadosPaciente.hasMany(EvaluacionEnfermeria, { foreignKey: 'id_cuidado_paciente', as: 'Evaluaciones' });
