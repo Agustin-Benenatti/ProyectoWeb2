@@ -17,10 +17,21 @@ block head
     .btn { padding: 10px 20px; font-size: 16px; border-radius: 5px; margin-right: 10px; }
     .btn-primary { background-color: #007bff; border: none; color: white; }
     .btn-secondary { background-color: #6c757d; border: none; color: white; }
+    .alert-success {
+      background-color: #c8e6c9;
+      color: #256029;
+      padding: 10px;
+      margin-bottom: 20px;
+      border-radius: 5px;
+      font-weight: 600;
+      text-align: center;
+    }
 
 block content
   .container
-    h1 Evaluación Inicial de Enfermería
+    h1 Evaluación de Enfermería
+    if mensajeExito
+      .alert.alert-success= mensajeExito
     p.text-center Paciente: 
       strong #{internacion.Admision.Paciente.nombre} #{internacion.Admision.Paciente.apellido}
 
@@ -63,4 +74,4 @@ block content
 
       .form-group(style="margin-top: 30px;")
         button.btn.btn-primary(type="submit") Guardar Evaluación
-        a.btn.btn-secondary(href="/enfermeria") Cancelar
+        a.btn.btn-secondary(href=`/internacion/historial/${internacion.id_internacion}`) Cancelar

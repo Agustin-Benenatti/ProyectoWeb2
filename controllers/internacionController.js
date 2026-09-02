@@ -357,7 +357,8 @@ const crearInternacion = async (req, res) => {
       { where: { id_cama } }
     );
 
-    res.redirect(`/enfermeria/evaluar/${nuevaInternacion.id_internacion}`);
+    const mensajeExito = encodeURIComponent('La internación se creó correctamente.');
+    res.redirect(`/enfermeria/evaluar/${nuevaInternacion.id_internacion}?mensajeExito=${mensajeExito}`);
 
   } catch (error) {
     console.error('Error al crear la internación:', error);
@@ -435,7 +436,7 @@ const darAltaInternacion = async (req, res) => {
 
     if (asignacion) {
       await Cama.update(
-        { estado: true }, // La cama queda libre
+        { estado: true, higiene: false }, // La cama queda libre pero sucia
         { where: { id_cama: asignacion.id_cama } }
       );
     }
@@ -447,29 +448,41 @@ const darAltaInternacion = async (req, res) => {
   }
 };
 
-const mostrarHistorialEnfermeria= async (req, res) => {
- try {
-        const { id_internacion } = req.params;
-        
-        const evaluacion = await EvaluacionEnfermeria.findOne({
-            where: { id_internacion },
-            
-            include: [{
-                model: CuidadoPaciente,
-                as: 'Cuidado'
-            }]
-        });
-        
+const mostrarHistorialEnfermeria = async (req, res) => {
+  try {
+    const { id_internacion } = req.params;
 
-        if (!evaluacion) {
-            return res.status(404).send('No se encontró una evaluación de enfermería para este paciente.');
+    const internacion = await Internacion.findByPk(id_internacion, {
+      include: [
+        {
+          model: Admision,
+          include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni'] }]
         }
+      ]
+    });
 
-        res.render('historialEnfermeria', { evaluacion });
-    } catch (error) {
-        console.error('Error al cargar la evaluación:', error);
-        res.status(500).send('Error interno del servidor');
+    if (!internacion) {
+      return res.status(404).send('Internación no encontrada');
     }
+
+    const evaluaciones = await EvaluacionEnfermeria.findAll({
+      where: { id_internacion },
+      include: [{
+        model: CuidadoPaciente,
+        as: 'Cuidado'
+      }],
+      order: [['fecha_evaluacion', 'DESC']]
+    });
+
+    res.render('historialEnfermeria', {
+      internacion,
+      evaluaciones,
+      mainClass: ''
+    });
+  } catch (error) {
+    console.error('Error al cargar el historial de enfermería:', error);
+    res.status(500).send('Error interno del servidor');
+  }
 };
 
 module.exports = {

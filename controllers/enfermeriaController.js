@@ -55,14 +55,15 @@ const mostrarFormularioEvaluacion = async (req, res) => {
 
     if (!internacion) return res.status(404).send('Internación no encontrada');
 
-    // 1. Buscamos el catálogo de cuidados
+    // Buscamos el catálogo de cuidados
     const listaCuidados = await CuidadosPaciente.findAll();
 
-    // 2. Pasamos la lista a la vista
+    // Pasamos la lista a la vista
     res.render('evaluacionEnfermeria', {
       mainClass: '',
       internacion,
-      listaCuidados 
+      listaCuidados,
+      mensajeExito: req.query.mensajeExito || null
     });
 
   } catch (error) {
@@ -94,12 +95,13 @@ const guardarEvaluacion = async (req, res) => {
             temperatura: temperatura ? parseFloat(temperatura) : null,
             plan_cuidados: plan_cuidados,
             id_cuidado_paciente: id_cuidado_paciente,
-            observaciones: 'Evaluación inicial cargada por sistema.',
-            id_enfermero: 1
+            observaciones: 'Evaluación registrada.',
+            id_enfermero: 1,
+            fecha_evaluacion: new Date()
             
         });
 
-        res.redirect('/enfermeria')
+        res.redirect(`/internacion/historial/${id_internacion}`)
 
     }catch (error){
         console.error('Error al guardar la evaluación de enfermeria:', error);

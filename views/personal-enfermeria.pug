@@ -95,7 +95,8 @@ block content
                 else
                   span.badge-normal= admision.TipoAdmision ? admision.TipoAdmision.nombre : 'General'
               td
-                a.btn-accion(href=`/internacion/generar-internacion/${admision.id_admision}`) Asignar Cama y Evaluar
+                a.btn-accion(href=`/internacion/generar-internacion/${admision.id_admision}`, style='margin-right: 5px') Asignar Cama
+                a.btn-accion(href=`/internacion/ver-detalles/${admision.id_admision}`) Atención
 
   // Scripts
   script(src='https://code.jquery.com/jquery-3.6.0.min.js')

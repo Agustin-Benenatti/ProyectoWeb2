@@ -64,9 +64,34 @@ block head
       background-color: #9a2222;
     }
 
-    td:last-child > a {
+    .btn-higienizar {
+      background-color: #28a745;
+      color: white;
+      padding: 5px 12px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: background-color 0.3s ease;
+    }
+
+    .btn-higienizar:hover {
+      background-color: #218838;
+      color: white;
+    }
+
+    td:last-child > a, td:last-child > form {
       margin: 0 4px;
       display: inline-block;
+    }
+
+    .alert-success {
+      background-color: #c8e6c9;
+      color: #256029;
+      padding: 10px;
+      margin-bottom: 20px;
+      border-radius: 5px;
+      font-weight: 600;
+      text-align: center;
     }
 
   // Bootstrap solo para cards de cama
@@ -74,7 +99,10 @@ block head
 
 block content
   h1 Gestión de Habitaciones
-  
+
+  if mensajeExito
+    .container
+      .alert.alert-success= mensajeExito
 
   link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
 
@@ -93,16 +121,25 @@ block content
           td
             .d-flex.flex-wrap.gap-2.justify-content-center
               each cama in habitacion.Camas.slice(0, 2)
-                .card.shadow-sm(style="width: 8rem; min-height: 60px;")
+                .card.shadow-sm(style="width: 10rem; min-height: 80px;")
                   .card-body.p-2
-                    small.text-muted Cama #{cama.id_cama}
+                    small.text-muted Cama #{cama.numero_cama}
                     br
                     if cama.estado
                       span.badge.bg-success Disponible
                     else
                       span.badge.bg-danger Ocupada
-          //EDITE LOS BOTONES PARA QUE NO SE ROMPA LA VISTA, HASTA QUE CORRIJAN LO PEDIDO PARA REGULARIZAR..            
+                    br
+                    if cama.higiene
+                      span.badge.bg-info Higienizada
+                    else
+                      span.badge.bg-warning.text-dark Sucia
           td
+            each cama in habitacion.Camas.slice(0, 2)
+              if cama.estado && !cama.higiene
+                form(method='POST', action=`/habitacion/${cama.id_cama}/higienizar`, style='display:inline')
+                  input(type='hidden', name='_method', value='PATCH')
+                  button(type='submit', class='btn-higienizar') Higienizar
             a(href=`#`, class='btn-editar') Modificar 
             a(href=`#`, class='btn-eliminar') Eliminar
 
@@ -117,4 +154,11 @@ block content
           url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
         }
       });
+
+      // Ocultar alertas después de 3 segundos
+      setTimeout(function () {
+        $('.alert').fadeOut('slow', function () {
+          $(this).remove();
+        });
+      }, 3000);
     });

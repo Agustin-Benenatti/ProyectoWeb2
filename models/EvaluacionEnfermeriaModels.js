@@ -70,7 +70,11 @@ EvaluacionEnfermeria.init (
             type: DataTypes.STRING,
             allowNull: false,
         },
-       
+        fecha_evaluacion: {
+            type: DataTypes.DATE,
+            allowNull: false,
+            defaultValue: DataTypes.NOW,
+        },
     },
     {
         sequelize,
