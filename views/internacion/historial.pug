@@ -86,13 +86,21 @@ block content
 
     .acciones-top
       if usuario && ['admin', 'enfermero'].includes(usuario.rol) && internacion.estado
-        a.btn-nueva-evaluacion(href=`/enfermeria/evaluar/${internacion.id_internacion}` style="margin-top:0;") + Nueva Evaluación
-      a.btn-secondary(href="/internacion" style="margin-left:8px;") Volver al Panel
+        a.btn-nueva-evaluacion(href=`/enfermeria/evaluar/${internacion.id_internacion}` style="margin-top:0; margin-right:8px;") + Nueva Evaluación
+      if internacion.estado
+        a.btn-secondary(href=`/internacion/${internacion.id_internacion}/trasladar` style="margin-right:8px;") Trasladar
+      if usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
+        a.btn-secondary(href=`/internacion/${internacion.id_internacion}/cancelar` style="margin-right:8px;") Cancelar internación
+      a.btn-secondary(href="/internacion") Volver al Panel
     
     .info-paciente
       p: strong Paciente: #{internacion.Admision.Paciente.nombre} #{internacion.Admision.Paciente.apellido}
       p: strong DNI: #{internacion.Admision.Paciente.dni}
       p: strong Internación N°: #{internacion.id_internacion}
+      if internacion.motivo_cancelacion
+        p(style="color:#b71c1c; font-weight:600;") Internación cancelada: #{internacion.motivo_cancelacion}
+      else if !internacion.estado
+        p(style="color:#256029; font-weight:600;") Internación finalizada por alta#{internacion.fecha_salida ? ' el ' + new Date(internacion.fecha_salida).toLocaleDateString('es-AR') : ''}.
 
     if alergiasPaciente && alergiasPaciente.length > 0
       div(style="background:#ffebee; border:1px solid #ef9a9a; color:#b71c1c; padding:10px; border-radius:5px; margin-bottom:20px;")

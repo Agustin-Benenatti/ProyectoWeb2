@@ -19,7 +19,7 @@ const authController = require('./controllers/authController');
 const dashboardController = require('./controllers/dashboardController');
 const medicoController = require('./controllers/medicoController');
 const enfermeriaController = require('./controllers/enfermeriaController');
-const { autenticado, soloRol, redirigirPorRol } = require('./middlewares/auth');
+const { autenticado, soloRol, redirigirPorRol, limitarLogin } = require('./middlewares/auth');
 
 require('./config/asociaciones');
 
@@ -42,7 +42,7 @@ app.use(methodOverride((req, res) => {
 // Rutas públicas (login)
 // ---------------------------------------------------------------------------
 app.get('/login', authController.mostrarLogin);
-app.post('/login', authController.login);
+app.post('/login', limitarLogin, authController.login);
 app.post('/logout', authController.logout);
 
 // ---------------------------------------------------------------------------
@@ -80,6 +80,7 @@ app.use((req, res) => {
 });
 
 
-app.listen(3000, () => {
-    console.log('Servidor iniciado en el puerto 3000');
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Servidor iniciado en el puerto ${PORT}`);
 });

@@ -276,8 +276,13 @@ const crearCama = async (req, res) => {
         if (!habitacion) return res.status(404).send('Habitación no encontrada');
 
         const numero = parseInt(req.body.numero_cama, 10);
-        if (!Number.isInteger(numero) || numero <= 0) {
-            return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('El número de cama es inválido.')}`);
+        if (![1, 2].includes(numero)) {
+            return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('El número de cama debe ser 1 o 2.')}`);
+        }
+
+        const totalCamas = await Cama.count({ where: { id_habitacion: habitacion.id_habitacion } });
+        if (totalCamas >= 2) {
+            return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('La habitación ya tiene 2 camas.')}`);
         }
 
         const existente = await Cama.findOne({
@@ -307,8 +312,8 @@ const actualizarCama = async (req, res) => {
         if (!cama) return res.status(404).send('Cama no encontrada');
 
         const numero = parseInt(req.body.numero_cama, 10);
-        if (!Number.isInteger(numero) || numero <= 0) {
-            return res.redirect(`/habitacion/${cama.id_habitacion}/editar?error=${encodeURIComponent('El número de cama es inválido.')}`);
+        if (![1, 2].includes(numero)) {
+            return res.redirect(`/habitacion/${cama.id_habitacion}/editar?error=${encodeURIComponent('El número de cama debe ser 1 o 2.')}`);
         }
 
         const existente = await Cama.findOne({

@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Usuario = require('../models/UsuarioModels');
-const { JWT_SECRET, dashboardPorRol, firmarToken, COOKIE_OPCIONES } = require('../middlewares/auth');
+const { JWT_SECRET, dashboardPorRol, firmarToken, COOKIE_OPCIONES, limpiarIntentos } = require('../middlewares/auth');
 
 const mostrarLogin = async (req, res) => {
   // Si ya tiene una sesión válida, lo mando a su dashboard o a cambiar la contraseña.
@@ -19,18 +19,24 @@ const mostrarLogin = async (req, res) => {
     res.clearCookie('token');
   }
 
-  res.render('auth/login', { error: null, email: '' });
+  res.render('auth/login', {
+    error: null,
+    email: '',
+    mostrarDemo: process.env.NODE_ENV !== 'production',
+  });
 };
 
 const login = async (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase();
   const password = req.body.password || '';
+  const mostrarDemo = process.env.NODE_ENV !== 'production';
 
   try {
     if (!email || !password) {
       return res.status(400).render('auth/login', {
         error: 'Ingresá tu email y contraseña.',
         email,
+        mostrarDemo,
       });
     }
 
@@ -40,6 +46,7 @@ const login = async (req, res) => {
       return res.status(401).render('auth/login', {
         error: 'Email o contraseña incorrectos.',
         email,
+        mostrarDemo,
       });
     }
 
@@ -48,12 +55,14 @@ const login = async (req, res) => {
       return res.status(401).render('auth/login', {
         error: 'Email o contraseña incorrectos.',
         email,
+        mostrarDemo,
       });
     }
 
     const token = firmarToken(usuario);
 
     res.cookie('token', token, COOKIE_OPCIONES);
+    limpiarIntentos(req.ip || (req.connection && req.connection.remoteAddress));
 
     // Primer ingreso: obligamos a cambiar la contraseña.
     if (usuario.debe_cambiar_password) {
@@ -66,6 +75,7 @@ const login = async (req, res) => {
     return res.status(500).render('auth/login', {
       error: 'Ocurrió un error al iniciar sesión.',
       email,
+      mostrarDemo,
     });
   }
 };

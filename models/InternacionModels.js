@@ -20,7 +20,7 @@ Internacion.init (
                 model: Habitacion,
                 key: "id_habitacion",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         id_admision: {
             type: DataTypes.INTEGER,
@@ -38,7 +38,7 @@ Internacion.init (
                 model: MotivoInternacion,
                 key:"id_motivo_internacion",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         fecha_ingreso: {
             type: DataTypes.DATE,
@@ -58,6 +58,10 @@ Internacion.init (
         },
         seguimiento_alta: {
             type: DataTypes.TEXT,
+            allowNull: true,
+        },
+        motivo_cancelacion: {
+            type: DataTypes.STRING,
             allowNull: true,
         },
         estado: {

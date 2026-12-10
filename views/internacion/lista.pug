@@ -126,8 +126,11 @@ block content
                   
               td
                 a.btn-historial(href=`/internacion/historial/${internacion.id_internacion}`) Historial
-                if internacion.estado && usuario && (usuario.rol === 'medico' || usuario.rol === 'admin')
-                  a(href=`/internacion/${internacion.id_internacion}/alta`, class='btn-eliminar', style='display:inline-block') Dar Alta
+                if internacion.estado
+                  a(href=`/internacion/${internacion.id_internacion}/trasladar`, class='btn-editar', style='display:inline-block; margin-right:5px;') Trasladar
+                  if usuario && ['admin', 'medico'].includes(usuario.rol)
+                    a(href=`/internacion/${internacion.id_internacion}/cancelar`, class='btn-eliminar', style='display:inline-block; margin-right:5px;') Cancelar
+                    a(href=`/internacion/${internacion.id_internacion}/alta`, class='btn-eliminar', style='display:inline-block') Dar Alta
                 else if !internacion.estado
                   span.text-muted Ya fue dada de alta
              

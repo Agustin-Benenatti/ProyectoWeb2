@@ -1,4 +1,5 @@
 const sequelize = require("./db")
+const aplicarIntegridad = require("./dbConstraints");
 
 require("../models/AdmisionModels");
 require("../models/CamaModels");
@@ -37,8 +38,11 @@ require("../models/AntecedenteFamiliarModels");
     try {
       console.log("Conectando a la base de datos...");
       await sequelize.sync({ force: false }); //force, borra todos los datos de la bd y los vuelve a crear
+      await aplicarIntegridad();
       console.log("¡Las tablas fueron creadas con éxito!");
+      await sequelize.close();
     } catch (error) {
       console.error("Error en la base de datos:", error);
+      await sequelize.close().catch(() => {});
     }
   })();

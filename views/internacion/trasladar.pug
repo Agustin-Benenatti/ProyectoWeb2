@@ -1,0 +1,83 @@
+extends ../layout
+block head
+  style.
+    .caja {
+      max-width: 640px;
+      margin: 30px auto;
+      background: #fff;
+      border: 1px solid #e0e6ed;
+      border-radius: 10px;
+      padding: 26px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+    h1 { font-size: 23px; color: #0d47a1; margin: 0 0 6px; }
+    .subtitulo { color: #555; font-size: 14px; margin-bottom: 18px; }
+    .info { background: #f5f8fb; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; font-size: 14px; }
+    .info div { margin: 3px 0; }
+    label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    .acciones { text-align: center; margin-top: 22px; }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      font-size: 15px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      margin: 0 5px;
+    }
+    .btn-primary { background: #1976d2; color: #fff; }
+    .btn-primary:hover { background: #115293; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .alert-error {
+      background: #ffcdd2;
+      color: #b71c1c;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 16px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .sin-camas { color: #b71c1c; font-weight: 600; text-align: center; padding: 12px; }
+
+block content
+  - const paciente = internacion.Admision ? internacion.Admision.Paciente : null
+  - const camaActual = internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+  .caja
+    h1 Trasladar paciente
+    .subtitulo Internación N° #{internacion.id_internacion}
+
+    .info
+      div: strong Paciente: #{paciente ? paciente.apellido + ', ' + paciente.nombre : '—'}
+      div: strong DNI: #{paciente ? paciente.dni : '—'}
+      div: strong Habitación actual: #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'}
+      div: strong Cama actual: #{camaActual ? camaActual.numero_cama : '—'}
+
+    if error
+      .alert-error= error
+
+    if habitaciones && habitaciones.length > 0
+      form(action=`/internacion/${internacion.id_internacion}/trasladar` method="POST")
+        input(type="hidden" name="_method" value="PATCH")
+        label(for="id_cama") Nueva cama disponible
+        select#id_cama(name="id_cama" required)
+          option(value="" disabled selected) Seleccionar cama...
+          each habitacion in habitaciones
+            each cama in habitacion.Camas
+              option(value=cama.id_cama)
+                | Hab. #{habitacion.nro_habitacion} - Cama #{cama.numero_cama}#{habitacion.Ala ? ' (' + habitacion.Ala.nombre_ala + ')' : ''}
+        .acciones
+          button.btn.btn-primary(type="submit") Confirmar traslado
+          a.btn.btn-secondary(href=`/internacion/historial/${internacion.id_internacion}`) Cancelar
+    else
+      p.sin-camas No hay camas libres e higienizadas para trasladar al paciente.
+      .acciones
+        a.btn.btn-secondary(href=`/internacion/historial/${internacion.id_internacion}`) Volver

@@ -29,7 +29,7 @@ PacienteAlergia.init(
                 model: Alergia,
                 key: "id_alergia",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         gravedad: {
             type: DataTypes.STRING,

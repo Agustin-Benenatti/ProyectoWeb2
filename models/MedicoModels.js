@@ -20,7 +20,7 @@ Medico.init (
                 model: Especializacion,
                 key: "id_especializacion",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         nro_matricula:{
             type: DataTypes.INTEGER,

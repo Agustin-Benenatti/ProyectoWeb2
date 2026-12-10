@@ -121,9 +121,15 @@ async function seed() {
     const camas = [];
     for (const habitacion of habitacionesCreadas) {
       camas.push(
-        { id_habitacion: habitacion.id_habitacion, numero_cama: 1, estado: true, higiene: true },
-        { id_habitacion: habitacion.id_habitacion, numero_cama: 2, estado: true, higiene: true }
+        { id_habitacion: habitacion.id_habitacion, numero_cama: 1, estado: true, higiene: true }
       );
+
+      // Las primeras 5 habitaciones de cada ala tienen 2 camas; el resto, 1.
+      if (habitacion.nro_habitacion % 100 <= 5) {
+        camas.push(
+          { id_habitacion: habitacion.id_habitacion, numero_cama: 2, estado: true, higiene: true }
+        );
+      }
     }
     const camasCreadas = await Cama.bulkCreate(camas);
     const camaDe = (nroHabitacion, numero) =>

@@ -38,7 +38,7 @@ EvaluacionEnfermeria.init (
                 model: CuidadoPaciente,
                 key: "id_cuidado_paciente",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         sintomas: {
             type: DataTypes.STRING,

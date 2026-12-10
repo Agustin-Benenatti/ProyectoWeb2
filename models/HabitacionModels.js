@@ -20,7 +20,7 @@ Habitacion.init (
                 model: Ala,
                 key: "id_ala",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         nro_habitacion: {
             type: DataTypes.INTEGER,
@@ -37,6 +37,12 @@ Habitacion.init (
         tableName: "habitacion",
         freezeTableName: true,
         timestamps: false,
+        indexes: [
+            {
+                unique: true,
+                fields: ["id_ala", "nro_habitacion"],
+            },
+        ],
     }
 )
 module.exports = Habitacion;

@@ -20,7 +20,7 @@ Paciente.init(
                 model: ObraSocial,
                 key: "id_obra_social",
             },
-            onDelete: "CASCADE",
+            onDelete: "SET NULL",
         },
         nombre:{
             type: DataTypes.STRING,
@@ -50,7 +50,7 @@ Paciente.init(
         },
        
         fecha_nacimiento: {
-            type: DataTypes.DATE,
+            type: DataTypes.DATEONLY,
             allowNull: false,
         },
         direccion: {

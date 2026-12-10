@@ -1,7 +1,11 @@
 const jwt = require('jsonwebtoken');
 const Usuario = require('../models/UsuarioModels');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-cambiar';
+const JWT_SECRET = process.env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET no está definido. Configuralo en el archivo .env.');
+}
 
 // Tiempo máximo de inactividad antes de cerrar la sesión.
 const SESION_MINUTOS = parseInt(process.env.SESSION_TIMEOUT_MINUTES || '10', 10);
@@ -11,7 +15,40 @@ const SESION_MS = SESION_MINUTOS * 60 * 1000;
 const COOKIE_OPCIONES = {
   httpOnly: true,
   sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production',
   maxAge: SESION_MS,
+};
+
+// Límite simple de intentos de login (en memoria).
+const LOGIN_MAX_INTENTOS = 10;
+const LOGIN_VENTANA_MS = 15 * 60 * 1000;
+const intentosLogin = new Map();
+
+const limitarLogin = (req, res, next) => {
+  const clave = req.ip || (req.connection && req.connection.remoteAddress) || 'anonimo';
+  const ahora = Date.now();
+  const registro = intentosLogin.get(clave) || { count: 0, inicio: ahora };
+
+  if (ahora - registro.inicio > LOGIN_VENTANA_MS) {
+    registro.count = 0;
+    registro.inicio = ahora;
+  }
+
+  if (registro.count >= LOGIN_MAX_INTENTOS) {
+    return res.status(429).render('auth/login', {
+      error: 'Demasiados intentos de inicio de sesión. Esperá unos minutos.',
+      email: '',
+      mostrarDemo: process.env.NODE_ENV !== 'production',
+    });
+  }
+
+  registro.count += 1;
+  intentosLogin.set(clave, registro);
+  next();
+};
+
+const limpiarIntentos = (ip) => {
+  if (ip) intentosLogin.delete(ip);
 };
 
 // Rutas de inicio (dashboard) según el rol del usuario.
@@ -94,4 +131,6 @@ module.exports = {
   autenticado,
   soloRol,
   redirigirPorRol,
+  limitarLogin,
+  limpiarIntentos,
 };

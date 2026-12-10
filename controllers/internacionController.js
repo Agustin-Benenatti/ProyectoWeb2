@@ -348,8 +348,260 @@ const mostrarListaInternacion = async (req, res) => {
   }
 };
 
-const mostrarFormularioAlta = async (req, res) => {
+// Datos para trasladar una internación a otra cama.
+const cargarDatosTraslado = async (idInternacion) => {
+  const internacion = await Internacion.findByPk(idInternacion, {
+    include: [
+      {
+        model: Admision,
+        include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni', 'sexo'] }],
+      },
+      { model: Habitacion, attributes: ['nro_habitacion'] },
+      {
+        model: AsignacionCama,
+        include: [{ model: Cama, attributes: ['numero_cama'] }],
+      },
+    ],
+  });
+
+  if (!internacion) return null;
+
+  const habitaciones = await Habitacion.findAll({
+    where: { estado: true },
+    include: [
+      {
+        model: Cama,
+        as: 'Camas',
+        where: { estado: true, higiene: true },
+        required: true,
+        attributes: ['id_cama', 'numero_cama'],
+      },
+      { model: Ala, as: 'Ala', attributes: ['nombre_ala'] },
+    ],
+    order: [
+      [{ model: Ala, as: 'Ala' }, 'nombre_ala', 'ASC'],
+      ['nro_habitacion', 'ASC'],
+    ],
+  });
+
+  return { internacion, habitaciones };
+};
+
+const mostrarFormularioTraslado = async (req, res) => {
   try {
+    const datos = await cargarDatosTraslado(req.params.id_internacion);
+    if (!datos) return res.status(404).send('Internación no encontrada');
+
+    if (!datos.internacion.estado) {
+      return res.redirect(`/internacion?mensajeError=${encodeURIComponent('La internación no está activa.')}`);
+    }
+
+    res.render('internacion/trasladar', {
+      mainClass: '',
+      ...datos,
+      error: null,
+    });
+  } catch (error) {
+    console.error('Error al mostrar el traslado:', error);
+    res.status(500).send('Error al mostrar el traslado');
+  }
+};
+
+const trasladarInternacion = async (req, res) => {
+  try {
+    const datos = await cargarDatosTraslado(req.params.id_internacion);
+    if (!datos) return res.status(404).send('Internación no encontrada');
+
+    const { internacion } = datos;
+    if (!internacion.estado) {
+      return res.redirect(`/internacion?mensajeError=${encodeURIComponent('La internación no está activa.')}`);
+    }
+
+    const renderError = (error, status = 400) =>
+      res.status(status).render('internacion/trasladar', {
+        mainClass: '',
+        ...datos,
+        error,
+      });
+
+    const idCama = parseInt(req.body.id_cama, 10);
+    const cama = await Cama.findByPk(idCama);
+
+    if (!cama || !cama.estado || !cama.higiene) {
+      return renderError('La cama seleccionada no está libre y higienizada.');
+    }
+
+    const habitacion = await Habitacion.findByPk(cama.id_habitacion);
+    if (!habitacion || !habitacion.estado) {
+      return renderError('La habitación seleccionada no está disponible.');
+    }
+
+    const paciente = internacion.Admision ? internacion.Admision.Paciente : null;
+    const sexo = paciente ? paciente.sexo : null;
+
+    const internacionesDestino = await Internacion.findAll({
+      where: { id_habitacion: cama.id_habitacion, estado: true },
+      include: [{
+        model: Admision,
+        include: [{ model: Paciente, attributes: ['sexo'] }],
+      }],
+    });
+
+    const haySexoOpuesto = internacionesDestino.some(
+      (otra) =>
+        otra.id_internacion !== Number(internacion.id_internacion) &&
+        otra.Admision &&
+        otra.Admision.Paciente &&
+        otra.Admision.Paciente.sexo !== sexo
+    );
+
+    if (haySexoOpuesto) {
+      return renderError('La habitación ya tiene un paciente de sexo diferente.');
+    }
+
+    const asignacion = await AsignacionCama.findOne({
+      where: { id_internacion: internacion.id_internacion },
+    });
+
+    if (asignacion && Number(asignacion.id_cama) === Number(cama.id_cama)) {
+      return renderError('El paciente ya está en esa cama.');
+    }
+
+    await sequelize.transaction(async (transaction) => {
+      if (asignacion) {
+        await Cama.update(
+          { estado: true, higiene: false },
+          { where: { id_cama: asignacion.id_cama }, transaction }
+        );
+        await asignacion.update({ id_cama: cama.id_cama }, { transaction });
+      } else {
+        await AsignacionCama.create(
+          { id_internacion: internacion.id_internacion, id_cama: cama.id_cama },
+          { transaction }
+        );
+      }
+
+      await Cama.update({ estado: false }, { where: { id_cama: cama.id_cama }, transaction });
+      await internacion.update({ id_habitacion: cama.id_habitacion }, { transaction });
+    });
+
+    res.redirect(`/internacion/historial/${internacion.id_internacion}?mensajeExito=${encodeURIComponent('Paciente trasladado correctamente.')}`);
+  } catch (error) {
+    console.error('Error al trasladar la internación:', error);
+    res.status(500).send('Error al trasladar la internación');
+  }
+};
+
+// Cuenta los registros clínicos de una internación.
+const contarRegistrosClinicos = async (idInternacion) => {
+  const [evaluaciones, partes, estudios, indicaciones] = await Promise.all([
+    EvaluacionEnfermeria.count({ where: { id_internacion: idInternacion } }),
+    ParteMedico.count({ where: { id_internacion: idInternacion } }),
+    Estudio.count({ where: { id_internacion: idInternacion } }),
+    IndicacionEnfermeria.count({ where: { id_internacion: idInternacion } }),
+  ]);
+
+  return evaluaciones + partes + estudios + indicaciones;
+};
+
+const cargarDatosCancelacion = async (idInternacion) => {
+  const internacion = await Internacion.findByPk(idInternacion, {
+    include: [
+      {
+        model: Admision,
+        include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni'] }],
+      },
+      { model: Habitacion, attributes: ['nro_habitacion'] },
+      {
+        model: AsignacionCama,
+        include: [{ model: Cama, attributes: ['numero_cama'] }],
+      },
+    ],
+  });
+
+  if (!internacion) return null;
+
+  const registros = await contarRegistrosClinicos(idInternacion);
+  return { internacion, registros };
+};
+
+const mostrarFormularioCancelacion = async (req, res) => {
+  try {
+    if (!req.usuario || !['admin', 'medico'].includes(req.usuario.rol)) {
+      return res.status(403).render('errores/403', { mainClass: '' });
+    }
+
+    const datos = await cargarDatosCancelacion(req.params.id_internacion);
+    if (!datos) return res.status(404).send('Internación no encontrada');
+
+    if (!datos.internacion.estado) {
+      return res.redirect(`/internacion?mensajeError=${encodeURIComponent('La internación no está activa.')}`);
+    }
+
+    res.render('internacion/cancelar', {
+      mainClass: '',
+      ...datos,
+      error: null,
+    });
+  } catch (error) {
+    console.error('Error al mostrar la cancelación:', error);
+    res.status(500).send('Error al mostrar la cancelación');
+  }
+};
+
+const cancelarInternacion = async (req, res) => {
+  try {
+    if (!req.usuario || !['admin', 'medico'].includes(req.usuario.rol)) {
+      return res.status(403).render('errores/403', { mainClass: '' });
+    }
+
+    const datos = await cargarDatosCancelacion(req.params.id_internacion);
+    if (!datos) return res.status(404).send('Internación no encontrada');
+
+    const { internacion, registros } = datos;
+
+    if (!internacion.estado) {
+      return res.redirect(`/internacion?mensajeError=${encodeURIComponent('La internación no está activa.')}`);
+    }
+
+    if (registros > 0) {
+      return res.status(400).render('internacion/cancelar', {
+        mainClass: '',
+        ...datos,
+        error: 'La internación ya tiene registros clínicos. Usá el alta médica en lugar de cancelarla.',
+      });
+    }
+
+    const motivo = (req.body.motivo_cancelacion || '').trim().slice(0, 255)
+      || 'Cancelación por error de carga';
+
+    await sequelize.transaction(async (transaction) => {
+      const asignacion = await AsignacionCama.findOne({
+        where: { id_internacion: internacion.id_internacion },
+        transaction,
+      });
+
+      if (asignacion) {
+        await Cama.update(
+          { estado: true, higiene: false },
+          { where: { id_cama: asignacion.id_cama }, transaction }
+        );
+      }
+
+      await internacion.update(
+        { estado: false, fecha_salida: new Date(), motivo_cancelacion: motivo },
+        { transaction }
+      );
+    });
+
+    res.redirect(`/internacion?mensajeExito=${encodeURIComponent('Internación cancelada correctamente.')}`);
+  } catch (error) {
+    console.error('Error al cancelar la internación:', error);
+    res.status(500).send('Error al cancelar la internación');
+  }
+};
+
+const mostrarFormularioAlta = async (req, res) => {  try {
     if (!req.usuario || !['medico', 'admin'].includes(req.usuario.rol)) {
       return res.status(403).render('errores/403', { mainClass: '' });
     }
@@ -511,5 +763,9 @@ module.exports = {
   mostrarListaInternacion,
   mostrarFormularioAlta,
   darAltaInternacion,
+  mostrarFormularioTraslado,
+  trasladarInternacion,
+  mostrarFormularioCancelacion,
+  cancelarInternacion,
   mostrarHistorialEnfermeria,
 };

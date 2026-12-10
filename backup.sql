@@ -50,7 +50,7 @@ CREATE TABLE `admision` (
 
 LOCK TABLES `admision` WRITE;
 /*!40000 ALTER TABLE `admision` DISABLE KEYS */;
-INSERT INTO `admision` VALUES (1,1,1,'2026-12-08 16:55:51',1),(2,2,2,'2026-12-09 16:55:51',1),(3,3,3,'2026-12-10 16:55:51',1),(4,4,1,'2026-12-03 16:55:51',1),(5,5,1,'2026-12-07 16:55:51',1),(6,6,2,'2026-12-10 16:55:51',1),(7,7,1,'2026-12-10 16:55:51',1);
+INSERT INTO `admision` VALUES (1,1,1,'2026-12-08 17:35:01',1),(2,2,2,'2026-12-09 17:35:01',1),(3,3,3,'2026-12-10 17:35:01',1),(4,4,1,'2026-12-03 17:35:01',1),(5,5,1,'2026-12-07 17:35:01',1),(6,6,2,'2026-12-10 17:35:01',1),(7,7,1,'2026-12-10 17:35:01',1);
 /*!40000 ALTER TABLE `admision` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -64,7 +64,8 @@ DROP TABLE IF EXISTS `ala`;
 CREATE TABLE `ala` (
   `id_ala` int NOT NULL AUTO_INCREMENT,
   `nombre_ala` varchar(255) NOT NULL,
-  PRIMARY KEY (`id_ala`)
+  PRIMARY KEY (`id_ala`),
+  UNIQUE KEY `nombre_ala` (`nombre_ala`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -126,7 +127,8 @@ CREATE TABLE `antecedente` (
   KEY `id_paciente` (`id_paciente`),
   KEY `id_enfermero` (`id_enfermero`),
   CONSTRAINT `antecedente_ibfk_1` FOREIGN KEY (`id_paciente`) REFERENCES `paciente` (`id_paciente`) ON DELETE CASCADE,
-  CONSTRAINT `antecedente_ibfk_2` FOREIGN KEY (`id_enfermero`) REFERENCES `enfermero` (`id_enfermero`) ON DELETE SET NULL
+  CONSTRAINT `antecedente_ibfk_2` FOREIGN KEY (`id_enfermero`) REFERENCES `enfermero` (`id_enfermero`) ON DELETE SET NULL,
+  CONSTRAINT `chk_antecedente_tipo` CHECK ((`tipo` in (_utf8mb4'Enfermedad',_utf8mb4'Cirugía',_utf8mb4'Otro')))
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -136,7 +138,7 @@ CREATE TABLE `antecedente` (
 
 LOCK TABLES `antecedente` WRITE;
 /*!40000 ALTER TABLE `antecedente` DISABLE KEYS */;
-INSERT INTO `antecedente` VALUES (1,1,'Enfermedad','Asma','2016-12-12 16:55:51','Controlada con inhalador.',1,1,'2026-12-09 16:55:51'),(2,1,'Cirugía','Apendicectomía','2021-06-19 16:55:51','Sin complicaciones.',1,1,'2026-12-09 16:55:51'),(3,2,'Enfermedad','Hipertensión arterial','2022-11-01 16:55:51','En tratamiento.',1,1,'2026-12-09 16:55:51'),(4,4,'Cirugía','Artroplastia de cadera','2025-11-05 16:55:51','Prótesis total.',1,1,'2026-12-08 16:55:51');
+INSERT INTO `antecedente` VALUES (1,1,'Enfermedad','Asma','2016-12-12 17:35:01','Controlada con inhalador.',1,1,'2026-12-09 17:35:01'),(2,1,'Cirugía','Apendicectomía','2021-06-19 17:35:01','Sin complicaciones.',1,1,'2026-12-09 17:35:01'),(3,2,'Enfermedad','Hipertensión arterial','2022-11-01 17:35:01','En tratamiento.',1,1,'2026-12-09 17:35:01'),(4,4,'Cirugía','Artroplastia de cadera','2025-11-05 17:35:01','Prótesis total.',1,1,'2026-12-08 17:35:01');
 /*!40000 ALTER TABLE `antecedente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -170,7 +172,7 @@ CREATE TABLE `antecedente_familiar` (
 
 LOCK TABLES `antecedente_familiar` WRITE;
 /*!40000 ALTER TABLE `antecedente_familiar` DISABLE KEYS */;
-INSERT INTO `antecedente_familiar` VALUES (1,1,'Madre','Hipertensión','Diagnosticada a los 60 años.',1,1,'2026-12-09 16:55:51'),(2,2,'Padre','Diabetes tipo 2','En tratamiento con insulina.',1,1,'2026-12-09 16:55:51'),(3,3,'Abuela','Diabetes tipo 2','Sin datos adicionales.',1,1,'2026-12-09 16:55:51');
+INSERT INTO `antecedente_familiar` VALUES (1,1,'Madre','Hipertensión','Diagnosticada a los 60 años.',1,1,'2026-12-09 17:35:01'),(2,2,'Padre','Diabetes tipo 2','En tratamiento con insulina.',1,1,'2026-12-09 17:35:01'),(3,3,'Abuela','Diabetes tipo 2','Sin datos adicionales.',1,1,'2026-12-09 17:35:01');
 /*!40000 ALTER TABLE `antecedente_familiar` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -215,11 +217,12 @@ CREATE TABLE `cama` (
   `id_habitacion` int NOT NULL,
   `numero_cama` int NOT NULL,
   `estado` tinyint(1) NOT NULL DEFAULT '1',
-  `higiene` tinyint(1) DEFAULT '1',
+  `higiene` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id_cama`),
-  KEY `id_habitacion` (`id_habitacion`),
-  CONSTRAINT `cama_ibfk_1` FOREIGN KEY (`id_habitacion`) REFERENCES `habitacion` (`id_habitacion`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=81 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  UNIQUE KEY `cama_id_habitacion_numero_cama` (`id_habitacion`,`numero_cama`),
+  CONSTRAINT `cama_ibfk_1` FOREIGN KEY (`id_habitacion`) REFERENCES `habitacion` (`id_habitacion`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_cama_numero` CHECK ((`numero_cama` in (1,2)))
+) ENGINE=InnoDB AUTO_INCREMENT=61 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -228,7 +231,7 @@ CREATE TABLE `cama` (
 
 LOCK TABLES `cama` WRITE;
 /*!40000 ALTER TABLE `cama` DISABLE KEYS */;
-INSERT INTO `cama` VALUES (1,1,1,0,1),(2,1,2,1,1),(3,2,1,0,1),(4,2,2,1,1),(5,3,1,0,1),(6,3,2,1,1),(7,4,1,1,0),(8,4,2,1,1),(9,5,1,0,1),(10,5,2,1,1),(11,6,1,1,1),(12,6,2,1,1),(13,7,1,1,1),(14,7,2,1,1),(15,8,1,1,1),(16,8,2,1,1),(17,9,1,1,1),(18,9,2,1,1),(19,10,1,1,1),(20,10,2,1,1),(21,11,1,1,1),(22,11,2,1,1),(23,12,1,1,1),(24,12,2,1,1),(25,13,1,1,1),(26,13,2,1,1),(27,14,1,1,1),(28,14,2,1,1),(29,15,1,1,1),(30,15,2,1,1),(31,16,1,1,1),(32,16,2,1,1),(33,17,1,1,1),(34,17,2,1,1),(35,18,1,1,1),(36,18,2,1,1),(37,19,1,1,1),(38,19,2,1,1),(39,20,1,1,1),(40,20,2,1,1),(41,21,1,1,1),(42,21,2,1,1),(43,22,1,1,1),(44,22,2,1,1),(45,23,1,1,1),(46,23,2,1,1),(47,24,1,1,1),(48,24,2,1,1),(49,25,1,1,1),(50,25,2,1,1),(51,26,1,1,1),(52,26,2,1,1),(53,27,1,1,1),(54,27,2,1,1),(55,28,1,1,1),(56,28,2,1,1),(57,29,1,1,1),(58,29,2,1,1),(59,30,1,1,1),(60,30,2,1,1),(61,31,1,1,1),(62,31,2,1,1),(63,32,1,1,1),(64,32,2,1,1),(65,33,1,1,1),(66,33,2,1,1),(67,34,1,1,1),(68,34,2,1,1),(69,35,1,1,1),(70,35,2,1,1),(71,36,1,1,1),(72,36,2,1,1),(73,37,1,1,1),(74,37,2,1,1),(75,38,1,1,1),(76,38,2,1,1),(77,39,1,1,1),(78,39,2,1,1),(79,40,1,1,1),(80,40,2,1,1);
+INSERT INTO `cama` VALUES (1,1,1,0,1),(2,1,2,1,1),(3,2,1,0,1),(4,2,2,1,1),(5,3,1,0,1),(6,3,2,1,1),(7,4,1,1,0),(8,4,2,1,1),(9,5,1,0,1),(10,5,2,1,1),(11,6,1,1,1),(12,7,1,1,1),(13,8,1,1,1),(14,9,1,1,1),(15,10,1,1,1),(16,11,1,1,1),(17,11,2,1,1),(18,12,1,1,1),(19,12,2,1,1),(20,13,1,1,1),(21,13,2,1,1),(22,14,1,1,1),(23,14,2,1,1),(24,15,1,1,1),(25,15,2,1,1),(26,16,1,1,1),(27,17,1,1,1),(28,18,1,1,1),(29,19,1,1,1),(30,20,1,1,1),(31,21,1,1,1),(32,21,2,1,1),(33,22,1,1,1),(34,22,2,1,1),(35,23,1,1,1),(36,23,2,1,1),(37,24,1,1,1),(38,24,2,1,1),(39,25,1,1,1),(40,25,2,1,1),(41,26,1,1,1),(42,27,1,1,1),(43,28,1,1,1),(44,29,1,1,1),(45,30,1,1,1),(46,31,1,1,1),(47,31,2,1,1),(48,32,1,1,1),(49,32,2,1,1),(50,33,1,1,1),(51,33,2,1,1),(52,34,1,1,1),(53,34,2,1,1),(54,35,1,1,1),(55,35,2,1,1),(56,36,1,1,1),(57,37,1,1,1),(58,38,1,1,1),(59,39,1,1,1),(60,40,1,1,1);
 /*!40000 ALTER TABLE `cama` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -282,7 +285,7 @@ CREATE TABLE `cuidado_paciente` (
 
 LOCK TABLES `cuidado_paciente` WRITE;
 /*!40000 ALTER TABLE `cuidado_paciente` DISABLE KEYS */;
-INSERT INTO `cuidado_paciente` VALUES (1,'Control de signos vitales','2026-12-10 16:55:51'),(2,'Administración de medicación','2026-12-10 16:55:51'),(3,'Higiene y confort del paciente','2026-12-10 16:55:51'),(4,'Curaciones y control de heridas','2026-12-10 16:55:51'),(5,'Oxigenoterapia','2026-12-10 16:55:51'),(6,'Control de glucemia','2026-12-10 16:55:51'),(7,'Movilización y cambios de posición','2026-12-10 16:55:51'),(8,'Control de ingesta y diuresis','2026-12-10 16:55:51');
+INSERT INTO `cuidado_paciente` VALUES (1,'Control de signos vitales','2026-12-10 17:35:01'),(2,'Administración de medicación','2026-12-10 17:35:01'),(3,'Higiene y confort del paciente','2026-12-10 17:35:01'),(4,'Curaciones y control de heridas','2026-12-10 17:35:01'),(5,'Oxigenoterapia','2026-12-10 17:35:01'),(6,'Control de glucemia','2026-12-10 17:35:01'),(7,'Movilización y cambios de posición','2026-12-10 17:35:01'),(8,'Control de ingesta y diuresis','2026-12-10 17:35:01');
 /*!40000 ALTER TABLE `cuidado_paciente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -389,8 +392,9 @@ CREATE TABLE `estudio` (
   KEY `id_tipo_estudio` (`id_tipo_estudio`),
   KEY `id_medico` (`id_medico`),
   CONSTRAINT `estudio_ibfk_1` FOREIGN KEY (`id_internacion`) REFERENCES `internacion` (`id_internacion`) ON DELETE CASCADE,
-  CONSTRAINT `estudio_ibfk_2` FOREIGN KEY (`id_tipo_estudio`) REFERENCES `tipo_estudio` (`id_tipo_estudio`) ON DELETE CASCADE,
-  CONSTRAINT `estudio_ibfk_3` FOREIGN KEY (`id_medico`) REFERENCES `medico` (`id_medico`) ON DELETE CASCADE
+  CONSTRAINT `estudio_ibfk_2` FOREIGN KEY (`id_tipo_estudio`) REFERENCES `tipo_estudio` (`id_tipo_estudio`) ON DELETE RESTRICT,
+  CONSTRAINT `estudio_ibfk_3` FOREIGN KEY (`id_medico`) REFERENCES `medico` (`id_medico`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_estudio_estado` CHECK ((`estado` in (_utf8mb4'solicitado',_utf8mb4'realizado')))
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -400,7 +404,7 @@ CREATE TABLE `estudio` (
 
 LOCK TABLES `estudio` WRITE;
 /*!40000 ALTER TABLE `estudio` DISABLE KEYS */;
-INSERT INTO `estudio` VALUES (1,1,1,1,'Hemograma completo','Leucocitosis','realizado','2026-12-08 16:55:52','2026-12-08 16:55:52'),(2,2,2,1,'Radiografía de tórax',NULL,'solicitado','2026-12-09 16:55:52',NULL),(3,4,4,1,'Tomografía de tórax','Infiltrado bilateral','realizado','2026-12-07 16:55:52','2026-12-08 16:55:52');
+INSERT INTO `estudio` VALUES (1,1,1,1,'Hemograma completo','Leucocitosis','realizado','2026-12-08 17:35:01','2026-12-08 17:35:01'),(2,2,2,1,'Radiografía de tórax',NULL,'solicitado','2026-12-09 17:35:01',NULL),(3,4,4,1,'Tomografía de tórax','Infiltrado bilateral','realizado','2026-12-07 17:35:01','2026-12-08 17:35:01');
 /*!40000 ALTER TABLE `estudio` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -434,7 +438,11 @@ CREATE TABLE `evaluacion_enfermeria` (
   KEY `id_cuidado_paciente` (`id_cuidado_paciente`),
   CONSTRAINT `evaluacion_enfermeria_ibfk_1` FOREIGN KEY (`id_enfermero`) REFERENCES `enfermero` (`id_enfermero`) ON DELETE CASCADE,
   CONSTRAINT `evaluacion_enfermeria_ibfk_2` FOREIGN KEY (`id_internacion`) REFERENCES `internacion` (`id_internacion`) ON DELETE CASCADE,
-  CONSTRAINT `evaluacion_enfermeria_ibfk_3` FOREIGN KEY (`id_cuidado_paciente`) REFERENCES `cuidado_paciente` (`id_cuidado_paciente`) ON DELETE CASCADE
+  CONSTRAINT `evaluacion_enfermeria_ibfk_3` FOREIGN KEY (`id_cuidado_paciente`) REFERENCES `cuidado_paciente` (`id_cuidado_paciente`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_evaluacion_estado` CHECK ((`estado` in (_utf8mb4'activa',_utf8mb4'anulada'))),
+  CONSTRAINT `chk_evaluacion_fc` CHECK (((`frecuencia_cardiaca` is null) or (`frecuencia_cardiaca` >= 0))),
+  CONSTRAINT `chk_evaluacion_fr` CHECK (((`frecuencia_respiratoria` is null) or (`frecuencia_respiratoria` >= 0))),
+  CONSTRAINT `chk_evaluacion_temp` CHECK (((`temperatura` is null) or ((`temperatura` > 0) and (`temperatura` <= 50))))
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -444,7 +452,7 @@ CREATE TABLE `evaluacion_enfermeria` (
 
 LOCK TABLES `evaluacion_enfermeria` WRITE;
 /*!40000 ALTER TABLE `evaluacion_enfermeria` DISABLE KEYS */;
-INSERT INTO `evaluacion_enfermeria` VALUES (1,1,1,1,'Dolor abdominal y fiebre','120/80',88,18,38.2,'Control de signos vitales cada 4 horas','Paciente estable, dolor controlado.','activa',NULL,NULL,NULL,'2026-12-08 16:55:51'),(2,1,2,5,'Tos y dificultad respiratoria','130/85',92,24,37.8,'Oxigenoterapia y control de saturación','Requiere oxígeno suplementario.','activa',NULL,NULL,NULL,'2026-12-09 16:55:51'),(3,1,4,1,'Fiebre y malestar general','118/76',84,20,38.5,'Hidratación y control de signos vitales','Paciente con COVID-19.','activa',NULL,NULL,NULL,'2026-12-07 16:55:51'),(4,2,4,2,'Mejoría de la fiebre','120/80',80,18,37.1,'Continuar hidratación y control','Evolución favorable.','activa',NULL,NULL,NULL,'2026-12-09 16:55:51'),(5,1,5,4,'Dolor postoperatorio','125/82',86,18,36.9,'Curaciones y analgesia','Pendiente de evaluación médica.','activa',NULL,NULL,NULL,'2026-12-10 16:55:51');
+INSERT INTO `evaluacion_enfermeria` VALUES (1,1,1,1,'Dolor abdominal y fiebre','120/80',88,18,38.2,'Control de signos vitales cada 4 horas','Paciente estable, dolor controlado.','activa',NULL,NULL,NULL,'2026-12-08 17:35:01'),(2,1,2,5,'Tos y dificultad respiratoria','130/85',92,24,37.8,'Oxigenoterapia y control de saturación','Requiere oxígeno suplementario.','activa',NULL,NULL,NULL,'2026-12-09 17:35:01'),(3,1,4,1,'Fiebre y malestar general','118/76',84,20,38.5,'Hidratación y control de signos vitales','Paciente con COVID-19.','activa',NULL,NULL,NULL,'2026-12-07 17:35:01'),(4,2,4,2,'Mejoría de la fiebre','120/80',80,18,37.1,'Continuar hidratación y control','Evolución favorable.','activa',NULL,NULL,NULL,'2026-12-09 17:35:01'),(5,1,5,4,'Dolor postoperatorio','125/82',86,18,36.9,'Curaciones y analgesia','Pendiente de evaluación médica.','activa',NULL,NULL,NULL,'2026-12-10 17:35:01');
 /*!40000 ALTER TABLE `evaluacion_enfermeria` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -461,8 +469,8 @@ CREATE TABLE `habitacion` (
   `nro_habitacion` int NOT NULL,
   `estado` tinyint(1) NOT NULL,
   PRIMARY KEY (`id_habitacion`),
-  KEY `id_ala` (`id_ala`),
-  CONSTRAINT `habitacion_ibfk_1` FOREIGN KEY (`id_ala`) REFERENCES `ala` (`id_ala`) ON DELETE CASCADE
+  UNIQUE KEY `habitacion_id_ala_nro_habitacion` (`id_ala`,`nro_habitacion`),
+  CONSTRAINT `habitacion_ibfk_1` FOREIGN KEY (`id_ala`) REFERENCES `ala` (`id_ala`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -527,7 +535,8 @@ CREATE TABLE `indicacion_enfermeria` (
   KEY `id_enfermero` (`id_enfermero`),
   CONSTRAINT `indicacion_enfermeria_ibfk_1` FOREIGN KEY (`id_internacion`) REFERENCES `internacion` (`id_internacion`) ON DELETE CASCADE,
   CONSTRAINT `indicacion_enfermeria_ibfk_2` FOREIGN KEY (`id_parte_medico`) REFERENCES `parte_medico` (`id_parte_medico`) ON DELETE CASCADE,
-  CONSTRAINT `indicacion_enfermeria_ibfk_3` FOREIGN KEY (`id_enfermero`) REFERENCES `enfermero` (`id_enfermero`) ON DELETE SET NULL
+  CONSTRAINT `indicacion_enfermeria_ibfk_3` FOREIGN KEY (`id_enfermero`) REFERENCES `enfermero` (`id_enfermero`) ON DELETE SET NULL,
+  CONSTRAINT `chk_indicacion_estado` CHECK ((`estado` in (_utf8mb4'pendiente',_utf8mb4'realizada')))
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -537,7 +546,7 @@ CREATE TABLE `indicacion_enfermeria` (
 
 LOCK TABLES `indicacion_enfermeria` WRITE;
 /*!40000 ALTER TABLE `indicacion_enfermeria` DISABLE KEYS */;
-INSERT INTO `indicacion_enfermeria` VALUES (1,1,1,'Cirugía y antibióticos','realizada','2026-12-08 16:55:52','2026-12-08 16:55:52',1),(2,2,2,'Antibióticos y oxígeno','pendiente','2026-12-09 16:55:52',NULL,NULL),(3,3,3,'Analgesia y reposo','realizada','2026-12-04 16:55:52','2026-12-05 16:55:52',1),(4,4,4,'Hidratación y control de signos vitales','realizada','2026-12-07 16:55:52','2026-12-07 16:55:52',1),(5,4,5,'Alta progresiva y control ambulatorio','pendiente','2026-12-09 16:55:52',NULL,NULL);
+INSERT INTO `indicacion_enfermeria` VALUES (1,1,1,'Cirugía y antibióticos','realizada','2026-12-08 17:35:01','2026-12-08 17:35:01',1),(2,2,2,'Antibióticos y oxígeno','pendiente','2026-12-09 17:35:01',NULL,NULL),(3,3,3,'Analgesia y reposo','realizada','2026-12-04 17:35:01','2026-12-05 17:35:01',1),(4,4,4,'Hidratación y control de signos vitales','realizada','2026-12-07 17:35:01','2026-12-07 17:35:01',1),(5,4,5,'Alta progresiva y control ambulatorio','pendiente','2026-12-09 17:35:01',NULL,NULL);
 /*!40000 ALTER TABLE `indicacion_enfermeria` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -558,14 +567,16 @@ CREATE TABLE `internacion` (
   `indicaciones_alta` text,
   `receta_alta` text,
   `seguimiento_alta` text,
+  `motivo_cancelacion` varchar(255) DEFAULT NULL,
   `estado` tinyint(1) NOT NULL,
   PRIMARY KEY (`id_internacion`),
   KEY `id_habitacion` (`id_habitacion`),
   KEY `id_admision` (`id_admision`),
   KEY `id_motivo_internacion` (`id_motivo_internacion`),
-  CONSTRAINT `internacion_ibfk_1` FOREIGN KEY (`id_habitacion`) REFERENCES `habitacion` (`id_habitacion`) ON DELETE CASCADE,
+  CONSTRAINT `internacion_ibfk_1` FOREIGN KEY (`id_habitacion`) REFERENCES `habitacion` (`id_habitacion`) ON DELETE RESTRICT,
   CONSTRAINT `internacion_ibfk_2` FOREIGN KEY (`id_admision`) REFERENCES `admision` (`id_admision`) ON DELETE CASCADE,
-  CONSTRAINT `internacion_ibfk_3` FOREIGN KEY (`id_motivo_internacion`) REFERENCES `motivo_internacion` (`id_motivo_internacion`) ON DELETE CASCADE
+  CONSTRAINT `internacion_ibfk_3` FOREIGN KEY (`id_motivo_internacion`) REFERENCES `motivo_internacion` (`id_motivo_internacion`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_internacion_fechas` CHECK (((`fecha_salida` is null) or (`fecha_salida` >= `fecha_ingreso`)))
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -575,7 +586,7 @@ CREATE TABLE `internacion` (
 
 LOCK TABLES `internacion` WRITE;
 /*!40000 ALTER TABLE `internacion` DISABLE KEYS */;
-INSERT INTO `internacion` VALUES (1,1,1,4,'2026-12-08 16:55:51',NULL,NULL,NULL,NULL,1),(2,2,2,2,'2026-12-09 16:55:51',NULL,NULL,NULL,NULL,1),(3,4,4,5,'2026-12-03 16:55:51','2026-12-09 16:55:51','Reposo relativo y control de herida quirúrgica.','Analgésicos cada 8 horas por 5 días.','Control por consultorio en 7 días.',0),(4,3,5,9,'2026-12-07 16:55:51',NULL,NULL,NULL,NULL,1),(5,5,6,1,'2026-12-10 16:55:51',NULL,NULL,NULL,NULL,1);
+INSERT INTO `internacion` VALUES (1,1,1,4,'2026-12-08 17:35:01',NULL,NULL,NULL,NULL,NULL,1),(2,2,2,2,'2026-12-09 17:35:01',NULL,NULL,NULL,NULL,NULL,1),(3,4,4,5,'2026-12-03 17:35:01','2026-12-09 17:35:01','Reposo relativo y control de herida quirúrgica.','Analgésicos cada 8 horas por 5 días.','Control por consultorio en 7 días.',NULL,0),(4,3,5,9,'2026-12-07 17:35:01',NULL,NULL,NULL,NULL,NULL,1),(5,5,6,1,'2026-12-10 17:35:01',NULL,NULL,NULL,NULL,NULL,1);
 /*!40000 ALTER TABLE `internacion` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -611,7 +622,7 @@ CREATE TABLE `medicamento_paciente` (
 
 LOCK TABLES `medicamento_paciente` WRITE;
 /*!40000 ALTER TABLE `medicamento_paciente` DISABLE KEYS */;
-INSERT INTO `medicamento_paciente` VALUES (1,1,'Salbutamol','100 mcg','Según necesidad','2016-12-12 16:55:51',NULL,1,1,'2026-12-09 16:55:51'),(2,2,'Enalapril','10 mg','Cada 12 horas','2022-11-01 16:55:51',NULL,1,1,'2026-12-09 16:55:51');
+INSERT INTO `medicamento_paciente` VALUES (1,1,'Salbutamol','100 mcg','Según necesidad','2016-12-12 17:35:01',NULL,1,1,'2026-12-09 17:35:01'),(2,2,'Enalapril','10 mg','Cada 12 horas','2022-11-01 17:35:01',NULL,1,1,'2026-12-09 17:35:01');
 /*!40000 ALTER TABLE `medicamento_paciente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -637,7 +648,7 @@ CREATE TABLE `medico` (
   UNIQUE KEY `documento` (`documento`),
   UNIQUE KEY `email` (`email`),
   KEY `id_especializacion` (`id_especializacion`),
-  CONSTRAINT `medico_ibfk_1` FOREIGN KEY (`id_especializacion`) REFERENCES `especializacion` (`id_especializacion`) ON DELETE CASCADE
+  CONSTRAINT `medico_ibfk_1` FOREIGN KEY (`id_especializacion`) REFERENCES `especializacion` (`id_especializacion`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -715,7 +726,7 @@ CREATE TABLE `paciente` (
   `dni` varchar(255) NOT NULL,
   `peso` float DEFAULT NULL,
   `altura` float DEFAULT NULL,
-  `fecha_nacimiento` datetime NOT NULL,
+  `fecha_nacimiento` date NOT NULL,
   `direccion` varchar(255) NOT NULL,
   `telefono` varchar(255) NOT NULL,
   `estado` tinyint(1) NOT NULL DEFAULT '1',
@@ -727,7 +738,9 @@ CREATE TABLE `paciente` (
   PRIMARY KEY (`id_paciente`),
   UNIQUE KEY `dni` (`dni`),
   KEY `id_obra_social` (`id_obra_social`),
-  CONSTRAINT `paciente_ibfk_1` FOREIGN KEY (`id_obra_social`) REFERENCES `obra_social` (`id_obra_social`) ON DELETE CASCADE
+  CONSTRAINT `paciente_ibfk_1` FOREIGN KEY (`id_obra_social`) REFERENCES `obra_social` (`id_obra_social`) ON DELETE SET NULL,
+  CONSTRAINT `chk_paciente_altura` CHECK (((`altura` is null) or (`altura` > 0))),
+  CONSTRAINT `chk_paciente_peso` CHECK (((`peso` is null) or (`peso` > 0)))
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -737,7 +750,7 @@ CREATE TABLE `paciente` (
 
 LOCK TABLES `paciente` WRITE;
 /*!40000 ALTER TABLE `paciente` DISABLE KEYS */;
-INSERT INTO `paciente` VALUES (1,1,'Sofía','Martínez','Femenino','11223344',60,165,'1992-08-15 00:00:00','Av. Illia 500','1144556677',1,0,1,'2026-12-09 16:55:51',1,'2026-12-09 16:55:51'),(2,2,'Lucas','Fernández','Masculino','22334455',75,178,'1988-03-10 00:00:00','Calle España 245','1133221100',1,0,1,'2026-12-09 16:55:51',1,'2026-12-09 16:55:51'),(3,3,'Valentina','López','Femenino','33445566',65,170,'1995-12-20 00:00:00','B° Jardín 123','1177889900',1,0,0,NULL,0,NULL),(4,4,'Martín','González','Masculino','44556677',85,180,'1975-07-04 00:00:00','Calle Mitre 456','1155667788',1,0,1,'2026-12-08 16:55:51',1,'2026-12-09 16:55:51'),(5,5,'Camila','Rojas','Femenino','55667788',55,160,'2000-01-30 00:00:00','Av. Perón 789','1166778899',1,0,1,'2026-12-09 16:55:51',1,'2026-12-09 16:55:51'),(6,NULL,'Ignacio','Pérez','Masculino','66778899',70,175,'1999-09-09 00:00:00','Mi casa','1199887766',1,0,0,NULL,0,NULL),(7,NULL,'NN','NN','Sin especificar','NN-DEMO-001',NULL,NULL,'2026-12-10 16:55:51','Desconocida','0000000000',1,1,0,NULL,0,NULL);
+INSERT INTO `paciente` VALUES (1,1,'Sofía','Martínez','Femenino','11223344',60,165,'1992-08-15','Av. Illia 500','1144556677',1,0,1,'2026-12-09 17:35:01',1,'2026-12-09 17:35:01'),(2,2,'Lucas','Fernández','Masculino','22334455',75,178,'1988-03-10','Calle España 245','1133221100',1,0,1,'2026-12-09 17:35:01',1,'2026-12-09 17:35:01'),(3,3,'Valentina','López','Femenino','33445566',65,170,'1995-12-20','B° Jardín 123','1177889900',1,0,0,NULL,0,NULL),(4,4,'Martín','González','Masculino','44556677',85,180,'1975-07-04','Calle Mitre 456','1155667788',1,0,1,'2026-12-08 17:35:01',1,'2026-12-09 17:35:01'),(5,5,'Camila','Rojas','Femenino','55667788',55,160,'2000-01-30','Av. Perón 789','1166778899',1,0,1,'2026-12-09 17:35:01',1,'2026-12-09 17:35:01'),(6,NULL,'Ignacio','Pérez','Masculino','66778899',70,175,'1999-09-09','Mi casa','1199887766',1,0,0,NULL,0,NULL),(7,NULL,'NN','NN','Sin especificar','NN-DEMO-001',NULL,NULL,'2026-12-10','Desconocida','0000000000',1,1,0,NULL,0,NULL);
 /*!40000 ALTER TABLE `paciente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -762,7 +775,7 @@ CREATE TABLE `paciente_alergia` (
   KEY `id_alergia` (`id_alergia`),
   KEY `id_enfermero` (`id_enfermero`),
   CONSTRAINT `paciente_alergia_ibfk_1` FOREIGN KEY (`id_paciente`) REFERENCES `paciente` (`id_paciente`) ON DELETE CASCADE,
-  CONSTRAINT `paciente_alergia_ibfk_2` FOREIGN KEY (`id_alergia`) REFERENCES `alergia` (`id_alergia`) ON DELETE CASCADE,
+  CONSTRAINT `paciente_alergia_ibfk_2` FOREIGN KEY (`id_alergia`) REFERENCES `alergia` (`id_alergia`) ON DELETE RESTRICT,
   CONSTRAINT `paciente_alergia_ibfk_3` FOREIGN KEY (`id_enfermero`) REFERENCES `enfermero` (`id_enfermero`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -773,7 +786,7 @@ CREATE TABLE `paciente_alergia` (
 
 LOCK TABLES `paciente_alergia` WRITE;
 /*!40000 ALTER TABLE `paciente_alergia` DISABLE KEYS */;
-INSERT INTO `paciente_alergia` VALUES (1,1,1,NULL,NULL,'2026-12-09 16:55:51',1,1),(2,1,10,NULL,NULL,'2026-12-09 16:55:51',1,1),(3,4,11,NULL,NULL,'2026-12-08 16:55:51',1,1);
+INSERT INTO `paciente_alergia` VALUES (1,1,1,NULL,NULL,'2026-12-09 17:35:01',1,1),(2,1,10,NULL,NULL,'2026-12-09 17:35:01',1,1),(3,4,11,NULL,NULL,'2026-12-08 17:35:01',1,1);
 /*!40000 ALTER TABLE `paciente_alergia` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -797,9 +810,9 @@ CREATE TABLE `parte_medico` (
   KEY `id_diagnostico` (`id_diagnostico`),
   KEY `id_tratamiento` (`id_tratamiento`),
   CONSTRAINT `parte_medico_ibfk_1` FOREIGN KEY (`id_internacion`) REFERENCES `internacion` (`id_internacion`) ON DELETE CASCADE,
-  CONSTRAINT `parte_medico_ibfk_2` FOREIGN KEY (`id_medico`) REFERENCES `medico` (`id_medico`) ON DELETE CASCADE,
-  CONSTRAINT `parte_medico_ibfk_3` FOREIGN KEY (`id_diagnostico`) REFERENCES `diagnostico` (`id_diagnostico`) ON DELETE CASCADE,
-  CONSTRAINT `parte_medico_ibfk_4` FOREIGN KEY (`id_tratamiento`) REFERENCES `tratamiento` (`id_tratamiento`) ON DELETE CASCADE
+  CONSTRAINT `parte_medico_ibfk_2` FOREIGN KEY (`id_medico`) REFERENCES `medico` (`id_medico`) ON DELETE RESTRICT,
+  CONSTRAINT `parte_medico_ibfk_3` FOREIGN KEY (`id_diagnostico`) REFERENCES `diagnostico` (`id_diagnostico`) ON DELETE RESTRICT,
+  CONSTRAINT `parte_medico_ibfk_4` FOREIGN KEY (`id_tratamiento`) REFERENCES `tratamiento` (`id_tratamiento`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -809,7 +822,7 @@ CREATE TABLE `parte_medico` (
 
 LOCK TABLES `parte_medico` WRITE;
 /*!40000 ALTER TABLE `parte_medico` DISABLE KEYS */;
-INSERT INTO `parte_medico` VALUES (1,1,1,1,1,'2026-12-08 16:55:51'),(2,2,1,2,2,'2026-12-09 16:55:51'),(3,3,3,4,4,'2026-12-04 16:55:51'),(4,4,1,3,3,'2026-12-07 16:55:51'),(5,4,1,5,5,'2026-12-09 16:55:51');
+INSERT INTO `parte_medico` VALUES (1,1,1,1,1,'2026-12-08 17:35:01'),(2,2,1,2,2,'2026-12-09 17:35:01'),(3,3,3,4,4,'2026-12-04 17:35:01'),(4,4,1,3,3,'2026-12-07 17:35:01'),(5,4,1,5,5,'2026-12-09 17:35:01');
 /*!40000 ALTER TABLE `parte_medico` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -903,7 +916,7 @@ DROP TABLE IF EXISTS `tratamiento`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `tratamiento` (
   `id_tratamiento` int NOT NULL AUTO_INCREMENT,
-  `descripcion` varchar(255) DEFAULT NULL,
+  `descripcion` varchar(255) NOT NULL,
   PRIMARY KEY (`id_tratamiento`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -942,7 +955,8 @@ CREATE TABLE `usuario` (
   KEY `id_recepcionista` (`id_recepcionista`),
   CONSTRAINT `usuario_ibfk_1` FOREIGN KEY (`id_medico`) REFERENCES `medico` (`id_medico`) ON DELETE SET NULL,
   CONSTRAINT `usuario_ibfk_2` FOREIGN KEY (`id_enfermero`) REFERENCES `enfermero` (`id_enfermero`) ON DELETE SET NULL,
-  CONSTRAINT `usuario_ibfk_3` FOREIGN KEY (`id_recepcionista`) REFERENCES `recepcionista` (`id_recepcionista`) ON DELETE SET NULL
+  CONSTRAINT `usuario_ibfk_3` FOREIGN KEY (`id_recepcionista`) REFERENCES `recepcionista` (`id_recepcionista`) ON DELETE SET NULL,
+  CONSTRAINT `chk_usuario_rol` CHECK ((`rol` in (_utf8mb4'admin',_utf8mb4'medico',_utf8mb4'enfermero',_utf8mb4'recepcionista')))
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -952,7 +966,7 @@ CREATE TABLE `usuario` (
 
 LOCK TABLES `usuario` WRITE;
 /*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
-INSERT INTO `usuario` VALUES (1,'admin@admin.com','$2b$10$HO6oJ1nOSsv9R/5npabiBOL9IHXBJQlY.GliB/5.LgFWpX1A7BatK','admin',0,NULL,NULL,NULL,1),(2,'medico@medico.com','$2b$10$rX0b2RsJLOSWOQX63XwA3OhCauUgl9Xbkog0/nW/6nWl4WJOi6Rz2','medico',0,1,NULL,NULL,1),(3,'enfermero@enfermero.com','$2b$10$aEqpln0H9GxbUkHBw9Ds7uzTSFyr5s9TgmTHByMx5GB2cWjuZRruK','enfermero',0,NULL,1,NULL,1),(4,'recep@recep.com','$2b$10$SUQtXrsRkes7JaN11KQADuMc4/T1PtwAU6C3m.TUNqW9a.wp3VpqC','recepcionista',0,NULL,NULL,1,1);
+INSERT INTO `usuario` VALUES (1,'admin@admin.com','$2b$10$bxVgXLvUYexk/ljyUvbTK.yeCp7ewPNd.qb89IEhrTanMieZ/atBS','admin',0,NULL,NULL,NULL,1),(2,'medico@medico.com','$2b$10$FXf7dkqdkIzgM.vNCmlc7O.AOsVPC6kENYKnvaeyTY3eMpUT0UBhG','medico',0,1,NULL,NULL,1),(3,'enfermero@enfermero.com','$2b$10$XEjQwR.vGRs39NfvjBPVY.8mTpsGwiqxmI8OD/hF9SlhQNPag39Vy','enfermero',0,NULL,1,NULL,1),(4,'recep@recep.com','$2b$10$71fjLAxDVSd1LdO07pMSieDhcO.2tuBgXsJqneuQ65neFnTMqaDcm','recepcionista',0,NULL,NULL,1,1);
 /*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -965,4 +979,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-10 13:55:53
+-- Dump completed on 2026-12-10 14:35:06

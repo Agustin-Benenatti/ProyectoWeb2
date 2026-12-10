@@ -19,6 +19,12 @@ router.post('/crear', internacionController.crearInternacion);
 router.get('/:id_internacion/alta', internacionController.mostrarFormularioAlta);
 router.patch('/:id_internacion/alta', internacionController.darAltaInternacion);
 
+// Traslado de cama y cancelación por error de carga
+router.get('/:id_internacion/trasladar', internacionController.mostrarFormularioTraslado);
+router.patch('/:id_internacion/trasladar', internacionController.trasladarInternacion);
+router.get('/:id_internacion/cancelar', internacionController.mostrarFormularioCancelacion);
+router.patch('/:id_internacion/cancelar', internacionController.cancelarInternacion);
+
 router.get('/historial/:id_internacion', internacionController.mostrarHistorialEnfermeria);
 
 module.exports = router;

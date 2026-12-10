@@ -1,0 +1,94 @@
+extends ../layout
+block head
+  style.
+    .caja {
+      max-width: 640px;
+      margin: 30px auto;
+      background: #fff;
+      border: 1px solid #e0e6ed;
+      border-radius: 10px;
+      padding: 26px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+    h1 { font-size: 23px; color: #b71c1c; margin: 0 0 6px; }
+    .subtitulo { color: #555; font-size: 14px; margin-bottom: 18px; }
+    .info { background: #f5f8fb; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; font-size: 14px; }
+    .info div { margin: 3px 0; }
+    .aviso {
+      background: #fff3e0;
+      border: 1px solid #ffcc80;
+      color: #8a4b00;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      font-family: inherit;
+      box-sizing: border-box;
+    }
+    .acciones { text-align: center; margin-top: 22px; }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      font-size: 15px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      margin: 0 5px;
+    }
+    .btn-peligro { background: #d32f2f; color: #fff; }
+    .btn-peligro:hover { background: #9a2222; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .alert-error {
+      background: #ffcdd2;
+      color: #b71c1c;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 16px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+block content
+  - const paciente = internacion.Admision ? internacion.Admision.Paciente : null
+  - const camaActual = internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+  .caja
+    h1 Cancelar internación
+    .subtitulo Internación N° #{internacion.id_internacion}
+
+    .info
+      div: strong Paciente: #{paciente ? paciente.apellido + ', ' + paciente.nombre : '—'}
+      div: strong DNI: #{paciente ? paciente.dni : '—'}
+      div: strong Habitación: #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'}
+      div: strong Cama: #{camaActual ? camaActual.numero_cama : '—'}
+      div: strong Registros clínicos: #{registros}
+
+    if error
+      .alert-error= error
+
+    if registros > 0
+      .aviso
+        strong Esta internación ya tiene registros clínicos.
+        |  No se puede cancelar para no perder información. Usá el alta médica.
+      .acciones
+        a.btn.btn-secondary(href=`/internacion/${internacion.id_internacion}/alta`) Ir al alta
+        a.btn.btn-secondary(href=`/internacion/historial/${internacion.id_internacion}`) Ver historial
+    else
+      .aviso
+        strong Atención:
+        |  al cancelar se libera la cama (queda libre y sucia) y la internación deja de estar activa.
+      form(action=`/internacion/${internacion.id_internacion}/cancelar` method="POST" onsubmit="return confirm('¿Cancelar esta internación?')")
+        input(type="hidden" name="_method" value="PATCH")
+        label(for="motivo_cancelacion") Motivo (opcional)
+        textarea#motivo_cancelacion(name="motivo_cancelacion" rows="3" maxlength="255" placeholder="Ej: internación cargada por error, paciente equivocado...")
+        .acciones
+          button.btn.btn-peligro(type="submit") Confirmar cancelación
+          a.btn.btn-secondary(href=`/internacion/historial/${internacion.id_internacion}`) Volver

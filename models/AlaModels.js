@@ -15,6 +15,7 @@ Ala.init(
         nombre_ala: {
             type: DataTypes.STRING,
             allowNull: false,
+            unique: true,
         },
     },
     {

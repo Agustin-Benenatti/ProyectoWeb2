@@ -189,7 +189,7 @@ block content
             else
               span.badge-tipo.badge-registrado Registrado
           td= paciente.ObraSocial ? paciente.ObraSocial.nombre : 'No tiene'
-          td= paciente.fecha_nacimiento.toISOString().split('T')[0]
+          td= paciente.fecha_nacimiento ? String(paciente.fecha_nacimiento).slice(0, 10) : ''
           td= paciente.direccion
           td= paciente.telefono
           td= paciente.estado ? 'Activo' : 'Inactivo'

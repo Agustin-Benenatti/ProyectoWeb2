@@ -92,9 +92,10 @@ html
 
         button(type="submit") Iniciar sesión
 
-      .demo
-        strong Cuentas de prueba
-        div Admin: <code>admin@admin.com</code> / <code>admin</code>
-        div Médico: <code>medico@medico.com</code> / <code>medico</code>
-        div Enfermero: <code>enfermero@enfermero.com</code> / <code>enfermero</code>
-        div Recepción: <code>recep@recep.com</code> / <code>recep</code>
+      if mostrarDemo !== false
+        .demo
+          strong Cuentas de prueba
+          div Admin: <code>admin@admin.com</code> / <code>admin</code>
+          div Médico: <code>medico@medico.com</code> / <code>medico</code>
+          div Enfermero: <code>enfermero@enfermero.com</code> / <code>enfermero</code>
+          div Recepción: <code>recep@recep.com</code> / <code>recep</code>

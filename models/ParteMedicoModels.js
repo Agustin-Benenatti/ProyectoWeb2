@@ -30,7 +30,7 @@ ParteMedico.init (
                 model: Medico,
                 key: "id_medico",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         id_diagnostico: {
             type: DataTypes.INTEGER,
@@ -39,7 +39,7 @@ ParteMedico.init (
                 model: Diagnostico,
                 key: "id_diagnostico",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         id_tratamiento:{
             type: DataTypes.INTEGER,
@@ -48,7 +48,7 @@ ParteMedico.init (
                 model: Tratamiento,
                 key: "id_tratamiento",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         fecha: {
             type: DataTypes.DATE,

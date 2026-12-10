@@ -168,9 +168,18 @@ block content
                   | #{new Date(internacion.fecha_ingreso).toLocaleDateString('es-AR')}
                 .info-item
                   span.label Estado
-                  | #{internacion.estado ? 'Internación activa' : 'Alta'}
+                  | #{internacion.motivo_cancelacion ? 'Cancelada' : (internacion.estado ? 'Internación activa' : 'Alta')}
 
-              if !internacion.estado
+              if internacion.motivo_cancelacion
+                h3.seccion Cancelación
+                .info-grid
+                  .info-item
+                    span.label Motivo
+                    | #{internacion.motivo_cancelacion}
+                  .info-item
+                    span.label Fecha
+                    | #{internacion.fecha_salida ? new Date(internacion.fecha_salida).toLocaleString('es-AR') : '—'}
+              else if !internacion.estado
                 h3.seccion Alta médica
                 .info-grid
                   .info-item

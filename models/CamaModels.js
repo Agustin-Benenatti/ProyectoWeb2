@@ -19,7 +19,7 @@ Cama.init (
                 model: Habitacion,
                 key: "id_habitacion",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
         },
         numero_cama: {
             type: DataTypes.INTEGER,
@@ -32,7 +32,7 @@ Cama.init (
         },
         higiene: {
             type: DataTypes.BOOLEAN,
-            allowNull: true,
+            allowNull: false,
             defaultValue: true,
         },
     },
@@ -42,6 +42,12 @@ Cama.init (
         tableName: "cama",
         freezeTableName: true,
         timestamps: false,
+        indexes: [
+            {
+                unique: true,
+                fields: ["id_habitacion", "numero_cama"],
+            },
+        ],
     }
 )
 module.exports = Cama;
