@@ -70,6 +70,26 @@ EvaluacionEnfermeria.init (
             type: DataTypes.STRING,
             allowNull: false,
         },
+        estado: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            defaultValue: 'activa',
+            validate: {
+                isIn: [['activa', 'anulada']],
+            },
+        },
+        motivo_anulacion: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        fecha_anulacion: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
+        fecha_actualizacion: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
         fecha_evaluacion: {
             type: DataTypes.DATE,
             allowNull: false,

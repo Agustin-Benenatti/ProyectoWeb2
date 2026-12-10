@@ -460,10 +460,7 @@ const mostrarHistorialEnfermeria = async (req, res) => {
 
     const evaluaciones = await EvaluacionEnfermeria.findAll({
       where: { id_internacion },
-      include: [{
-        model: CuidadoPaciente,
-        as: 'Cuidado'
-      }],
+      include: [{ model: CuidadoPaciente, as: 'Cuidado' }],
       order: [['fecha_evaluacion', 'DESC']]
     });
 
@@ -497,6 +494,8 @@ const mostrarHistorialEnfermeria = async (req, res) => {
       medicamentos,
       familiares,
       antecedentesVerificados,
+      mensajeExito: req.query.mensajeExito || null,
+      mensajeError: req.query.error || null,
       mainClass: ''
     });
   } catch (error) {

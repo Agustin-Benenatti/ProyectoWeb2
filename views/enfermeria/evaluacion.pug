@@ -86,6 +86,8 @@ block content
       .alert.alert-success= mensajeExito
     p.text-center Paciente: 
       strong #{internacion.Admision.Paciente.nombre} #{internacion.Admision.Paciente.apellido}
+    p.text-center(style="margin: 0 0 8px;")
+      a(href=`/ficha/paciente/${internacion.Admision.Paciente.id_paciente}` style="font-size:13px;") Ver ficha clínica completa
 
     h4(style="margin-top: 15px; margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 4px;") Contacto de emergencia
     if contactosEmergencia && contactosEmergencia.length > 0
@@ -122,30 +124,89 @@ block content
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Alergias
 
-      .form-group
-        label.checkbox-label(for="sin_alergias")
-          input#sin_alergias(type="checkbox" name="sin_alergias" checked=sinAlergias)
-          span Paciente sin alergias conocidas
+      if alergiasPaciente && alergiasPaciente.length > 0
+        .form-group
+          label Alergias registradas:
+          div
+            each alergia in alergiasPaciente
+              span(style="display:inline-block; background:#ffebee; color:#b71c1c; border:1px solid #ef9a9a; border-radius:12px; padding:3px 10px; margin:2px; font-size:13px;") #{alergia.nombre}
+          p(style="font-size:12px; color:#666; margin-top:6px;") Para quitar o corregir una alergia, usá la ficha clínica del paciente.
+      else
+        .form-group
+          label.checkbox-label(for="sin_alergias")
+            input#sin_alergias(type="checkbox" name="sin_alergias" checked=sinAlergias)
+            span Paciente sin alergias conocidas
 
       .form-group#grupoAlergias
-        label(for="alergias") Alergias del paciente:
+        label(for="alergias") #{alergiasPaciente && alergiasPaciente.length > 0 ? 'Agregar una alergia nueva' : 'Alergias del paciente'}:
         select#alergias.form-control(name="alergias" multiple size="6")
           each alergia in alergiasCatalogo
-            option(
-              value=alergia.id_alergia
-              selected=(alergiasSeleccionadas && alergiasSeleccionadas.includes(alergia.id_alergia))
-            ) #{alergia.nombre} (#{alergia.tipo})
-        .form-text Mantené Ctrl (Windows) para seleccionar varias.
+            option(value=alergia.id_alergia) #{alergia.nombre} (#{alergia.tipo})
+        .form-text Mantené Ctrl (Windows) para seleccionar varias. Las alergias ya registradas no se modifican desde acá.
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Antecedentes de salud
 
-      .form-group
-        label.checkbox-label(for="sin_antecedentes")
-          input#sin_antecedentes(type="checkbox" name="sin_antecedentes" checked=sinAntecedentes)
-          span Paciente sin antecedentes registrados
+      if (antecedentes && antecedentes.length > 0) || (medicamentos && medicamentos.length > 0) || (familiares && familiares.length > 0)
+        .form-group
+          label Antecedentes registrados:
+          if antecedentes && antecedentes.length > 0
+            .subtitulo-antecedente Enfermedades y cirugías
+            table.tabla-antecedentes
+              thead
+                tr
+                  th Tipo
+                  th Descripción
+                  th Fecha
+                  th Observaciones
+              tbody
+                each antecedente in antecedentes
+                  tr
+                    td= antecedente.tipo
+                    td= antecedente.descripcion
+                    td= antecedente.fecha ? new Date(antecedente.fecha).toLocaleDateString('es-AR') : '—'
+                    td= antecedente.observaciones || '—'
+
+          if medicamentos && medicamentos.length > 0
+            .subtitulo-antecedente Medicamentos actuales
+            table.tabla-antecedentes
+              thead
+                tr
+                  th Nombre
+                  th Dosis
+                  th Frecuencia
+                  th Inicio
+              tbody
+                each medicamento in medicamentos
+                  tr
+                    td= medicamento.nombre
+                    td= medicamento.dosis || '—'
+                    td= medicamento.frecuencia || '—'
+                    td= medicamento.fecha_inicio ? new Date(medicamento.fecha_inicio).toLocaleDateString('es-AR') : '—'
+
+          if familiares && familiares.length > 0
+            .subtitulo-antecedente Antecedentes familiares
+            table.tabla-antecedentes
+              thead
+                tr
+                  th Familiar
+                  th Enfermedad
+                  th Observaciones
+              tbody
+                each familiar in familiares
+                  tr
+                    td= familiar.familiar
+                    td= familiar.enfermedad
+                    td= familiar.observaciones || '—'
+
+          p(style="font-size:12px; color:#666; margin-top:6px;") Para quitar un registro, usá la ficha clínica del paciente.
+      else
+        .form-group
+          label.checkbox-label(for="sin_antecedentes")
+            input#sin_antecedentes(type="checkbox" name="sin_antecedentes" checked=sinAntecedentes)
+            span Paciente sin antecedentes registrados
 
       #grupoAntecedentes
-        .subtitulo-antecedente Enfermedades y cirugías
+        .subtitulo-antecedente Agregar enfermedad o cirugía
         table.tabla-antecedentes
           thead
             tr
@@ -155,23 +216,9 @@ block content
               th Observaciones
               th
           tbody#antecedentes-body
-            each antecedente in antecedentes
-              tr
-                td
-                  select(name="antecedente_tipo")
-                    each tipo in ['Enfermedad', 'Cirugía', 'Otro']
-                      option(value=tipo selected=(antecedente.tipo === tipo))= tipo
-                td
-                  input(type="text" name="antecedente_descripcion" value=antecedente.descripcion)
-                td
-                  input(type="date" name="antecedente_fecha" value=(antecedente.fecha ? new Date(antecedente.fecha).toISOString().split('T')[0] : ''))
-                td
-                  input(type="text" name="antecedente_observaciones" value=(antecedente.observaciones || ''))
-                td
-                  button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
         button.btn-mini.btn-add(type="button" onclick="agregarAntecedente()") + Agregar
 
-        .subtitulo-antecedente Medicamentos actuales
+        .subtitulo-antecedente Agregar medicamento
         table.tabla-antecedentes
           thead
             tr
@@ -181,21 +228,9 @@ block content
               th Inicio
               th
           tbody#medicamentos-body
-            each medicamento in medicamentos
-              tr
-                td
-                  input(type="text" name="medicamento_nombre" value=medicamento.nombre)
-                td
-                  input(type="text" name="medicamento_dosis" value=(medicamento.dosis || ''))
-                td
-                  input(type="text" name="medicamento_frecuencia" value=(medicamento.frecuencia || ''))
-                td
-                  input(type="date" name="medicamento_fecha_inicio" value=(medicamento.fecha_inicio ? new Date(medicamento.fecha_inicio).toISOString().split('T')[0] : ''))
-                td
-                  button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
         button.btn-mini.btn-add(type="button" onclick="agregarMedicamento()") + Agregar
 
-        .subtitulo-antecedente Antecedentes familiares
+        .subtitulo-antecedente Agregar antecedente familiar
         table.tabla-antecedentes
           thead
             tr
@@ -204,16 +239,6 @@ block content
               th Observaciones
               th
           tbody#familiares-body
-            each familiar in familiares
-              tr
-                td
-                  input(type="text" name="familiar_parentesco" value=familiar.familiar)
-                td
-                  input(type="text" name="familiar_enfermedad" value=familiar.enfermedad)
-                td
-                  input(type="text" name="familiar_observaciones" value=(familiar.observaciones || ''))
-                td
-                  button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
         button.btn-mini.btn-add(type="button" onclick="agregarFamiliar()") + Agregar
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Plan de Cuidados

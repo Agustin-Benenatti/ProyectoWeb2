@@ -1,0 +1,304 @@
+extends ../layout
+block head
+  style.
+    .ficha-header {
+      background: linear-gradient(135deg, #0d47a1, #1976d2);
+      color: white;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 22px;
+    }
+    .ficha-header h1 { margin: 0 0 8px; font-size: 24px; }
+    .ficha-header .datos { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; opacity: 0.95; }
+    .card-ficha {
+      background: #fff;
+      border: 1px solid #e0e6ed;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    }
+    .card-ficha h2 {
+      font-size: 18px;
+      color: #0d47a1;
+      margin: 0 0 14px;
+      border-bottom: 1px solid #e0e6ed;
+      padding-bottom: 8px;
+    }
+    table.tabla-ficha { width: 100%; border-collapse: collapse; }
+    table.tabla-ficha th, table.tabla-ficha td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+      font-size: 14px;
+      vertical-align: top;
+    }
+    table.tabla-ficha th { background: #f5f8fb; font-weight: 600; }
+    .badge-alergia {
+      display: inline-block;
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+      border-radius: 12px;
+      padding: 3px 10px;
+      margin: 2px;
+      font-size: 13px;
+    }
+    .form-agregar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed #d9e2ec;
+    }
+    .form-agregar .campo { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+    .form-agregar label { font-size: 12px; font-weight: 600; color: #444; }
+    .form-agregar input, .form-agregar select, .form-agregar textarea {
+      padding: 7px 9px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .btn-ficha {
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ficha:hover { background: #115293; }
+    .btn-ficha.peligro { background: #d32f2f; }
+    .btn-ficha.peligro:hover { background: #9a2222; }
+    .btn-ficha.secundario { background: #546e7a; }
+    .btn-ficha.secundario:hover { background: #37474f; }
+    .sin-datos { color: #777; font-size: 14px; margin: 6px 0; }
+    .alert-ficha { padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-weight: 600; }
+    .alert-ok { background: #c8e6c9; color: #256029; }
+    .alert-error { background: #ffcdd2; color: #b71c1c; }
+    .acciones-ficha { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .acciones-ficha a {
+      background: #0d47a1;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .acciones-ficha a.secundario { background: #546e7a; }
+    @media (max-width: 700px) {
+      .form-agregar { flex-direction: column; align-items: stretch; }
+      .form-agregar .campo { min-width: 0; }
+    }
+
+block content
+  - const nombreCompleto = `${paciente.nombre} ${paciente.apellido}`
+  .container
+
+    .ficha-header
+      h1 Ficha clínica: #{nombreCompleto}
+      .datos
+        span DNI: #{paciente.dni}
+        span Sexo: #{paciente.sexo}
+        span Nacimiento: #{new Date(paciente.fecha_nacimiento).toLocaleDateString('es-AR')}
+        span Obra social: #{paciente.ObraSocial ? paciente.ObraSocial.nombre : 'No tiene'}
+        span Teléfono: #{paciente.telefono}
+        span Estado: #{paciente.estado ? 'Activo' : 'Inactivo'}#{paciente.pacientenn ? ' · NN' : ''}
+
+    .acciones-ficha
+      a(href=`/historial/paciente/${paciente.id_paciente}`) Ver historial
+      if puedeEliminar
+        a.secundario(href=`/pacientes/editar/${paciente.id_paciente}`) Editar datos personales
+      a.secundario(href='/pacientes') Volver a pacientes
+
+    if mensajeExito
+      .alert-ficha.alert-ok= mensajeExito
+    if mensajeError
+      .alert-ficha.alert-error= mensajeError
+
+    //- ALERGIAS
+    .card-ficha
+      h2 Alergias
+      if alergiasPaciente && alergiasPaciente.length > 0
+        div
+          each alergia in alergiasPaciente
+            span.badge-alergia
+              = alergia.nombre
+              if alergia.tipo
+                |  (#{alergia.tipo})
+        table.tabla-ficha(style="margin-top:12px;")
+          thead
+            tr
+              th Alergia
+              th Tipo
+              th Gravedad
+              th Observaciones
+              if puedeEliminar
+                th
+          tbody
+            each alergia in alergiasPaciente
+              tr
+                td= alergia.nombre
+                td= alergia.tipo || '—'
+                td= alergia.gravedad || '—'
+                td= alergia.observaciones || '—'
+                if puedeEliminar
+                  td
+                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/alergias/${alergia.id_alergia}/baja` onsubmit="return confirm('¿Dar de baja esta alergia?')")
+                      input(type='hidden' name='_method' value='PATCH')
+                      button.btn-ficha.peligro(type='submit') Quitar
+      else
+        p.sin-datos No tiene alergias registradas.
+        form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/alergias/sin` style="margin-top:8px;" onsubmit="return confirm('¿Confirmar que el paciente no tiene alergias?')")
+          button.btn-ficha.secundario(type='submit') Confirmar que no tiene alergias
+
+      form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/alergias`)
+        .campo
+          label(for='id_alergia') Alergia
+          select#id_alergia(name='id_alergia' required)
+            option(value='' disabled selected) Seleccionar...
+            each alergia in alergiasCatalogo
+              option(value=alergia.id_alergia)= alergia.nombre
+        .campo
+          label(for='gravedad_alergia') Gravedad (opcional)
+          input#gravedad_alergia(type='text' name='gravedad' placeholder='Leve, moderada, grave...')
+        .campo(style="flex:1;")
+          label(for='observaciones_alergia') Observaciones (opcional)
+          input#observaciones_alergia(type='text' name='observaciones' placeholder='Detalle...')
+        button.btn-ficha(type='submit') Agregar alergia
+
+    //- ANTECEDENTES
+    .card-ficha
+      h2 Antecedentes de salud
+      if antecedentes && antecedentes.length > 0
+        table.tabla-ficha
+          thead
+            tr
+              th Tipo
+              th Descripción
+              th Fecha
+              th Observaciones
+              if puedeEliminar
+                th
+          tbody
+            each antecedente in antecedentes
+              tr
+                td= antecedente.tipo
+                td= antecedente.descripcion
+                td= antecedente.fecha ? new Date(antecedente.fecha).toLocaleDateString('es-AR') : '—'
+                td= antecedente.observaciones || '—'
+                if puedeEliminar
+                  td
+                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/antecedentes/${antecedente.id_antecedente}/baja` onsubmit="return confirm('¿Dar de baja este antecedente?')")
+                      input(type='hidden' name='_method' value='PATCH')
+                      button.btn-ficha.peligro(type='submit') Quitar
+      else
+        p.sin-datos No tiene enfermedades ni cirugías registradas.
+        if (!medicamentos || medicamentos.length === 0) && (!familiares || familiares.length === 0)
+          form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/antecedentes/sin` style="margin-top:8px;" onsubmit="return confirm('¿Confirmar que el paciente no tiene antecedentes?')")
+            button.btn-ficha.secundario(type='submit') Confirmar que no tiene antecedentes
+
+      form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/antecedentes`)
+        .campo
+          label(for='tipo_antecedente') Tipo
+          select#tipo_antecedente(name='tipo')
+            option(value='Enfermedad') Enfermedad
+            option(value='Cirugía') Cirugía
+            option(value='Otro') Otro
+        .campo(style="flex:1;")
+          label(for='descripcion_antecedente') Descripción
+          input#descripcion_antecedente(type='text' name='descripcion' required placeholder='Ej: Asma, apendicectomía...')
+        .campo
+          label(for='fecha_antecedente') Fecha (opcional)
+          input#fecha_antecedente(type='date' name='fecha')
+        .campo(style="flex:1;")
+          label(for='observaciones_antecedente') Observaciones (opcional)
+          input#observaciones_antecedente(type='text' name='observaciones')
+        button.btn-ficha(type='submit') Agregar antecedente
+
+    //- MEDICAMENTOS
+    .card-ficha
+      h2 Medicamentos actuales
+      if medicamentos && medicamentos.length > 0
+        table.tabla-ficha
+          thead
+            tr
+              th Nombre
+              th Dosis
+              th Frecuencia
+              th Inicio
+              if puedeEliminar
+                th
+          tbody
+            each medicamento in medicamentos
+              tr
+                td= medicamento.nombre
+                td= medicamento.dosis || '—'
+                td= medicamento.frecuencia || '—'
+                td= medicamento.fecha_inicio ? new Date(medicamento.fecha_inicio).toLocaleDateString('es-AR') : '—'
+                if puedeEliminar
+                  td
+                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/medicamentos/${medicamento.id_medicamento_paciente}/baja` onsubmit="return confirm('¿Dar de baja este medicamento?')")
+                      input(type='hidden' name='_method' value='PATCH')
+                      button.btn-ficha.peligro(type='submit') Quitar
+      else
+        p.sin-datos No tiene medicamentos registrados.
+
+      form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/medicamentos`)
+        .campo
+          label(for='nombre_medicamento') Nombre
+          input#nombre_medicamento(type='text' name='nombre' required placeholder='Ej: Enalapril')
+        .campo
+          label(for='dosis_medicamento') Dosis
+          input#dosis_medicamento(type='text' name='dosis' placeholder='10 mg')
+        .campo
+          label(for='frecuencia_medicamento') Frecuencia
+          input#frecuencia_medicamento(type='text' name='frecuencia' placeholder='Cada 12 hs')
+        .campo
+          label(for='inicio_medicamento') Inicio (opcional)
+          input#inicio_medicamento(type='date' name='fecha_inicio')
+        button.btn-ficha(type='submit') Agregar medicamento
+
+    //- ANTECEDENTES FAMILIARES
+    .card-ficha
+      h2 Antecedentes familiares
+      if familiares && familiares.length > 0
+        table.tabla-ficha
+          thead
+            tr
+              th Familiar
+              th Enfermedad
+              th Observaciones
+              if puedeEliminar
+                th
+          tbody
+            each familiar in familiares
+              tr
+                td= familiar.familiar
+                td= familiar.enfermedad
+                td= familiar.observaciones || '—'
+                if puedeEliminar
+                  td
+                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/familiares/${familiar.id_antecedente_familiar}/baja` onsubmit="return confirm('¿Dar de baja este antecedente familiar?')")
+                      input(type='hidden' name='_method' value='PATCH')
+                      button.btn-ficha.peligro(type='submit') Quitar
+      else
+        p.sin-datos No tiene antecedentes familiares registrados.
+
+      form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/familiares`)
+        .campo
+          label(for='familiar_parentesco') Familiar
+          input#familiar_parentesco(type='text' name='familiar' required placeholder='Madre, padre...')
+        .campo(style="flex:1;")
+          label(for='familiar_enfermedad') Enfermedad
+          input#familiar_enfermedad(type='text' name='enfermedad' required placeholder='Hipertensión, diabetes...')
+        .campo(style="flex:1;")
+          label(for='familiar_observaciones') Observaciones (opcional)
+          input#familiar_observaciones(type='text' name='observaciones')
+        button.btn-ficha(type='submit') Agregar familiar

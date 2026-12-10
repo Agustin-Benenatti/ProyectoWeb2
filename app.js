@@ -13,6 +13,7 @@ const enfermeriaRoutes = require('./route/enfermeriaRoutes');
 const medicoRoutes = require('./route/medicoRoutes');
 const adminPersonalRoutes = require('./route/adminPersonalRoutes');
 const historialRoutes = require('./route/historialRoutes');
+const fichaRoutes = require('./route/fichaRoutes');
 
 const authController = require('./controllers/authController');
 const dashboardController = require('./controllers/dashboardController');
@@ -66,6 +67,7 @@ app.use('/admin/personal', soloRol('admin'), adminPersonalRoutes);
 // Módulos protegidos por rol
 app.use('/pacientes', soloRol('admin', 'recepcionista'), pacienteRoutes);
 app.use('/historial', historialRoutes);
+app.use('/ficha', soloRol('admin', 'recepcionista', 'enfermero'), fichaRoutes);
 app.use('/admision', soloRol('admin', 'recepcionista'), admisionRoutes);
 app.use('/personal-medico', soloRol('admin', 'medico'), medicoRoutes);
 app.use('/personal-enfermeria', soloRol('admin', 'enfermero'), enfermeriaRoutes);

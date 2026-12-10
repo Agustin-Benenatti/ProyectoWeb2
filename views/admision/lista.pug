@@ -54,6 +54,8 @@ block head
       text-decoration: none;
       font-weight: 600;
       transition: background-color 0.3s ease;
+      border: none;
+      cursor: pointer;
     }
 
     .btn-eliminar:hover {
@@ -133,6 +135,10 @@ block content
       .alert(style="background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; border-radius: 4px; padding: 10px; margin-bottom: 20px; text-align: center;")
         = mensajeExito
 
+    if mensajeError
+      .alert(style="background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 4px; padding: 10px; margin-bottom: 20px; text-align: center;")
+        = mensajeError
+
     link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
 
     table#tablaPacientes.display
@@ -168,7 +174,9 @@ block content
                 a(href=`/internacion/generar-internacion/${admision.id_admision}`, class='btn-editar', style='margin-right:5px') Internar
               if admision.Paciente && admision.Paciente.pacientenn
                 a(href=`/pacientes/${admision.Paciente.id_paciente}/identificar`, class='btn-identificar') Identificar
-              a(href='#', class='btn-eliminar cancelar-btn', data-id=admision.id_admision) Cancelar Admisión
+              if admision.Paciente && admision.Paciente.id_paciente
+                a(href=`/ficha/paciente/${admision.Paciente.id_paciente}`, class='btn-editar') Ficha clínica
+              button(type='button', class='btn-eliminar cancelar-btn', data-id=admision.id_admision) Cancelar Admisión
 
     // Modal de confirmación
     #confirmModal.modal
@@ -176,8 +184,10 @@ block content
         h2 Confirmar cancelación
         p ¿Estás seguro que querés cancelar esta admisión?
         .modal-actions
-          button#confirmBtn Confirmar
-          button#cancelBtn Cancelar
+          form#modalForm(method="POST")
+            input(type="hidden" name="_method" value="PATCH")
+            button#confirmBtn(type="submit") Confirmar
+          button#cancelBtn(type="button") Cancelar
 
   // Scripts
   script(src='https://code.jquery.com/jquery-3.6.0.min.js')
@@ -210,10 +220,9 @@ block content
         $('#confirmModal').addClass('show');
       });
 
-      $('#confirmBtn').on('click', function () {
-        if (selectedId) {
-          window.location.href = `/admision/baja/${selectedId}`;
-        }
+      $('#confirmBtn').on('click', function (e) {
+        if (!selectedId) return e.preventDefault();
+        $('#modalForm').attr('action', `/admision/baja/${selectedId}`);
       });
 
       $('#cancelBtn').on('click', function () {

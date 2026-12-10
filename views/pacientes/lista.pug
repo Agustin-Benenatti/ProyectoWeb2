@@ -196,6 +196,7 @@ block content
           td 
             if paciente.pacientenn
               a(href=`/pacientes/${paciente.id_paciente}/identificar`, class='btn-identificar') Identificar
+            a(href=`/ficha/paciente/${paciente.id_paciente}`, class='btn-historial') Ficha clínica
             a(href=`/historial/paciente/${paciente.id_paciente}`, class='btn-historial') Historial
             a(href=`/pacientes/${paciente.id_paciente}/contactos`, class='btn-historial') Contactos
             a(href=`/pacientes/editar/${paciente.id_paciente}`, class='btn-editar') Modificar

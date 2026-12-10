@@ -127,7 +127,11 @@ const mostrarPacientesAdmitidos = async (req, res) => {
 
     const mensajeExito = req.query.exito ? 'Admisión creada correctamente.' : null;
 
-    res.render('admision/lista', { pacientes: admisionesSinInternacion, mensajeExito });
+    res.render('admision/lista', {
+      pacientes: admisionesSinInternacion,
+      mensajeExito,
+      mensajeError: req.query.error || null,
+    });
   } catch (error) {
     console.error('Error al obtener admisiones:', error);
     res.status(500).send('Error al obtener admisiones');
@@ -139,13 +143,28 @@ const mostrarPacientesAdmitidos = async (req, res) => {
 const darDeBajaAdmision = async (req, res) => {
   try {
     const { id } = req.params;
+    const admision = await Admision.findByPk(id);
 
-    await Admision.update(
-      { estado: false },
-      { where: { id_admision: id } }
-    );
+    if (!admision) {
+      return res.redirect(`/admision/listaAdmisiones?error=${encodeURIComponent('La admisión no existe.')}`);
+    }
 
-    res.redirect('/admision/listaAdmisiones');
+    if (!admision.estado) {
+      return res.redirect(`/admision/listaAdmisiones?error=${encodeURIComponent('La admisión ya está cancelada.')}`);
+    }
+
+    // No se puede cancelar una admisión con una internación activa.
+    const internacionActiva = await Internacion.findOne({
+      where: { id_admision: id, estado: true },
+    });
+
+    if (internacionActiva) {
+      return res.redirect(`/admision/listaAdmisiones?error=${encodeURIComponent('No se puede cancelar una admisión con internación activa.')}`);
+    }
+
+    await admision.update({ estado: false });
+
+    res.redirect('/admision/listaAdmisiones?exito=1');
   } catch (error) {
     console.error('Error al dar de baja la admisión:', error);
     res.status(500).send('Error al dar de baja la admisión');

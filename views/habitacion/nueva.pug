@@ -1,0 +1,78 @@
+extends ../layout
+block head
+  style.
+    .form-habitacion {
+      max-width: 560px;
+      margin: 30px auto;
+      background: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 28px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    h1 { text-align: center; color: #1976d2; font-size: 24px; margin-bottom: 20px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 14px; }
+    input, select {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    .acciones { text-align: center; margin-top: 22px; }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      font-size: 15px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      margin: 0 5px;
+    }
+    .btn-primary { background: #1976d2; color: #fff; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .alert-error {
+      background: #ffcdd2;
+      color: #b71c1c;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 16px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .ayuda { font-size: 12px; color: #666; margin-top: 4px; }
+
+block content
+  - const v = valores || {}
+  .form-habitacion
+    h1 Nueva habitación
+
+    if error
+      .alert-error= error
+
+    form(action="/habitacion/nueva" method="POST")
+      .form-group
+        label(for="nro_habitacion") Número de habitación
+        input#nro_habitacion(type="number" name="nro_habitacion" min="1" required value=v.nro_habitacion || '')
+
+      .form-group
+        label(for="id_ala") Ala
+        select#id_ala(name="id_ala" required)
+          option(value="" disabled selected=(!v.id_ala)) Seleccionar...
+          each ala in alas
+            option(value=ala.id_ala selected=(String(v.id_ala) === String(ala.id_ala)))= ala.nombre_ala
+
+      .form-group
+        label(for="cantidad_camas") Cantidad de camas
+        select#cantidad_camas(name="cantidad_camas")
+          option(value="0" selected=(String(v.cantidad_camas) === '0')) 0 camas
+          option(value="1" selected=(String(v.cantidad_camas) === '1')) 1 cama
+          option(value="2" selected=(String(v.cantidad_camas) === '2' || v.cantidad_camas === undefined)) 2 camas
+        .ayuda Podés agregar o quitar camas después desde la edición.
+
+      .acciones
+        button.btn.btn-primary(type="submit") Crear habitación
+        a.btn.btn-secondary(href="/habitacion") Cancelar

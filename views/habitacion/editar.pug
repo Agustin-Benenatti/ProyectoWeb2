@@ -1,0 +1,148 @@
+extends ../layout
+block head
+  style.
+    .contenedor-habitacion { max-width: 1000px; margin: 25px auto; }
+    h1 { color: #1976d2; font-size: 24px; margin-bottom: 18px; }
+    .card-hab {
+      background: #fff;
+      border: 1px solid #e0e6ed;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    }
+    .card-hab h2 { font-size: 18px; color: #0d47a1; margin: 0 0 15px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    .fila { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .campo { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+    label { font-size: 12px; font-weight: 600; color: #444; }
+    input, select {
+      padding: 8px 9px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; vertical-align: middle; }
+    th { background: #f5f8fb; font-weight: 600; }
+    .btn-ficha {
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-ficha:hover { background: #115293; color: #fff; }
+    .btn-ficha.peligro { background: #d32f2f; }
+    .btn-ficha.peligro:hover { background: #9a2222; }
+    .btn-ficha.secundario { background: #546e7a; }
+    .btn-ficha.secundario:hover { background: #37474f; }
+    .btn-ficha:disabled { background: #b0bec5; cursor: not-allowed; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .badge-libre { background: #e8f5e9; color: #256029; }
+    .badge-ocupada { background: #ffebee; color: #b71c1c; }
+    .badge-ok { background: #e3f2fd; color: #0d47a1; }
+    .badge-sucia { background: #fff3e0; color: #e65100; }
+    .alert { padding: 10px; border-radius: 6px; margin-bottom: 15px; text-align: center; font-weight: 600; }
+    .alert-ok { background: #c8e6c9; color: #256029; }
+    .alert-error { background: #ffcdd2; color: #b71c1c; }
+    .acciones { margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 700px) {
+      .fila { flex-direction: column; align-items: stretch; }
+      table { font-size: 13px; }
+      th, td { padding: 6px; }
+    }
+
+block content
+  .contenedor-habitacion
+    h1 Editar habitación #{habitacion.nro_habitacion}
+    a.btn-ficha.secundario(href="/habitacion") ← Volver a habitaciones
+
+    if mensajeExito
+      .alert.alert-ok(style="margin-top:15px;")= mensajeExito
+    if mensajeError
+      .alert.alert-error(style="margin-top:15px;")= mensajeError
+    if error
+      .alert.alert-error(style="margin-top:15px;")= error
+
+    .card-hab(style="margin-top:20px;")
+      h2 Datos de la habitación
+      form(action=`/habitacion/${habitacion.id_habitacion}` method="POST")
+        input(type="hidden" name="_method" value="PUT")
+        .fila
+          .campo
+            label(for="nro_habitacion") Número
+            input#nro_habitacion(type="number" name="nro_habitacion" min="1" required value=habitacion.nro_habitacion)
+          .campo
+            label(for="id_ala") Ala
+            select#id_ala(name="id_ala" required)
+              each ala in alas
+                option(value=ala.id_ala selected=(String(habitacion.id_ala) === String(ala.id_ala)))= ala.nombre_ala
+          .campo
+            label(for="estado") Estado
+            select#estado(name="estado")
+              option(value="1" selected=habitacion.estado) Activa
+              option(value="0" selected=!habitacion.estado) Inactiva
+          button.btn-ficha(type="submit") Guardar cambios
+
+    .card-hab
+      h2 Camas
+      if habitacion.Camas && habitacion.Camas.length > 0
+        table
+          thead
+            tr
+              th Cama
+              th Estado
+              th Higiene
+              th Paciente
+              th Acciones
+          tbody
+            each cama in habitacion.Camas
+              - const ocupante = ocupantes ? ocupantes[cama.id_cama] : null
+              tr
+                td
+                  form(method="POST" action=`/habitacion/camas/${cama.id_cama}` style="display:flex; gap:6px; align-items:center;")
+                    input(type="hidden" name="_method" value="PUT")
+                    input(type="number" name="numero_cama" min="1" value=cama.numero_cama style="width:70px;")
+                    select(name="higiene")
+                      option(value="1" selected=cama.higiene) Higienizada
+                      option(value="0" selected=!cama.higiene) Sucia
+                    button.btn-ficha(type="submit") Guardar
+                td
+                  if cama.estado
+                    span.badge.badge-libre Libre
+                  else
+                    span.badge.badge-ocupada Ocupada
+                td
+                  if cama.higiene
+                    span.badge.badge-ok Higienizada
+                  else
+                    span.badge.badge-sucia Sucia
+                td
+                  if ocupante
+                    = ocupante.nombre
+                    br
+                    small DNI #{ocupante.dni}
+                  else
+                    | —
+                td
+                  form(method="POST" action=`/habitacion/camas/${cama.id_cama}/baja` onsubmit="return confirm('¿Eliminar esta cama? Solo se puede si no tiene historial de internaciones.')")
+                    input(type="hidden" name="_method" value="PATCH")
+                    button.btn-ficha.peligro(type="submit" disabled=!cama.estado) Eliminar
+      else
+        p(style="color:#777;") La habitación no tiene camas cargadas.
+
+      form(action=`/habitacion/${habitacion.id_habitacion}/camas` method="POST" style="margin-top:16px;")
+        .fila
+          .campo
+            label(for="numero_cama") Nueva cama
+            input#numero_cama(type="number" name="numero_cama" min="1" required placeholder="Número")
+          button.btn-ficha(type="submit") Agregar cama
+
+    .acciones
+      a.btn-ficha.secundario(href="/habitacion") Volver

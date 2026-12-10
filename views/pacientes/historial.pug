@@ -193,7 +193,15 @@ block content
               if registro.evaluaciones && registro.evaluaciones.length > 0
                 each evaluacion in registro.evaluaciones
                   .eval-card
-                    .eval-fecha= new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')
+                    .eval-fecha
+                      = new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')
+                      if evaluacion.estado === 'anulada'
+                        span(style="background:#b71c1c; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; margin-left:8px;") ANULADA
+                    if evaluacion.estado === 'anulada'
+                      div(style="color:#b71c1c; font-weight:600; font-size:13px; margin-bottom:6px;")
+                        | Anulada
+                        if evaluacion.motivo_anulacion
+                          |  · #{evaluacion.motivo_anulacion}
                     div
                       strong Síntomas:
                       |  #{evaluacion.sintomas}

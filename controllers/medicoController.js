@@ -41,7 +41,7 @@ const obtenerInternacionesConEvaluaciones = async () => {
   if (ids.length === 0) return [];
 
   const evaluaciones = await EvaluacionEnfermeria.findAll({
-    where: { id_internacion: ids },
+    where: { id_internacion: ids, estado: 'activa' },
     include: [{ model: CuidadoPaciente, as: 'Cuidado' }],
     order: [['fecha_evaluacion', 'DESC']],
   });
@@ -111,7 +111,7 @@ const mostrarFormularioEvaluacion = async (req, res) => {
     }
 
     const evaluaciones = await EvaluacionEnfermeria.findAll({
-      where: { id_internacion },
+      where: { id_internacion, estado: 'activa' },
       include: [{ model: CuidadoPaciente, as: 'Cuidado' }],
       order: [['fecha_evaluacion', 'DESC']],
     });
@@ -184,9 +184,13 @@ const guardarEvaluacionMedica = async (req, res) => {
       return res.status(404).send('Internación no encontrada');
     }
 
+    if (!internacion.estado) {
+      return res.status(400).send('No se puede registrar una evolución en una internación dada de alta.');
+    }
+
     if (!id_medico || !diagnostico || !diagnostico.trim() || !tratamiento || !tratamiento.trim()) {
       const evaluaciones = await EvaluacionEnfermeria.findAll({
-        where: { id_internacion },
+        where: { id_internacion, estado: 'activa' },
         include: [{ model: CuidadoPaciente, as: 'Cuidado' }],
         order: [['fecha_evaluacion', 'DESC']],
       });

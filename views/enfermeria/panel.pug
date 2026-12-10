@@ -8,13 +8,77 @@ block head
     }
 
     .table-container {
-      margin-top: 40px;
+      margin-top: 20px;
+    }
+
+    .panel-enfermeria {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      margin-top: 20px;
+    }
+
+    .menu-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 230px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .menu-tab {
+      text-align: left;
+      background-color: #eef3f9;
+      border: 1px solid #d6e2ef;
+      color: #1a3b5c;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .menu-tab:hover {
+      background-color: #e2ecf7;
+    }
+
+    .menu-tab.activo {
+      background-color: #1976d2;
+      border-color: #1976d2;
+      color: white;
+    }
+
+    .menu-tab .contador {
+      float: right;
+      background-color: rgba(0, 0, 0, 0.12);
+      border-radius: 10px;
+      padding: 1px 8px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+
+    .menu-tab.activo .contador {
+      background-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .contenido-tabs {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.activo {
+      display: block;
     }
 
     table.display {
       width: 100%;
       border-collapse: collapse;
-      margin: 20px auto;
+      margin: 12px auto 20px;
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     }
 
@@ -44,10 +108,21 @@ block head
       text-decoration: none;
       font-weight: 600;
       transition: background-color 0.3s ease;
+      display: inline-block;
+      margin: 2px 0;
     }
 
     .btn-accion:hover {
       background-color: #115293;
+      color: white;
+    }
+
+    .btn-accion.secundario {
+      background-color: #546e7a;
+    }
+
+    .btn-accion.secundario:hover {
+      background-color: #37474f;
     }
 
     .badge-urgencia {
@@ -68,7 +143,7 @@ block head
     h2.seccion {
       font-size: 20px;
       color: #1976d2;
-      margin: 35px 0 12px;
+      margin: 10px 0 12px;
       border-bottom: 2px solid #1976d2;
       padding-bottom: 5px;
       text-align: left;
@@ -101,6 +176,19 @@ block head
 
     .sin-registros { text-align: center; color: #666; padding: 22px; background: #f9f9f9; border-radius: 8px; }
 
+    @media (max-width: 700px) {
+      .panel-enfermeria { flex-direction: column; }
+      .menu-tabs {
+        flex-direction: row;
+        overflow-x: auto;
+        width: 100%;
+        position: static;
+        padding-bottom: 6px;
+      }
+      .menu-tab { white-space: nowrap; }
+      .menu-tab .contador { float: none; }
+    }
+
 block content
   .container.table-container
     h1 Panel de Enfermería
@@ -110,102 +198,165 @@ block content
 
     link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
 
-    h2.seccion Indicaciones médicas pendientes
-    if indicaciones && indicaciones.length > 0
-      table#tablaIndicaciones.display
-        thead
-          tr
-            th Paciente
-            th Habitación
-            th Cama
-            th Indicación
-            th Médico
-            th Fecha
-            th Acción
-        tbody
-          each indicacion in indicaciones
-            - const internacion = indicacion.Internacion
-            - const admision = internacion ? internacion.Admision : null
-            - const paciente = admision ? admision.Paciente : null
-            - const cama = internacion && internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
-            - const parte = indicacion.Parte_Medico
-            - const medico = parte ? parte.Medico : null
-            tr
-              td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : '—'
-              td= internacion && internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'
-              td= cama ? cama.numero_cama : '—'
-              td.indicacion-texto= indicacion.descripcion
-              td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
-              td= new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
-              td
-                form(method='POST', action=`/enfermeria/indicaciones/${indicacion.id_indicacion}/realizar`)
-                  button.btn-realizar(type='submit') Marcar realizada
-    else
-      .sin-registros No hay indicaciones médicas pendientes.
+    - const totalPendientes = indicaciones ? indicaciones.length : 0
+    - const totalRealizadas = indicacionesRealizadas ? indicacionesRealizadas.length : 0
+    - const totalEspera = admisionesPendientes ? admisionesPendientes.length : 0
+    - const totalInternados = internacionesActivas ? internacionesActivas.length : 0
 
-    h2.seccion Indicaciones realizadas
-    if indicacionesRealizadas && indicacionesRealizadas.length > 0
-      table#tablaIndicacionesRealizadas.display
-        thead
-          tr
-            th Paciente
-            th Habitación
-            th Cama
-            th Indicación
-            th Médico
-            th Realizada por
-            th Fecha de realización
-        tbody
-          each indicacion in indicacionesRealizadas
-            - const internacion = indicacion.Internacion
-            - const admision = internacion ? internacion.Admision : null
-            - const paciente = admision ? admision.Paciente : null
-            - const cama = internacion && internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
-            - const parte = indicacion.Parte_Medico
-            - const medico = parte ? parte.Medico : null
-            - const enfermero = indicacion.Enfermero
-            tr
-              td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : '—'
-              td= internacion && internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'
-              td= cama ? cama.numero_cama : '—'
-              td.indicacion-texto= indicacion.descripcion
-              td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
-              td= enfermero ? `${enfermero.apellido}, ${enfermero.nombre}` : '—'
-              td= indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
-    else
-      .sin-registros No hay indicaciones realizadas registradas.
+    .panel-enfermeria
+      aside.menu-tabs
+        button.menu-tab.activo(type="button" data-tab="pendientes")
+          | Indicaciones pendientes
+          span.contador= totalPendientes
+        button.menu-tab(type="button" data-tab="realizadas")
+          | Indicaciones realizadas
+          span.contador= totalRealizadas
+        button.menu-tab(type="button" data-tab="espera")
+          | Pacientes en espera
+          span.contador= totalEspera
+        button.menu-tab(type="button" data-tab="internados")
+          | Internados activos
+          span.contador= totalInternados
 
-    h2.seccion Pacientes en espera
-    table#tablaEnfermeria.display
-      thead
-        tr
-          th Fecha de Admisión
-          th Nombre
-          th Apellido
-          th DNI
-          th Tipo de Admisión
-          th Acciones
-      tbody
-        if admisionesPendientes && admisionesPendientes.length > 0
-          each admision in admisionesPendientes
-            tr
-              td
-                = admision.fecha_admision ? new Date(admision.fecha_admision).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }) : ''
-                if admision.fecha_admision && new Date(admision.fecha_admision) > new Date()
-                  |
-                  span(style="background:#e3f2fd; color:#0d47a1; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; margin-left:6px;") Programada
-              td= admision.Paciente ? admision.Paciente.nombre : ''
-              td= admision.Paciente ? admision.Paciente.apellido : ''
-              td= admision.Paciente ? admision.Paciente.dni : ''
-              td
-                if admision.TipoAdmision && admision.TipoAdmision.nombre === 'Emergencia'
-                  span.badge-urgencia= admision.TipoAdmision.nombre
-                else
-                  span.badge-normal= admision.TipoAdmision ? admision.TipoAdmision.nombre : 'General'
-              td
-                a.btn-accion(href=`/internacion/generar-internacion/${admision.id_admision}`, style='margin-right: 5px') Asignar Cama
-                if admision.Paciente && admision.Paciente.id_paciente
-                  a.btn-accion(href=`/historial/paciente/${admision.Paciente.id_paciente}`) Ver ficha
+      .contenido-tabs
+        //- Indicaciones pendientes
+        section#tab-pendientes.tab-panel.activo
+          h2.seccion Indicaciones médicas pendientes
+          if indicaciones && indicaciones.length > 0
+            table#tablaIndicaciones.display
+              thead
+                tr
+                  th Paciente
+                  th Habitación
+                  th Cama
+                  th Indicación
+                  th Médico
+                  th Fecha
+                  th Acción
+              tbody
+                each indicacion in indicaciones
+                  - const internacion = indicacion.Internacion
+                  - const admision = internacion ? internacion.Admision : null
+                  - const paciente = admision ? admision.Paciente : null
+                  - const cama = internacion && internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+                  - const parte = indicacion.Parte_Medico
+                  - const medico = parte ? parte.Medico : null
+                  tr
+                    td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : '—'
+                    td= internacion && internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'
+                    td= cama ? cama.numero_cama : '—'
+                    td.indicacion-texto= indicacion.descripcion
+                    td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
+                    td= new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
+                    td
+                      form(method='POST', action=`/enfermeria/indicaciones/${indicacion.id_indicacion}/realizar`)
+                        button.btn-realizar(type='submit') Marcar realizada
+          else
+            .sin-registros No hay indicaciones médicas pendientes.
+
+        //- Indicaciones realizadas
+        section#tab-realizadas.tab-panel
+          h2.seccion Indicaciones realizadas
+          if indicacionesRealizadas && indicacionesRealizadas.length > 0
+            table#tablaIndicacionesRealizadas.display
+              thead
+                tr
+                  th Paciente
+                  th Habitación
+                  th Cama
+                  th Indicación
+                  th Médico
+                  th Realizada por
+                  th Fecha de realización
+              tbody
+                each indicacion in indicacionesRealizadas
+                  - const internacion = indicacion.Internacion
+                  - const admision = internacion ? internacion.Admision : null
+                  - const paciente = admision ? admision.Paciente : null
+                  - const cama = internacion && internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+                  - const parte = indicacion.Parte_Medico
+                  - const medico = parte ? parte.Medico : null
+                  - const enfermero = indicacion.Enfermero
+                  tr
+                    td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : '—'
+                    td= internacion && internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'
+                    td= cama ? cama.numero_cama : '—'
+                    td.indicacion-texto= indicacion.descripcion
+                    td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
+                    td= enfermero ? `${enfermero.apellido}, ${enfermero.nombre}` : '—'
+                    td= indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
+          else
+            .sin-registros No hay indicaciones realizadas registradas.
+
+        //- Pacientes en espera
+        section#tab-espera.tab-panel
+          h2.seccion Pacientes en espera
+          if admisionesPendientes && admisionesPendientes.length > 0
+            table#tablaEnfermeria.display
+              thead
+                tr
+                  th Fecha de Admisión
+                  th Nombre
+                  th Apellido
+                  th DNI
+                  th Tipo de Admisión
+                  th Acciones
+              tbody
+                each admision in admisionesPendientes
+                  tr
+                    td
+                      = admision.fecha_admision ? new Date(admision.fecha_admision).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }) : ''
+                      if admision.fecha_admision && new Date(admision.fecha_admision) > new Date()
+                        |
+                        span(style="background:#e3f2fd; color:#0d47a1; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; margin-left:6px;") Programada
+                    td= admision.Paciente ? admision.Paciente.nombre : ''
+                    td= admision.Paciente ? admision.Paciente.apellido : ''
+                    td= admision.Paciente ? admision.Paciente.dni : ''
+                    td
+                      if admision.TipoAdmision && admision.TipoAdmision.nombre === 'Emergencia'
+                        span.badge-urgencia= admision.TipoAdmision.nombre
+                      else
+                        span.badge-normal= admision.TipoAdmision ? admision.TipoAdmision.nombre : 'General'
+                    td
+                      a.btn-accion(href=`/internacion/generar-internacion/${admision.id_admision}`, style='margin-right: 5px') Asignar Cama
+                      if admision.Paciente && admision.Paciente.id_paciente
+                        a.btn-accion.secundario(href=`/ficha/paciente/${admision.Paciente.id_paciente}`) Ver ficha
+          else
+            .sin-registros No hay pacientes en espera de internación.
+
+        //- Internados activos
+        section#tab-internados.tab-panel
+          h2.seccion Internados activos
+          p(style="color:#666; font-size:14px; margin-bottom:10px;") Desde acá podés registrar una nueva evaluación de seguimiento.
+          if internacionesActivas && internacionesActivas.length > 0
+            table#tablaInternados.display
+              thead
+                tr
+                  th Paciente
+                  th Habitación
+                  th Cama
+                  th Ingreso
+                  th Última evaluación
+                  th Acciones
+              tbody
+                each internacion in internacionesActivas
+                  - const admision = internacion.Admision
+                  - const paciente = admision ? admision.Paciente : null
+                  - const cama = internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+                  - const ultima = ultimaEvaluacion ? ultimaEvaluacion[internacion.id_internacion] : null
+                  tr
+                    td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : '—'
+                    td= internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'
+                    td= cama ? cama.numero_cama : '—'
+                    td= internacion.fecha_ingreso ? new Date(internacion.fecha_ingreso).toLocaleDateString('es-AR') : '—'
+                    td= ultima ? new Date(ultima).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }) : 'Sin evaluaciones'
+                    td
+                      a.btn-accion(href=`/enfermeria/evaluar/${internacion.id_internacion}` style='margin-right:5px') Nueva evaluación
+                      a.btn-accion.secundario(href=`/internacion/historial/${internacion.id_internacion}` style='margin-right:5px') Historial
+                      if paciente
+                        a.btn-accion.secundario(href=`/ficha/paciente/${paciente.id_paciente}`) Ficha clínica
+          else
+            .sin-registros No hay internaciones activas.
 
   // Scripts
   script(src='https://code.jquery.com/jquery-3.6.0.min.js')
@@ -213,13 +364,31 @@ block content
   script.
     $(document).ready(function () {
       const idioma = { url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' };
-      if ($('#tablaIndicaciones').length) {
-        $('#tablaIndicaciones').DataTable({ responsive: true, language: idioma });
+      const tablas = [];
+
+      function inicializar(selector, indice) {
+        if (!$(selector).length) return;
+        tablas[indice] = $(selector).DataTable({ responsive: true, language: idioma });
       }
-      if ($('#tablaIndicacionesRealizadas').length) {
-        $('#tablaIndicacionesRealizadas').DataTable({ responsive: true, language: idioma });
-      }
-      if ($('#tablaEnfermeria').length) {
-        $('#tablaEnfermeria').DataTable({ responsive: true, language: idioma });
-      }
+
+      inicializar('#tablaIndicaciones', 0);
+      inicializar('#tablaIndicacionesRealizadas', 1);
+      inicializar('#tablaEnfermeria', 2);
+      inicializar('#tablaInternados', 3);
+
+      $('.menu-tab').on('click', function () {
+        const objetivo = $(this).data('tab');
+
+        $('.menu-tab').removeClass('activo');
+        $(this).addClass('activo');
+        $('.tab-panel').removeClass('activo');
+        $('#tab-' + objetivo).addClass('activo');
+
+        // Recalcular el ancho de las tablas que estaban ocultas.
+        tablas.forEach(function (tabla) {
+          if (tabla) {
+            try { tabla.columns.adjust().draw(false); } catch (e) {}
+          }
+        });
+      });
     });

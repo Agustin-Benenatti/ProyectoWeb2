@@ -24,6 +24,44 @@ block head
     .btn-secondary:hover { background-color: #5a6268; color: white; }
     .sin-evaluaciones { text-align: center; padding: 40px; color: #666; font-size: 18px; }
     .botones-accion { text-align: center; margin-top: 25px; }
+
+    .btn-mini-eval {
+      display: inline-block;
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      margin-left: 6px;
+    }
+    .btn-mini-eval:hover { background: #115293; color: #fff; }
+    .btn-mini-eval.peligro { background: #d32f2f; }
+    .btn-mini-eval.peligro:hover { background: #9a2222; }
+    .motivo-anulacion {
+      padding: 4px 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-left: 6px;
+      width: 150px;
+    }
+    .badge-anulada {
+      background: #b71c1c;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+    .acciones-top { text-align: center; margin-bottom: 18px; }
+    .alert-eval { padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-weight: 600; }
+    .alert-eval.ok { background: #c8e6c9; color: #256029; }
+    .alert-eval.error { background: #ffcdd2; color: #b71c1c; }
     .parte-card { background-color: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
     .parte-card .evaluacion-fecha { color: #2e7d32; }
     .indicacion-card { background-color: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
@@ -40,6 +78,16 @@ block head
 block content
   .container
     h1 Historial de Evaluaciones de Enfermería
+
+    if mensajeExito
+      .alert-eval.ok= mensajeExito
+    if mensajeError
+      .alert-eval.error= mensajeError
+
+    .acciones-top
+      if usuario && ['admin', 'enfermero'].includes(usuario.rol) && internacion.estado
+        a.btn-nueva-evaluacion(href=`/enfermeria/evaluar/${internacion.id_internacion}` style="margin-top:0;") + Nueva Evaluación
+      a.btn-secondary(href="/internacion" style="margin-left:8px;") Volver al Panel
     
     .info-paciente
       p: strong Paciente: #{internacion.Admision.Paciente.nombre} #{internacion.Admision.Paciente.apellido}
@@ -108,10 +156,20 @@ block content
       h3 Evaluaciones Registradas (#{evaluaciones.length})
       
       each evaluacion, index in evaluaciones
-        .evaluacion-card
+        .evaluacion-card(style=evaluacion.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
-            span.evaluacion-fecha #{new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')}
-            span.evaluacion-numero Evaluación #{evaluaciones.length - index}
+            div
+              span.evaluacion-fecha #{new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')}
+              if evaluacion.estado === 'anulada'
+                span.badge-anulada ANULADA
+            div
+              span.evaluacion-numero Evaluación #{evaluaciones.length - index}
+              if usuario && ['admin', 'enfermero'].includes(usuario.rol) && evaluacion.estado !== 'anulada'
+                a.btn-mini-eval(href=`/enfermeria/evaluaciones/${evaluacion.id_evaluacion_enfermeria}/editar`) Editar
+                form(method='POST' action=`/enfermeria/evaluaciones/${evaluacion.id_evaluacion_enfermeria}/anular` style='display:inline' onsubmit="return confirm('¿Anular esta evaluación?')")
+                  input(type='hidden' name='_method' value='PATCH')
+                  input.motivo-anulacion(type='text' name='motivo_anulacion' placeholder='Motivo (opcional)')
+                  button.btn-mini-eval.peligro(type='submit') Anular
           
           .info-group
             span.label Motivo de Internación / Síntomas:
@@ -143,6 +201,14 @@ block content
           .info-group
             span.label Observaciones:
             p.value #{evaluacion.observaciones || 'Sin observaciones.'}
+
+          if evaluacion.estado === 'anulada'
+            .info-group
+              span.label Anulada:
+              p.value
+                | #{evaluacion.fecha_anulacion ? new Date(evaluacion.fecha_anulacion).toLocaleString('es-AR') : ''}
+                if evaluacion.motivo_anulacion
+                  |  · #{evaluacion.motivo_anulacion}
     
     else
       .sin-evaluaciones
@@ -206,5 +272,4 @@ block content
               p.value= estudio.resultado
 
     .botones-accion
-      a.btn-nueva-evaluacion(href=`/enfermeria/evaluar/${internacion.id_internacion}`) + Nueva Evaluación
       a.btn-secondary(href="/internacion") Volver al Panel

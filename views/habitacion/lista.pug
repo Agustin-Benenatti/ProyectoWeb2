@@ -93,6 +93,40 @@ block head
       text-align: center;
     }
 
+    .alert-error {
+      background-color: #ffcdd2;
+      color: #b71c1c;
+      padding: 10px;
+      margin-bottom: 20px;
+      border-radius: 5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .badge-estado {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-activa { background: #e8f5e9; color: #256029; }
+    .badge-inactiva { background: #eceff1; color: #546e7a; }
+
+    .boton-nueva-habitacion {
+      display: inline-block;
+      background: #1976d2;
+      color: #fff;
+      text-decoration: none;
+      padding: 9px 16px;
+      border-radius: 5px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .boton-nueva-habitacion:hover { background: #115293; color: #fff; }
+
   // Bootstrap solo para cards de cama
   link(rel='stylesheet', href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css')
 
@@ -103,6 +137,14 @@ block content
     .container
       .alert.alert-success= mensajeExito
 
+  if mensajeError
+    .container
+      .alert.alert-error= mensajeError
+
+  if usuario && usuario.rol === 'admin'
+    div(style="text-align:right; max-width:1200px; margin:0 auto 10px;")
+      a.boton-nueva-habitacion(href="/habitacion/nueva") + Nueva habitación
+
   link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
 
   table#tablaHabitaciones.display
@@ -111,6 +153,7 @@ block content
         th N° Habitación
         th Ala
         th Camas
+        th Estado
         th Acciones
     tbody
       each habitacion in habitaciones
@@ -141,11 +184,22 @@ block content
                         br
                         a(href=`/historial/paciente/${ocupantes[cama.id_cama].id_paciente}` style="font-size:11px;") Ver ficha
           td
+            if habitacion.estado
+              span.badge-estado.badge-activa Activa
+            else
+              span.badge-estado.badge-inactiva Inactiva
+          td
             each cama in habitacion.Camas.slice(0, 2)
               if cama.estado && !cama.higiene
                 form(method='POST', action=`/habitacion/${cama.id_cama}/higienizar`, style='display:inline')
                   input(type='hidden', name='_method', value='PATCH')
                   button(type='submit', class='btn-higienizar') Higienizar
+            if usuario && usuario.rol === 'admin'
+              a(href=`/habitacion/${habitacion.id_habitacion}/editar`, class='btn-editar') Editar
+              if habitacion.estado
+                form(method='POST', action=`/habitacion/${habitacion.id_habitacion}/baja`, style='display:inline' onsubmit="return confirm('¿Dar de baja esta habitación?')")
+                  input(type='hidden', name='_method', value='PATCH')
+                  button(type='submit', class='btn-eliminar' style="border:none; cursor:pointer;") Dar de baja
 
   // Scripts
   script(src='https://code.jquery.com/jquery-3.6.0.min.js')
