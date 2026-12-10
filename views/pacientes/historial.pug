@@ -25,8 +25,10 @@ block head
     .sin-datos { color: #777; font-style: italic; }
 
 block content
+  - const volverAHabitaciones = usuario && ['medico', 'enfermero'].includes(usuario.rol)
+  - const puedeVerInternacion = usuario && ['admin', 'medico', 'enfermero'].includes(usuario.rol)
   .container.py-4
-    a.btn.btn-sm.btn-outline-secondary.mb-3(href='/pacientes') ← Volver a pacientes
+    a.btn.btn-sm.btn-outline-secondary.mb-3(href=volverAHabitaciones ? '/habitacion' : '/pacientes') ← #{volverAHabitaciones ? 'Volver a habitaciones' : 'Volver a pacientes'}
     h1.mb-4 Historial del paciente
 
     if mensaje
@@ -310,7 +312,8 @@ block content
               else
                 p.sin-datos Sin estudios solicitados.
 
-              a.btn.btn-sm.btn-outline-primary.mt-3(href=`/internacion/historial/${internacion.id_internacion}`) Ver historial de la internación
+              if puedeVerInternacion
+                a.btn.btn-sm.btn-outline-primary.mt-3(href=`/internacion/historial/${internacion.id_internacion}`) Ver historial de la internación
             else
               p.sin-datos Admisión sin internación registrada.
     else

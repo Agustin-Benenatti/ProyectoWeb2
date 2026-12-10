@@ -115,7 +115,7 @@ block content
       a(href=`/historial/paciente/${paciente.id_paciente}`) Ver historial
       if puedeEliminar
         a.secundario(href=`/pacientes/editar/${paciente.id_paciente}`) Editar datos personales
-      a.secundario(href='/pacientes') Volver a pacientes
+      a.secundario(href=usuario && usuario.rol === 'enfermero' ? '/enfermero' : '/pacientes') #{usuario && usuario.rol === 'enfermero' ? 'Volver al panel de enfermería' : 'Volver a pacientes'}
 
     if mensajeExito
       .alert-ficha.alert-ok= mensajeExito
