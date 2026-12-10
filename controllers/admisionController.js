@@ -25,6 +25,23 @@ const mostrarFormulario = async (req, res) => {
 };
 
 // Buscar paciente por DNI
+// Devuelve la admisión activa que el paciente tiene "en uso": sin internación
+// (admitido o programada) o con internación activa. Las admisiones cuya
+// internación ya fue dada de alta no cuentan como ocupadas.
+const admisionEnUsoDe = async (idPaciente) => {
+  const admisiones = await Admision.findAll({
+    where: { id_paciente: idPaciente, estado: true },
+    include: [{ model: Internacion, required: false }],
+  });
+
+  return admisiones.find((adm) => !adm.Internacion || adm.Internacion.estado) || null;
+};
+
+const mensajeAdmisionEnUso = (admision) =>
+  admision.Internacion
+    ? 'El paciente ya está internado. No se puede generar una nueva admisión.'
+    : 'El paciente ya tiene una admisión activa. Cancelala antes de generar una nueva.';
+
 const buscarPaciente = async (req, res) => {
   try {
     const dni = String(req.body.dni || '').replace(/\./g, '').trim();
@@ -37,6 +54,16 @@ const buscarPaciente = async (req, res) => {
       if (paciente.estado !== true) {
         const mensaje = `El paciente existe pero está inactivo. No se puede generar una admisión.`;
         return res.render('admision/nueva', { mainClass: '', mensaje, tiposAdmision, paciente });
+      }
+
+      const admisionEnUso = await admisionEnUsoDe(paciente.id_paciente);
+      if (admisionEnUso) {
+        return res.render('admision/nueva', {
+          mainClass: '',
+          mensaje: mensajeAdmisionEnUso(admisionEnUso),
+          tiposAdmision,
+          dni,
+        });
       }
 
       return res.render('admision/nueva', { mainClass: '', paciente, tiposAdmision });
@@ -85,6 +112,18 @@ const crearAdmision = async (req, res) => {
 
     if (Number.isNaN(fechaAdmision.getTime())) {
       return renderError('La fecha de admisión es inválida.', paciente);
+    }
+
+    // La fecha no puede ser anterior a la actual (margen de 1 minuto por el
+    // tiempo que lleva completar el formulario).
+    if (fechaAdmision < new Date(Date.now() - 60 * 1000)) {
+      return renderError('La fecha de admisión no puede ser anterior a la fecha y hora actual.', paciente);
+    }
+
+    // El paciente no puede tener otra admisión en uso.
+    const admisionEnUso = await admisionEnUsoDe(paciente.id_paciente);
+    if (admisionEnUso) {
+      return renderError(mensajeAdmisionEnUso(admisionEnUso), paciente);
     }
 
     // La admisión se crea activa. Si la fecha es futura, se muestra como "Programada".

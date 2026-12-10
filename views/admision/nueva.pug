@@ -196,10 +196,25 @@ block content
       dniInput.focus();
     }
 
-    // Fecha y hora actual por defecto (editable para admisiones programadas)
+    // Fecha y hora actual por defecto (editable para admisiones programadas).
+    // No se permiten fechas pasadas: el mínimo es la hora actual y, si el
+    // usuario no tocó el campo, se refresca al enviar.
     const fechaInput = document.getElementById('fecha_admision');
-    if (fechaInput && !fechaInput.value) {
-      const ahora = new Date();
+    if (fechaInput) {
       const pad = (n) => String(n).padStart(2, '0');
-      fechaInput.value = `${ahora.getFullYear()}-${pad(ahora.getMonth() + 1)}-${pad(ahora.getDate())}T${pad(ahora.getHours())}:${pad(ahora.getMinutes())}`;
+      const valorFecha = (d) =>
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+      if (!fechaInput.value) fechaInput.value = valorFecha(new Date());
+      fechaInput.min = valorFecha(new Date());
+
+      let fechaTocada = false;
+      fechaInput.addEventListener('input', () => { fechaTocada = true; });
+
+      const formAdmision = fechaInput.closest('form');
+      if (formAdmision) {
+        formAdmision.addEventListener('submit', () => {
+          if (!fechaTocada) fechaInput.value = valorFecha(new Date());
+        });
+      }
     }
