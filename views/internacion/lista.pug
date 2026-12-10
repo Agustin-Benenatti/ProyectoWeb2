@@ -34,6 +34,27 @@ block head
     .btn-eliminar:hover {
       background-color: #9a2222; 
     }
+    .btn-editar {
+      background-color: #1976d2;
+      color: white;
+      padding: 5px 12px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-block;
+      transition: background-color 0.3s ease;
+    }
+    .btn-editar:hover {
+      background-color: #115293;
+      color: white;
+    }
+    .acciones-internacion {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
+      align-items: center;
+    }
     .btn-historial {
       background-color: #007bff; 
       color: white;
@@ -41,7 +62,6 @@ block head
       border-radius: 5px;
       text-decoration: none;
       font-weight: 600;
-      margin-right: 5px;
       display: inline-block;
     }
     .btn-historial:hover {
@@ -125,14 +145,15 @@ block content
                   = internacion.fecha_ingreso.toISOString().split('T')[0]
                   
               td
-                a.btn-historial(href=`/internacion/historial/${internacion.id_internacion}`) Historial
-                if internacion.estado
-                  a(href=`/internacion/${internacion.id_internacion}/trasladar`, class='btn-editar', style='display:inline-block; margin-right:5px;') Trasladar
-                  if usuario && ['admin', 'medico'].includes(usuario.rol)
-                    a(href=`/internacion/${internacion.id_internacion}/cancelar`, class='btn-eliminar', style='display:inline-block; margin-right:5px;') Cancelar
-                    a(href=`/internacion/${internacion.id_internacion}/alta`, class='btn-eliminar', style='display:inline-block') Dar Alta
-                else if !internacion.estado
-                  span.text-muted Ya fue dada de alta
+                .acciones-internacion
+                  a.btn-historial(href=`/internacion/historial/${internacion.id_internacion}`) Historial
+                  if internacion.estado
+                    a.btn-editar(href=`/internacion/${internacion.id_internacion}/trasladar`) Trasladar
+                    if usuario && ['admin', 'medico'].includes(usuario.rol)
+                      a.btn-eliminar(href=`/internacion/${internacion.id_internacion}/cancelar`) Cancelar
+                      a.btn-eliminar(href=`/internacion/${internacion.id_internacion}/alta`) Dar Alta
+                  else if !internacion.estado
+                    span.text-muted Ya fue dada de alta
              
        
 
