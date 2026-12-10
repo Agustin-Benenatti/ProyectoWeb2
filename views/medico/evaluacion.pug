@@ -10,12 +10,6 @@ block head
       text-align: center;
       font-size: 26px;
       color: #0d47a1;
-      margin-bottom: 6px;
-    }
-    .subtitulo {
-      text-align: center;
-      color: #666;
-      font-size: 14px;
       margin-bottom: 24px;
     }
     .section-card {
@@ -27,16 +21,11 @@ block head
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     }
     .section-card h2 {
-      margin: 0 0 4px;
+      margin: 0 0 14px;
       font-size: 19px;
       color: #0d47a1;
       border-bottom: 2px solid #1976d2;
       padding-bottom: 8px;
-    }
-    .section-desc {
-      color: #666;
-      font-size: 13px;
-      margin: 8px 0 16px;
     }
     .info-paciente {
       background: #f5f8fb;
@@ -172,7 +161,31 @@ block head
       color: #0d47a1;
       margin: 20px 0 10px;
     }
-    .link-historial { font-size: 13px; }
+    .btn-historial {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 12px;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0d47a1;
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      border-radius: 999px;
+      text-decoration: none;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-historial:hover {
+      background: #1976d2;
+      border-color: #1976d2;
+      color: #fff;
+    }
+    .btn-historial svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
     .indicacion-anulada { opacity: 0.65; }
     @media (max-width: 700px) {
       .signos-vitales { grid-template-columns: repeat(2, 1fr); }
@@ -184,7 +197,6 @@ block content
   - const puedeEvolucionar = !!(medicoLogueado || esAdmin)
   .container-form
     h1 Evaluación médica
-    p.subtitulo Resumen de enfermería, evolución, indicaciones y estudios de la internación.
 
     if error
       .alert.alert-danger= error
@@ -274,7 +286,6 @@ block content
     //- EVALUACION DE ENFERMERIA (ULTIMA)
     .section-card
       h2 Evaluación de enfermería
-      p.section-desc Última evaluación registrada por enfermería (solo lectura).
       if ultimaEvaluacion
         .evaluacion-card
           .evaluacion-header
@@ -305,14 +316,17 @@ block content
           .info-group
             span.label Observaciones
             span.value #{ultimaEvaluacion.observaciones || 'Sin observaciones.'}
-        a.link-historial(href=`/internacion/historial/${internacion.id_internacion}`) Ver historial completo de enfermería →
+        a.btn-historial(href=`/internacion/historial/${internacion.id_internacion}`)
+          svg(xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' aria-hidden='true')
+            path(d='M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2Zm0 1.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z')
+            path(d='M7.25 4.75h1.5v3.55l2.1 1.25-.75 1.3-2.85-1.7V4.75Z')
+          span Ver historial completo de enfermería
       else
         p(style="color:#777;") Todavía no hay evaluación de enfermería registrada.
 
     //- EVOLUCION MEDICA
     .section-card
       h2 Evolución médica
-      p.section-desc Registrá el diagnóstico y el tratamiento. El tratamiento genera una indicación pendiente para enfermería.
       if puedeEvolucionar
         form(action=`/personal-medico/evaluar/${internacion.id_internacion}` method="POST")
           if medicoLogueado
@@ -340,7 +354,6 @@ block content
           .form-group
             label(for="tratamiento") Tratamiento / indicación para enfermería
             textarea#tratamiento.form-control(name="tratamiento" rows="3" required placeholder="Indique el tratamiento o cuidado que debe realizar enfermería...")
-            small(style="color:#666;") Esto se envía al panel de enfermería como una indicación pendiente.
 
           .form-group
             button.btn.btn-primary(type="submit") Guardar evolución médica
@@ -372,7 +385,6 @@ block content
     //- INDICACIONES A ENFERMERIA
     .section-card
       h2 Indicaciones a enfermería
-      p.section-desc Estado de las indicaciones generadas por las evoluciones médicas.
       if indicaciones && indicaciones.length > 0
         div(style="overflow-x:auto;")
           table.estudios-table
@@ -410,7 +422,6 @@ block content
     //- ESTUDIOS
     .section-card
       h2 Estudios diagnósticos
-      p.section-desc Solicitá un estudio y consultá los existentes.
       if estudioExito
         .alert.alert-info Estudio actualizado correctamente.
       if estudioError
