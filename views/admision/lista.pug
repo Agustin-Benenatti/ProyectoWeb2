@@ -153,11 +153,19 @@ block content
             td= admision.Paciente ? admision.Paciente.apellido : ''
             td= admision.Paciente ? admision.Paciente.dni : ''
             td= (admision.Paciente && admision.Paciente.ObraSocial) ? admision.Paciente.ObraSocial.nombre : 'No tiene'
-            td= admision.fecha_admision ? admision.fecha_admision.toISOString().split('T')[0] : ''
-            td= admision.estado ? 'Admitido' : 'Cancelado'
+            td= admision.fecha_admision ? new Date(admision.fecha_admision).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }) : ''
+            td
+              - const programada = admision.fecha_admision && new Date(admision.fecha_admision) > new Date();
+              if programada
+                span(style="background:#e3f2fd; color:#0d47a1; padding:3px 9px; border-radius:10px; font-size:11px; font-weight:700;") Programada
+              else if admision.estado
+                span(style="background:#e8f5e9; color:#256029; padding:3px 9px; border-radius:10px; font-size:11px; font-weight:700;") Admitido
+              else
+                span(style="background:#ffebee; color:#b71c1c; padding:3px 9px; border-radius:10px; font-size:11px; font-weight:700;") Cancelado
             td= admision.TipoAdmision ? admision.TipoAdmision.nombre : ''
             td
-              //a(href=`/internacion/generar-internacion/${admision.id_admision}`, class='btn-editar') Internar
+              if usuario && usuario.rol === 'admin' && !programada
+                a(href=`/internacion/generar-internacion/${admision.id_admision}`, class='btn-editar', style='margin-right:5px') Internar
               if admision.Paciente && admision.Paciente.pacientenn
                 a(href=`/pacientes/${admision.Paciente.id_paciente}/identificar`, class='btn-identificar') Identificar
               a(href='#', class='btn-eliminar cancelar-btn', data-id=admision.id_admision) Cancelar Admisión

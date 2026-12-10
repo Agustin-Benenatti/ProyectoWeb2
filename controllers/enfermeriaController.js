@@ -29,7 +29,7 @@ const mostrarPanelEnfermeria = async (req, res) => {
       include: [
         {
           model: Paciente,
-          attributes: ['nombre', 'apellido', 'dni']
+          attributes: ['id_paciente', 'nombre', 'apellido', 'dni']
         },
         {
           model: TipoAdmision,

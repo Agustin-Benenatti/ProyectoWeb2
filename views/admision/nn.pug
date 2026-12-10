@@ -81,6 +81,9 @@ block content
     .form-container
       h1 Admitir Paciente NN
 
+      if error
+        div(style="background:#ffebee; color:#b71c1c; border:1px solid #ef9a9a; border-radius:5px; padding:10px; margin-bottom:15px; text-align:center; font-weight:600;")= error
+
       form(action="/admision/nn" method="POST")
         .form-group
           label(for="id_tipo_admision") Tipo de Admisión:
@@ -92,10 +95,9 @@ block content
           h3 Datos del paciente NN:
           p Nombre: NN
           p Apellido: NN
-          p DNI: 
-            span#dniNN (generando...)
+          p DNI: se asigna automáticamente al confirmar
           p Sexo: Sin especificar
-          p Fecha de nacimiento: 
+          p Fecha de registro: 
             span#fechaNacimientoNN
           p Dirección: Desconocida
           p Teléfono: 0000000000
@@ -103,10 +105,8 @@ block content
         button(type="submit") Confirmar Admisión NN
 
   script.
-    // cargo un DNI y fecha automática del paciente NN
-    const spanDni = document.getElementById('dniNN');
+    // Muestra la fecha de registro del paciente NN
     const spanFecha = document.getElementById('fechaNacimientoNN');
-    const now = Date.now();
     const hoy = new Date();
 
     const yyyy = hoy.getFullYear();
@@ -114,5 +114,4 @@ block content
     const dd = String(hoy.getDate()).padStart(2, '0');
     const fechaStr = `${dd}/${mm}/${yyyy}`;
 
-    if (spanDni) spanDni.textContent = `NN-${now}`;
     if (spanFecha) spanFecha.textContent = fechaStr;

@@ -189,7 +189,11 @@ block content
         if admisionesPendientes && admisionesPendientes.length > 0
           each admision in admisionesPendientes
             tr
-              td= admision.fecha_admision ? admision.fecha_admision.toISOString().split('T')[0] : ''
+              td
+                = admision.fecha_admision ? new Date(admision.fecha_admision).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }) : ''
+                if admision.fecha_admision && new Date(admision.fecha_admision) > new Date()
+                  |
+                  span(style="background:#e3f2fd; color:#0d47a1; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; margin-left:6px;") Programada
               td= admision.Paciente ? admision.Paciente.nombre : ''
               td= admision.Paciente ? admision.Paciente.apellido : ''
               td= admision.Paciente ? admision.Paciente.dni : ''
@@ -200,7 +204,8 @@ block content
                   span.badge-normal= admision.TipoAdmision ? admision.TipoAdmision.nombre : 'General'
               td
                 a.btn-accion(href=`/internacion/generar-internacion/${admision.id_admision}`, style='margin-right: 5px') Asignar Cama
-                a.btn-accion(href=`/internacion/ver-detalles/${admision.id_admision}`) Atención
+                if admision.Paciente && admision.Paciente.id_paciente
+                  a.btn-accion(href=`/historial/paciente/${admision.Paciente.id_paciente}`) Ver ficha
 
   // Scripts
   script(src='https://code.jquery.com/jquery-3.6.0.min.js')

@@ -3,6 +3,8 @@ const Paciente = require('../models/PacienteModels');
 const Admision = require('../models/AdmisionModels');
 const ObraSocial = require('../models/ObraSocialModels');
 const Internacion = require('../models/InternacionModels'); 
+const sequelize = require('../config/db');
+const { where: sqlWhere, fn, col } = require('sequelize');
 
 // Mostrar panel de admisión
 const mostrarPanel = (req, res) => {
@@ -25,8 +27,10 @@ const mostrarFormulario = async (req, res) => {
 // Buscar paciente por DNI
 const buscarPaciente = async (req, res) => {
   try {
-    const { dni } = req.body;
-    const paciente = await Paciente.findOne({ where: { dni } });
+    const dni = String(req.body.dni || '').replace(/\./g, '').trim();
+    const paciente = await Paciente.findOne({
+      where: sqlWhere(fn('REPLACE', col('dni'), '.', ''), dni),
+    });
     const tiposAdmision = await TipoAdmision.findAll();
 
     if (paciente) {
@@ -48,20 +52,47 @@ const buscarPaciente = async (req, res) => {
 
 //Crear admision y redirigir a la consulta de admisiones
 const crearAdmision = async (req, res) => {
+  const { id_tipo_admision, id_paciente } = req.body;
+  const fechaAdmision = req.body.fecha_admision
+    ? new Date(req.body.fecha_admision)
+    : new Date();
+
+  const renderError = async (mensaje, paciente = null, status = 400) => {
+    const tiposAdmision = await TipoAdmision.findAll();
+    return res.status(status).render('admision/nueva', {
+      mainClass: '',
+      tiposAdmision,
+      mensaje,
+      paciente,
+      dni: paciente ? paciente.dni : req.body.dni,
+    });
+  };
+
   try {
-    const { estado, id_tipo_admision, id_paciente } = req.body;
-    const estadoBooleano = estado === '1';
+    const paciente = await Paciente.findByPk(id_paciente);
+    if (!paciente) {
+      return renderError('El paciente seleccionado no existe.');
+    }
 
-    // Establecer la fecha de admisión como la fecha actual (UTC normalizada)
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0); 
+    if (!paciente.estado) {
+      return renderError('El paciente está inactivo. Reactivalo antes de generar una admisión.', paciente);
+    }
 
-    // Crear la admisión
+    const tipo = await TipoAdmision.findByPk(id_tipo_admision);
+    if (!tipo) {
+      return renderError('Seleccioná un tipo de admisión válido.', paciente);
+    }
+
+    if (Number.isNaN(fechaAdmision.getTime())) {
+      return renderError('La fecha de admisión es inválida.', paciente);
+    }
+
+    // La admisión se crea activa. Si la fecha es futura, se muestra como "Programada".
     await Admision.create({
-      fecha_admision: hoy,
-      estado: estadoBooleano,
-      id_tipo_admision,
-      id_paciente
+      fecha_admision: fechaAdmision,
+      estado: true,
+      id_tipo_admision: tipo.id_tipo_admision,
+      id_paciente: paciente.id_paciente,
     });
 
     res.redirect('/admision/listaAdmisiones?exito=1');
@@ -88,6 +119,7 @@ const mostrarPacientesAdmitidos = async (req, res) => {
         },
         TipoAdmision
       ],
+      order: [['fecha_admision', 'ASC'], ['id_admision', 'ASC']],
     });
 
     // Filtrar admisiones que NO tienen internacion
@@ -126,7 +158,7 @@ const mostrarFormularioNN = async (req, res) => {
     const tiposAdmision = await TipoAdmision.findAll();
     const mensajeExito = req.query.exito ? 'Admisión NN creada correctamente.' : null;
 
-    res.render('admision/nn', { tiposAdmision, mensajeExito });
+    res.render('admision/nn', { tiposAdmision, mensajeExito, error: null });
   } catch (error) {
     console.error('Error al cargar formulario NN:', error);
     res.status(500).send('Error al cargar formulario NN');
@@ -135,26 +167,39 @@ const mostrarFormularioNN = async (req, res) => {
 
 //Admision para el paciente NN
 const crearAdmisionNN = async (req, res) => {
-  try {
-    // Crear un paciente NN con datos genéricos
-    const pacienteNN = await Paciente.create({
-      nombre: 'NN',
-      apellido: 'NN',
-      sexo: 'Sin especificar',
-      dni: 'NN-' + Date.now(), // algo único
-      fecha_nacimiento: new Date(), // se puede ajustar
-      direccion: 'Desconocida',
-      telefono: '0000000000',
-      pacientenn: true,
-      estado: true
-    });
+  const tiposAdmision = await TipoAdmision.findAll();
 
-    // Crear admisión para el paciente NN
-    await Admision.create({
-      fecha_admision: new Date(),
-      estado: true,
-      id_tipo_admision: 1, // podés ajustar esto o pasarlo por body
-      id_paciente: pacienteNN.id_paciente
+  try {
+    const tipo = await TipoAdmision.findByPk(req.body.id_tipo_admision);
+    if (!tipo) {
+      return res.status(400).render('admision/nn', {
+        tiposAdmision,
+        mensajeExito: null,
+        error: 'Seleccioná un tipo de admisión válido.',
+      });
+    }
+
+    await sequelize.transaction(async (transaction) => {
+      // Crear un paciente NN con datos genéricos.
+      const pacienteNN = await Paciente.create({
+        nombre: 'NN',
+        apellido: 'NN',
+        sexo: 'Sin especificar',
+        dni: 'NN-' + Date.now(), // único
+        fecha_nacimiento: new Date(),
+        direccion: 'Desconocida',
+        telefono: '0000000000',
+        pacientenn: true,
+        estado: true
+      }, { transaction });
+
+      // Crear admisión para el paciente NN.
+      await Admision.create({
+        fecha_admision: new Date(),
+        estado: true,
+        id_tipo_admision: tipo.id_tipo_admision,
+        id_paciente: pacienteNN.id_paciente
+      }, { transaction });
     });
 
     res.redirect('/admision/listaAdmisiones?exito=1');

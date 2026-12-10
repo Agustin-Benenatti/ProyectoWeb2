@@ -3,8 +3,33 @@ const ObraSocial = require('../models/ObraSocialModels');
 const Admision = require('../models/AdmisionModels');
 const HistorialMedico = require('../models/HistorialMedicoModels');
 const ContactoEmergencia = require('../models/ContactoEmergenciaModels');
+const PacienteAlergia = require('../models/PacienteAlergiaModels');
+const Antecedente = require('../models/AntecedenteModels');
+const MedicamentoPaciente = require('../models/MedicamentoPacienteModels');
+const AntecedenteFamiliar = require('../models/AntecedenteFamiliarModels');
 const sequelize = require('../config/db');
 const { where: sqlWhere, fn, col } = require('sequelize');
+
+// Campos que se pueden cargar/editar desde el formulario de paciente.
+const CAMPOS_PACIENTE = [
+  'nombre',
+  'apellido',
+  'sexo',
+  'peso',
+  'altura',
+  'fecha_nacimiento',
+  'direccion',
+  'telefono',
+  'id_obra_social',
+];
+
+const construirDatosPaciente = (body) => {
+  const datos = {};
+  for (const campo of CAMPOS_PACIENTE) {
+    if (body[campo] !== undefined) datos[campo] = body[campo];
+  }
+  return datos;
+};
 
 // Mostrar todos los pacientes (los NN solo aparecen en pendientes de identificación)
 const mostrarPacientes = async (req, res) => {
@@ -34,10 +59,11 @@ const mostrarFormularioCrear = async (req, res) => {
 
 // Crear paciente
 const crearPaciente = async (req, res) => {
-  const data = { ...req.body };
+  const data = construirDatosPaciente(req.body);
 
-  // Todo paciente nuevo se crea activo.
+  // Todo paciente nuevo se crea activo y como paciente identificado.
   data.estado = true;
+  data.pacientenn = false;
 
   if (!data.id_obra_social || data.id_obra_social === '') {
     data.id_obra_social = null;
@@ -126,10 +152,9 @@ const editarPaciente = async (req, res) => {
     const paciente = await Paciente.findByPk(req.params.id);
     if (!paciente) return res.status(404).send('Paciente no encontrado');
 
-    const data = req.body;
+    const data = construirDatosPaciente(req.body);
 
-    // No permitir cambiar el DNI
-    if ('dni' in data) delete data.dni;
+    // El DNI no se modifica desde la edición.
 
     if (!data.id_obra_social || data.id_obra_social === '') {
       data.id_obra_social = null;
@@ -274,6 +299,69 @@ const fusionarPacienteNN = async (idNn, idReal) => {
       { id_paciente: idReal },
       { where: { id_paciente: idNn }, transaction }
     );
+
+    // Alergias: se mueven al paciente real salvo que ya las tenga.
+    const alergiasNN = await PacienteAlergia.findAll({
+      where: { id_paciente: idNn },
+      transaction,
+    });
+
+    for (const alergiaNN of alergiasNN) {
+      const existente = await PacienteAlergia.findOne({
+        where: { id_paciente: idReal, id_alergia: alergiaNN.id_alergia },
+        transaction,
+      });
+
+      if (existente) {
+        // Se conserva el registro del paciente real y se completa lo que falte.
+        await existente.update(
+          {
+            estado: existente.estado || alergiaNN.estado,
+            gravedad: existente.gravedad || alergiaNN.gravedad,
+            observaciones: existente.observaciones || alergiaNN.observaciones,
+            id_enfermero: existente.id_enfermero || alergiaNN.id_enfermero,
+          },
+          { transaction }
+        );
+        await alergiaNN.destroy({ transaction });
+      } else {
+        await alergiaNN.update({ id_paciente: idReal }, { transaction });
+      }
+    }
+
+    // Antecedentes, medicación y antecedentes familiares.
+    await Antecedente.update(
+      { id_paciente: idReal },
+      { where: { id_paciente: idNn }, transaction }
+    );
+    await MedicamentoPaciente.update(
+      { id_paciente: idReal },
+      { where: { id_paciente: idNn }, transaction }
+    );
+    await AntecedenteFamiliar.update(
+      { id_paciente: idReal },
+      { where: { id_paciente: idNn }, transaction }
+    );
+
+    // Si el NN tenía los datos verificados, el paciente real también queda verificado.
+    const nn = await Paciente.findByPk(idNn, { transaction });
+    const real = await Paciente.findByPk(idReal, { transaction });
+
+    if (nn && real) {
+      await real.update(
+        {
+          alergias_verificadas: real.alergias_verificadas || nn.alergias_verificadas,
+          fecha_verificacion_alergias:
+            real.fecha_verificacion_alergias || nn.fecha_verificacion_alergias,
+          antecedentes_verificados:
+            real.antecedentes_verificados || nn.antecedentes_verificados,
+          fecha_verificacion_antecedentes:
+            real.fecha_verificacion_antecedentes || nn.fecha_verificacion_antecedentes,
+        },
+        { transaction }
+      );
+    }
+
     await Paciente.destroy({
       where: { id_paciente: idNn },
       transaction,

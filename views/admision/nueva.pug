@@ -145,16 +145,10 @@ block content
               p.form-control-static #{paciente.nombre} #{paciente.apellido} (DNI: #{paciente.dni})
 
             .form-group
-              label(for="fecha_admision") Fecha de Admisión:
-              input(type="hidden" name="fecha_admision" id="fecha_admision_hidden")
-              input(type="date" id="fecha_admision_visible" disabled)
+              label(for="fecha_admision") Fecha y hora de admisión:
+              input#fecha_admision(type="datetime-local" name="fecha_admision" required)
 
-            .form-group
-              label(for="estado") Estado:
-              select#estado(name="estado" required)
-                option(value="" disabled selected) -- Seleccionar Estado --
-                option(value="1") Confirmada
-                option(value="0") Cancelada
+            input(type="hidden" name="estado" value="1")
 
             .form-group
               label(for="id_tipo_admision") Tipo de Admisión:
@@ -202,15 +196,10 @@ block content
       dniInput.focus();
     }
 
-    // Establecer fecha actual por defecto
-    const hoy = new Date();
-    const yyyy = hoy.getFullYear();
-    const mm = String(hoy.getMonth() + 1).padStart(2, '0');
-    const dd = String(hoy.getDate()).padStart(2, '0');
-    const hoyStr = `${yyyy}-${mm}-${dd}`;
-
-    const hiddenInput = document.getElementById('fecha_admision_hidden');
-    const visibleInput = document.getElementById('fecha_admision_visible');
-
-    if (hiddenInput) hiddenInput.value = hoyStr;
-    if (visibleInput) visibleInput.value = hoyStr;
+    // Fecha y hora actual por defecto (editable para admisiones programadas)
+    const fechaInput = document.getElementById('fecha_admision');
+    if (fechaInput && !fechaInput.value) {
+      const ahora = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      fechaInput.value = `${ahora.getFullYear()}-${pad(ahora.getMonth() + 1)}-${pad(ahora.getDate())}T${pad(ahora.getHours())}:${pad(ahora.getMinutes())}`;
+    }

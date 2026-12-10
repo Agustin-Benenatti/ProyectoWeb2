@@ -13,9 +13,10 @@ const validarResultados = (vista) => {
         TipoAdmision.findAll(),
       ]);
 
-      return res.render(vista, {
+      return res.status(400).render(vista, {
         errores: errores.array(),
-        paciente: req.body,
+        paciente: { ...req.body, id_paciente: req.params.id || req.body.id_paciente },
+        valores: req.body,
         dni: req.body.dni,
         obrasSociales,
         tiposAdmision,

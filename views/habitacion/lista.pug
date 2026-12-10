@@ -120,7 +120,7 @@ block content
           td
             .d-flex.flex-wrap.gap-2.justify-content-center
               each cama in habitacion.Camas.slice(0, 2)
-                .card.shadow-sm(style="width: 10rem; min-height: 80px;")
+                .card.shadow-sm(style="width: 12rem; min-height: 90px;")
                   .card-body.p-2
                     small.text-muted Cama #{cama.numero_cama}
                     br
@@ -133,14 +133,19 @@ block content
                       span.badge.bg-info Higienizada
                     else
                       span.badge.bg-warning.text-dark Sucia
+                    if !cama.estado && ocupantes && ocupantes[cama.id_cama]
+                      .mt-1(style="font-size:11px; line-height:1.25;")
+                        strong= ocupantes[cama.id_cama].nombre
+                        br
+                        | DNI #{ocupantes[cama.id_cama].dni}
+                        br
+                        a(href=`/historial/paciente/${ocupantes[cama.id_cama].id_paciente}` style="font-size:11px;") Ver ficha
           td
             each cama in habitacion.Camas.slice(0, 2)
               if cama.estado && !cama.higiene
                 form(method='POST', action=`/habitacion/${cama.id_cama}/higienizar`, style='display:inline')
                   input(type='hidden', name='_method', value='PATCH')
                   button(type='submit', class='btn-higienizar') Higienizar
-            a(href=`#`, class='btn-editar') Modificar 
-            a(href=`#`, class='btn-eliminar') Eliminar
 
   // Scripts
   script(src='https://code.jquery.com/jquery-3.6.0.min.js')

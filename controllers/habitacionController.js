@@ -1,6 +1,10 @@
 const Habitacion = require('../models/HabitacionModels');
 const Ala = require('../models/AlaModels');
 const Cama = require('../models/CamaModels');
+const Internacion = require('../models/InternacionModels');
+const Admision = require('../models/AdmisionModels');
+const Paciente = require('../models/PacienteModels');
+const AsignacionCama = require('../models/AsignacionCamaModels');
 
 const obtenerHabitaciones = async (req, res) => {
     try {
@@ -14,13 +18,51 @@ const obtenerHabitaciones = async (req, res) => {
                 {
                     model: Cama,
                     as: 'Camas',
-                    attributes: ['id_cama', 'estado', 'higiene']
+                    attributes: ['id_cama', 'numero_cama', 'estado', 'higiene']
                 }
             ],
             order: [['id_habitacion', 'ASC']]
         });
 
-        res.render('habitacion/lista', {Mainclass: '' ,habitaciones, mensajeExito: req.query.mensajeExito || null });
+        // Paciente que ocupa cada cama en las internaciones activas.
+        const internaciones = await Internacion.findAll({
+            where: { estado: true },
+            include: [
+                {
+                    model: Admision,
+                    include: [{
+                        model: Paciente,
+                        attributes: ['id_paciente', 'nombre', 'apellido', 'dni'],
+                    }],
+                },
+                {
+                    model: AsignacionCama,
+                    include: [{ model: Cama, attributes: ['id_cama'] }],
+                },
+            ],
+        });
+
+        const ocupantes = {};
+        for (const internacion of internaciones) {
+            const asignacion = (internacion.AsignacionCamas || [])[0];
+            const paciente = internacion.Admision && internacion.Admision.Paciente;
+
+            if (!asignacion || !paciente) continue;
+
+            ocupantes[asignacion.id_cama] = {
+                id_paciente: paciente.id_paciente,
+                nombre: `${paciente.nombre} ${paciente.apellido}`,
+                dni: paciente.dni,
+                id_internacion: internacion.id_internacion,
+            };
+        }
+
+        res.render('habitacion/lista', {
+            mainClass: '',
+            habitaciones,
+            ocupantes,
+            mensajeExito: req.query.mensajeExito || null,
+        });
     } catch (error) {
         console.error(error);
         res.status(500).send('Error al obtener las habitaciones');

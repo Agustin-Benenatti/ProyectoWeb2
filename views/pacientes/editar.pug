@@ -133,7 +133,7 @@ block content
             type="date" 
             name="fecha_nacimiento" 
             required 
-            value=p.fecha_nacimiento ? p.fecha_nacimiento.toISOString().split('T')[0] : ''
+            value=p.fecha_nacimiento ? String(p.fecha_nacimiento).slice(0, 10) : ''
           )
 
       .form-row
