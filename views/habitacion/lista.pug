@@ -114,6 +114,42 @@ block head
     .badge-activa { background: #e8f5e9; color: #256029; }
     .badge-inactiva { background: #eceff1; color: #546e7a; }
 
+    .ocupante-info {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #e0e6ed;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .btn-ficha {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0d47a1;
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      border-radius: 999px;
+      text-decoration: none;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-ficha:hover {
+      background: #1976d2;
+      border-color: #1976d2;
+      color: #fff;
+    }
+
+    .btn-ficha svg {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
+    }
+
     .boton-nueva-habitacion {
       display: inline-block;
       background: #1976d2;
@@ -177,12 +213,15 @@ block content
                     else
                       span.badge.bg-warning.text-dark Sucia
                     if !cama.estado && ocupantes && ocupantes[cama.id_cama]
-                      .mt-1(style="font-size:11px; line-height:1.25;")
+                      .ocupante-info
                         strong= ocupantes[cama.id_cama].nombre
                         br
                         | DNI #{ocupantes[cama.id_cama].dni}
                         br
-                        a(href=`/historial/paciente/${ocupantes[cama.id_cama].id_paciente}` style="font-size:11px;") Ver ficha
+                        a.btn-ficha(href=`/historial/paciente/${ocupantes[cama.id_cama].id_paciente}`)
+                          svg(xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' aria-hidden='true')
+                            path(d='M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm4 1H4a2 2 0 0 0-2 2v1h12v-1a2 2 0 0 0-2-2Z')
+                          span Ver ficha
           td
             if habitacion.estado
               span.badge-estado.badge-activa Activa
