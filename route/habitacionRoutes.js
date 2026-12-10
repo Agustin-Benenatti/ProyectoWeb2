@@ -16,7 +16,8 @@ const {
 
 router.get('/', obtenerHabitaciones);
 
-router.patch('/:id_cama/higienizar', higienizarCama);
+// Higienizar camas: solo administración y enfermería.
+router.patch('/:id_cama/higienizar', soloRol('admin', 'enfermero'), higienizarCama);
 
 // CRUD de habitaciones y camas: solo administración.
 router.get('/nueva', soloRol('admin'), mostrarFormularioNueva);

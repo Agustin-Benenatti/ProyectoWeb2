@@ -35,6 +35,17 @@ const limitarLogin = (req, res, next) => {
   }
 
   if (registro.count >= LOGIN_MAX_INTENTOS) {
+    const mensaje = 'Demasiados intentos. Esperá unos minutos antes de volver a intentar.';
+
+    // El mismo limitador protege el cambio de contraseña: se responde acorde a la ruta.
+    if (req.path === '/cambiar-password') {
+      return res.status(429).render('auth/cambiar-password', {
+        mainClass: '',
+        obligatorio: req.usuario ? req.usuario.debe_cambiar_password : false,
+        error: mensaje,
+      });
+    }
+
     return res.status(429).render('auth/login', {
       error: 'Demasiados intentos de inicio de sesión. Esperá unos minutos.',
       email: '',
@@ -60,12 +71,30 @@ const dashboardPorRol = {
 };
 
 // Firma un JWT nuevo con el tiempo de inactividad configurado.
+// Incluye la versión de sesión (sv) para poder revocar tokens viejos.
 const firmarToken = (usuario) =>
   jwt.sign(
-    { id_usuario: usuario.id_usuario, email: usuario.email, rol: usuario.rol },
+    {
+      id_usuario: usuario.id_usuario,
+      email: usuario.email,
+      rol: usuario.rol,
+      sv: usuario.session_version,
+    },
     JWT_SECRET,
     { expiresIn: `${SESION_MINUTOS}m` }
   );
+
+// Vista segura del usuario para las plantillas: nunca expone el hash de la contraseña.
+const usuarioParaVistas = (usuario) => ({
+  id_usuario: usuario.id_usuario,
+  email: usuario.email,
+  rol: usuario.rol,
+  id_medico: usuario.id_medico,
+  id_enfermero: usuario.id_enfermero,
+  id_recepcionista: usuario.id_recepcionista,
+  debe_cambiar_password: usuario.debe_cambiar_password,
+  estado: usuario.estado,
+});
 
 // Verifica el JWT (cookie httpOnly o header Authorization: Bearer).
 const autenticado = async (req, res, next) => {
@@ -88,12 +117,19 @@ const autenticado = async (req, res, next) => {
       return res.redirect('/login');
     }
 
+    // Token revocado: la versión de sesión del token no coincide con la actual
+    // (se incrementa al cerrar sesión o cambiar la contraseña).
+    if (payload.sv !== usuario.session_version) {
+      res.clearCookie('token');
+      return res.redirect('/login');
+    }
+
     // Sesión deslizante: cada actividad renueva el token y reinicia el contador.
     const tokenRenovado = firmarToken(usuario);
     res.cookie('token', tokenRenovado, COOKIE_OPCIONES);
 
     req.usuario = usuario;
-    res.locals.usuario = usuario;
+    res.locals.usuario = usuarioParaVistas(usuario);
     res.locals.dashboardPorRol = dashboardPorRol;
 
     // Si debe cambiar la contraseña, solo puede acceder a esa pantalla.

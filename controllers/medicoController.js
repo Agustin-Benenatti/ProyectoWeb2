@@ -16,8 +16,16 @@ const IndicacionEnfermeria = require('../models/IndicacionEnfermeriaModels');
 const TipoEstudio = require('../models/TipoEstudioModels');
 const Estudio = require('../models/EstudioModels');
 const sequelize = require('../config/db');
+const { Op } = require('sequelize');
 const { obtenerAlergiasPaciente } = require('../utils/alergias');
 const { obtenerAntecedentesPaciente } = require('../utils/antecedentes');
+
+// Normaliza textos libres: recorta los extremos y colapsa espacios repetidos
+// para que "Dengue " y "Dengue" no generen registros duplicados en catálogos.
+const normalizarTexto = (texto) => (texto || '').trim().replace(/\s+/g, ' ');
+
+// Ventana anti doble-clic: evita crear registros idénticos en pocos segundos.
+const VENTANA_DUPLICADO_MS = 30 * 1000;
 
 // Trae las internaciones activas junto con sus evaluaciones de enfermería
 // y sus partes médicos, para separar las que están pendientes de evaluación médica.
@@ -184,6 +192,12 @@ const mostrarFormularioEvaluacion = async (req, res) => {
       return res.status(404).send('Internación no encontrada');
     }
 
+    // Las internaciones dadas de alta o canceladas quedan selladas:
+    // no se permiten nuevas evoluciones, estudios ni resultados.
+    if (!datos.internacion.estado) {
+      return res.status(400).send('No se puede registrar una evolución en una internación dada de alta o cancelada.');
+    }
+
     res.render('medico/evaluacion', {
       mainClass: '',
       ...datos,
@@ -231,7 +245,10 @@ const guardarEvaluacionMedica = async (req, res) => {
       return renderError('Tu usuario no tiene un perfil de médico asociado.');
     }
 
-    if (!diagnostico || !diagnostico.trim() || !tratamiento || !tratamiento.trim()) {
+    const descripcionDiagnostico = normalizarTexto(diagnostico);
+    const descripcionTratamiento = normalizarTexto(tratamiento);
+
+    if (!descripcionDiagnostico || !descripcionTratamiento) {
       return renderError('El diagnóstico y el tratamiento son obligatorios.');
     }
 
@@ -239,9 +256,6 @@ const guardarEvaluacionMedica = async (req, res) => {
     if (!medico) {
       return renderError('El médico seleccionado no existe.');
     }
-
-    const descripcionDiagnostico = diagnostico.trim();
-    const descripcionTratamiento = tratamiento.trim();
 
     const [diagnosticoRegistro] = await Diagnostico.findOrCreate({
       where: { descripcion: descripcionDiagnostico },
@@ -255,6 +269,20 @@ const guardarEvaluacionMedica = async (req, res) => {
 
     // El parte médico y la indicación de enfermería se crean juntos.
     await sequelize.transaction(async (transaction) => {
+      // Anti doble-clic: si ya existe un parte igual cargado hace segundos,
+      // no se crea otro ni se duplica la indicación para enfermería.
+      const parteReciente = await ParteMedico.findOne({
+        where: {
+          id_internacion,
+          id_diagnostico: diagnosticoRegistro.id_diagnostico,
+          id_tratamiento: tratamientoRegistro.id_tratamiento,
+          fecha: { [Op.gte]: new Date(Date.now() - VENTANA_DUPLICADO_MS) },
+        },
+        transaction,
+      });
+
+      if (parteReciente) return;
+
       const parte = await ParteMedico.create(
         {
           id_internacion,
@@ -295,9 +323,21 @@ const crearEstudio = async (req, res) => {
     const internacion = await Internacion.findByPk(id_internacion);
     if (!internacion) return res.status(404).send('Internación no encontrada');
 
-    if (!id_tipo_estudio || !descripcion || !descripcion.trim()) {
+    if (!internacion.estado) {
+      return res.status(400).send('No se puede solicitar un estudio en una internación dada de alta o cancelada.');
+    }
+
+    const descripcionEstudio = normalizarTexto(descripcion);
+    if (!id_tipo_estudio || !descripcionEstudio) {
       return res.redirect(
         `/personal-medico/evaluar/${id_internacion}?estudioError=${encodeURIComponent('Seleccioná el tipo de estudio y escribí una descripción.')}`
+      );
+    }
+
+    const tipoEstudio = await TipoEstudio.findByPk(id_tipo_estudio);
+    if (!tipoEstudio) {
+      return res.redirect(
+        `/personal-medico/evaluar/${id_internacion}?estudioError=${encodeURIComponent('El tipo de estudio seleccionado no existe.')}`
       );
     }
 
@@ -318,11 +358,25 @@ const crearEstudio = async (req, res) => {
       );
     }
 
+    // Anti doble-clic: no se vuelve a pedir el mismo estudio recién solicitado.
+    const estudioReciente = await Estudio.findOne({
+      where: {
+        id_internacion,
+        id_tipo_estudio: tipoEstudio.id_tipo_estudio,
+        descripcion: descripcionEstudio,
+        fecha_solicitud: { [Op.gte]: new Date(Date.now() - VENTANA_DUPLICADO_MS) },
+      },
+    });
+
+    if (estudioReciente) {
+      return res.redirect(`/personal-medico/evaluar/${id_internacion}?estudioExito=1`);
+    }
+
     await Estudio.create({
       id_internacion,
-      id_tipo_estudio,
+      id_tipo_estudio: tipoEstudio.id_tipo_estudio,
       id_medico: idMedicoFinal,
-      descripcion: descripcion.trim(),
+      descripcion: descripcionEstudio,
       estado: 'solicitado',
       fecha_solicitud: new Date(),
     });
@@ -342,6 +396,22 @@ const registrarResultadoEstudio = async (req, res) => {
 
     const estudio = await Estudio.findByPk(id_estudio);
     if (!estudio) return res.status(404).send('Estudio no encontrado');
+
+    const internacion = await Internacion.findByPk(estudio.id_internacion);
+    if (!internacion) return res.status(404).send('Internación no encontrada');
+
+    if (!internacion.estado) {
+      return res.status(400).send('No se puede registrar el resultado de un estudio en una internación dada de alta o cancelada.');
+    }
+
+    // Máquina de estados: el resultado solo se registra sobre un estudio 'solicitado'.
+    if (estudio.estado !== 'solicitado') {
+      return res.redirect(
+        `/personal-medico/evaluar/${estudio.id_internacion}?estudioError=${encodeURIComponent(
+          estudio.estado === 'anulado' ? 'El estudio ya fue anulado.' : 'El estudio ya fue realizado.'
+        )}`
+      );
+    }
 
     if (!resultado || !resultado.trim()) {
       return res.redirect(
@@ -365,14 +435,46 @@ const registrarResultadoEstudio = async (req, res) => {
 // Anula un parte médico y sus indicaciones pendientes.
 const anularParte = async (req, res) => {
   try {
+    if (!req.usuario || !['admin', 'medico'].includes(req.usuario.rol)) {
+      return res.status(403).render('errores/403', { mainClass: '' });
+    }
+
     const parte = await ParteMedico.findByPk(req.params.id);
     if (!parte) return res.status(404).send('Parte médico no encontrado');
 
+    const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
+    if (!motivo) {
+      return res.redirect(
+        `/internacion/historial/${parte.id_internacion}?error=${encodeURIComponent('El motivo de anulación es obligatorio.')}`
+      );
+    }
+
+    const internacion = await Internacion.findByPk(parte.id_internacion);
+    if (!internacion) return res.status(404).send('Internación no encontrada');
+
+    if (!internacion.estado) {
+      return res.status(400).send('No se puede anular un parte médico de una internación dada de alta o cancelada.');
+    }
+
     if (parte.estado !== 'anulada') {
+      const fechaAnulacion = new Date();
       await sequelize.transaction(async (transaction) => {
-        await parte.update({ estado: 'anulada' }, { transaction });
+        await parte.update(
+          {
+            estado: 'anulada',
+            motivo_anulacion: motivo,
+            fecha_anulacion: fechaAnulacion,
+            id_usuario_anulacion: req.usuario.id_usuario,
+          },
+          { transaction }
+        );
         await IndicacionEnfermeria.update(
-          { estado: 'anulada' },
+          {
+            estado: 'anulada',
+            motivo_anulacion: `Parte anulado: ${motivo}`,
+            fecha_anulacion: fechaAnulacion,
+            id_usuario_anulacion: req.usuario.id_usuario,
+          },
           { where: { id_parte_medico: parte.id_parte_medico, estado: 'pendiente' }, transaction }
         );
       });
@@ -385,14 +487,38 @@ const anularParte = async (req, res) => {
   }
 };
 
-// Anula un estudio solicitado.
+// Anula un estudio solicitado o realizado (el resultado se conserva como evidencia).
 const anularEstudio = async (req, res) => {
   try {
+    if (!req.usuario || !['admin', 'medico'].includes(req.usuario.rol)) {
+      return res.status(403).render('errores/403', { mainClass: '' });
+    }
+
     const estudio = await Estudio.findByPk(req.params.id);
     if (!estudio) return res.status(404).send('Estudio no encontrado');
 
+    const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
+    if (!motivo) {
+      return res.redirect(
+        `/personal-medico/evaluar/${estudio.id_internacion}?estudioError=${encodeURIComponent('El motivo de anulación es obligatorio.')}`
+      );
+    }
+
+    const internacion = await Internacion.findByPk(estudio.id_internacion);
+    if (!internacion) return res.status(404).send('Internación no encontrada');
+
+    if (!internacion.estado) {
+      return res.status(400).send('No se puede anular un estudio de una internación dada de alta o cancelada.');
+    }
+
     if (estudio.estado !== 'anulado') {
-      await estudio.update({ estado: 'anulado' });
+      // Un estudio 'realizado' se anula con motivo pero conserva resultado y fecha_resultado.
+      await estudio.update({
+        estado: 'anulado',
+        motivo_anulacion: motivo,
+        fecha_anulacion: new Date(),
+        id_usuario_anulacion: req.usuario.id_usuario,
+      });
     }
 
     res.redirect(`/personal-medico/evaluar/${estudio.id_internacion}?estudioExito=1`);
@@ -405,11 +531,35 @@ const anularEstudio = async (req, res) => {
 // Anula una indicación cargada por error.
 const anularIndicacion = async (req, res) => {
   try {
+    if (!req.usuario || !['admin', 'medico'].includes(req.usuario.rol)) {
+      return res.status(403).render('errores/403', { mainClass: '' });
+    }
+
     const indicacion = await IndicacionEnfermeria.findByPk(req.params.id);
     if (!indicacion) return res.status(404).send('Indicación no encontrada');
 
+    const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
+    if (!motivo) {
+      return res.redirect(
+        `/internacion/historial/${indicacion.id_internacion}?error=${encodeURIComponent('El motivo de anulación es obligatorio.')}`
+      );
+    }
+
+    const internacion = await Internacion.findByPk(indicacion.id_internacion);
+    if (!internacion) return res.status(404).send('Internación no encontrada');
+
+    if (!internacion.estado) {
+      return res.status(400).send('No se puede anular una indicación de una internación dada de alta o cancelada.');
+    }
+
     if (indicacion.estado !== 'anulada') {
-      await indicacion.update({ estado: 'anulada' });
+      // Una indicación 'realizada' conserva fecha_realizacion y id_enfermero como evidencia.
+      await indicacion.update({
+        estado: 'anulada',
+        motivo_anulacion: motivo,
+        fecha_anulacion: new Date(),
+        id_usuario_anulacion: req.usuario.id_usuario,
+      });
     }
 
     res.redirect(`/internacion/historial/${indicacion.id_internacion}?mensajeExito=${encodeURIComponent('Indicación anulada.')}`);

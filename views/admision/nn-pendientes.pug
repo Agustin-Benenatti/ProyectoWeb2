@@ -13,6 +13,9 @@ block content
     h1.mb-1 Pacientes NN pendientes de identificación
     p.text-muted.mb-4 Estos pacientes fueron admitidos sin identificarse. Ingresá su DNI para unificar su historial.
 
+    if error
+      .alert.alert-danger(role='alert')= error
+
     if pacientes && pacientes.length > 0
       .card
         .table-responsive
@@ -47,5 +50,5 @@ block content
                     span.badge.bg-success Activo
                   td.text-end
                     a.btn.btn-sm.btn-warning.text-dark(href=`/pacientes/${paciente.id_paciente}/identificar`) Identificar
-    else
+    else if !error
       .alert.alert-success No hay pacientes NN pendientes de identificación.

@@ -20,7 +20,15 @@ const TipoEstudio = require('../models/TipoEstudioModels');
 const Estudio = require('../models/EstudioModels');
 const { obtenerAlergiasPaciente } = require('../utils/alergias');
 const { obtenerAntecedentesPaciente } = require('../utils/antecedentes');
+const { registrarEstadia, cerrarEstadia } = require('../utils/historialCamas');
 const sequelize = require('../config/db');
+
+// Error de validación: se muestra en el formulario en lugar de provocar un error 500.
+const errorDeValidacion = (mensaje) => {
+  const error = new Error(mensaje);
+  error.esErrorDeValidacion = true;
+  return error;
+};
 
 // Carga los datos necesarios para renderizar el formulario de internación.
 const cargarDatosFormularioInternacion = async (id_admision, id_ala = null, nro_habitacion = null) => {
@@ -126,63 +134,85 @@ const crearInternacion = async (req, res) => {
       id_habitacion,
       id_motivo_internacion,
       fecha_ingreso,
-      estado,
       id_cama
     } = req.body;
 
-    if (!id_admision || !id_habitacion || !id_motivo_internacion || !fecha_ingreso || !id_cama) {
+    // El estado nunca se toma del formulario: toda internación nueva se crea activa.
+    const renderErrorCrear = async (mensaje, opciones = {}) => {
       const datos = await cargarDatosFormularioInternacion(id_admision);
-      if (!datos) return res.status(404).send('Admisión no encontrada');
+      if (!datos) return res.status(404).send('Admisión o paciente no encontrado');
 
-      return res.status(400).render('internacion/generar', {
+      return res.status(opciones.status || 400).render('internacion/generar', {
         ...datos,
         mainClass: '',
-        error: 'Todos los campos son obligatorios.',
-        yaInternado: datos.internacionActiva,
+        error: mensaje,
+        yaInternado: opciones.yaInternado !== undefined ? opciones.yaInternado : datos.internacionActiva,
       });
+    };
+
+    if (!id_admision || !id_habitacion || !id_motivo_internacion || !fecha_ingreso || !id_cama) {
+      return renderErrorCrear('Todos los campos son obligatorios.');
+    }
+
+    // Validacion: la fecha de ingreso debe ser una fecha válida
+    const fechaIngresada = new Date(fecha_ingreso);
+    if (Number.isNaN(fechaIngresada.getTime())) {
+      return renderErrorCrear('La fecha de ingreso no es válida.');
+    }
+
+    // Validacion: la fecha de ingreso no puede ser anterior a 1900
+    if (fechaIngresada.getFullYear() < 1900) {
+      return renderErrorCrear('La fecha de ingreso no puede ser anterior al año 1900.');
     }
 
     // Validacion: la fecha de ingreso no puede ser posterior a la actual
-    const fechaIngresada = new Date(fecha_ingreso);
     const fechaActual = new Date();
     fechaIngresada.setHours(0, 0, 0, 0);
     fechaActual.setHours(0, 0, 0, 0);
 
     if (fechaIngresada > fechaActual) {
-      const datos = await cargarDatosFormularioInternacion(id_admision);
-
-      return res.status(400).render('internacion/generar', {
-        ...datos,
-        mainClass: '',
-        error: 'La fecha de ingreso no puede ser posterior a la fecha actual.',
-        yaInternado: datos.internacionActiva,
-      });
+      return renderErrorCrear('La fecha de ingreso no puede ser posterior a la fecha actual.');
     }
 
-    // Verificamos si ya existe una internación activa para esa admisión.
+    // Verificamos que la admisión exista y siga activa.
     const admisionActual = await Admision.findByPk(id_admision, {
       include: [{ model: Paciente, attributes: ['id_paciente', 'sexo'] }],
     });
     if (!admisionActual || !admisionActual.Paciente) {
       return res.status(404).send('Admisión no encontrada');
     }
+
+    if (!admisionActual.estado) {
+      return renderErrorCrear('La admisión no está activa: no se puede registrar una internación.');
+    }
+
+    // Validacion: la fecha de ingreso no puede ser anterior a la fecha de admisión
+    // (se comparan las fechas, con una tolerancia de 1 minuto).
+    const diaAdmision = new Date(admisionActual.fecha_admision);
+    diaAdmision.setHours(0, 0, 0, 0);
+    const toleranciaMs = 60 * 1000;
+
+    if (fechaIngresada.getTime() < diaAdmision.getTime() - toleranciaMs) {
+      return renderErrorCrear('La fecha de ingreso no puede ser anterior a la fecha de admisión.');
+    }
+
     const id_paciente = admisionActual.id_paciente;
     const sexoPaciente = admisionActual.Paciente.sexo;
 
+    // Verificamos si ya existe una internación activa para ese paciente.
     const internacionExistente = await Internacion.findOne({
       where: { estado: true },
       include: { model: Admision, where: { id_paciente } },
     });
 
     if (internacionExistente) {
-      const datos = await cargarDatosFormularioInternacion(id_admision);
+      return renderErrorCrear('El paciente ya posee una internación activa.', { yaInternado: true });
+    }
 
-      return res.status(400).render('internacion/generar', {
-        ...datos,
-        mainClass: '',
-        error: 'El paciente ya posee una internación activa.',
-        yaInternado: true,
-      });
+    // Verificamos que el motivo de internación exista.
+    const motivoSeleccionado = await MotivoInternacion.findByPk(id_motivo_internacion);
+    if (!motivoSeleccionado) {
+      return renderErrorCrear('El motivo de internación seleccionado no existe.');
     }
 
     // Revalidamos cama, habitación y compatibilidad de sexo en el servidor.
@@ -227,41 +257,85 @@ const crearInternacion = async (req, res) => {
     }
 
     if (errorAsignacion) {
-      const datos = await cargarDatosFormularioInternacion(id_admision);
-
-      return res.status(400).render('internacion/generar', {
-        ...datos,
-        mainClass: '',
-        error: errorAsignacion,
-        yaInternado: datos.internacionActiva,
-      });
+      return renderErrorCrear(errorAsignacion);
     }
 
     // Creamos la internación, la asignación de cama y la ocupación en una transacción.
-    const nuevaInternacion = await sequelize.transaction(async (transaction) => {
-      const creada = await Internacion.create(
-        {
-          id_admision,
-          id_habitacion,
-          id_motivo_internacion,
-          fecha_ingreso,
-          estado,
-        },
-        { transaction }
-      );
+    // Las validaciones críticas se repiten dentro de la transacción (con lock sobre la cama)
+    // para evitar condiciones de carrera y dobles envíos del formulario.
+    let nuevaInternacion;
+    try {
+      nuevaInternacion = await sequelize.transaction(async (transaction) => {
+        await sequelize.query(
+          'SELECT id_cama FROM cama WHERE id_cama = ? FOR UPDATE',
+          { replacements: [id_cama], transaction }
+        );
 
-      await AsignacionCama.create(
-        {
-          id_internacion: creada.id_internacion,
-          id_cama,
-        },
-        { transaction }
-      );
+        const ocupacionRevalidada = await AsignacionCama.findOne({
+          where: { id_cama },
+          include: [{ model: Internacion, where: { estado: true }, required: true }],
+          transaction,
+        });
+        if (ocupacionRevalidada) {
+          throw errorDeValidacion('La cama ya está ocupada por una internación activa.');
+        }
 
-      await Cama.update({ estado: false }, { where: { id_cama }, transaction });
+        const internacionRevalidada = await Internacion.findOne({
+          where: { estado: true },
+          include: { model: Admision, where: { id_paciente } },
+          transaction,
+        });
+        if (internacionRevalidada) {
+          throw errorDeValidacion('El paciente ya posee una internación activa.');
+        }
 
-      return creada;
-    });
+        const internacionesHabitacionTx = await Internacion.findAll({
+          where: { id_habitacion, estado: true },
+          include: [{
+            model: Admision,
+            include: [{ model: Paciente, attributes: ['sexo'] }],
+          }],
+          transaction,
+        });
+
+        const haySexoOpuestoTx = internacionesHabitacionTx.some(
+          (i) => i.Admision && i.Admision.Paciente && i.Admision.Paciente.sexo !== sexoPaciente
+        );
+        if (haySexoOpuestoTx) {
+          throw errorDeValidacion('La habitación ya está ocupada por un paciente de sexo diferente.');
+        }
+
+        const creada = await Internacion.create(
+          {
+            id_admision,
+            id_habitacion,
+            id_motivo_internacion,
+            fecha_ingreso,
+            estado: true,
+          },
+          { transaction }
+        );
+
+        await AsignacionCama.create(
+          {
+            id_internacion: creada.id_internacion,
+            id_cama,
+          },
+          { transaction }
+        );
+
+        await Cama.update({ estado: false }, { where: { id_cama }, transaction });
+
+        await registrarEstadia(creada.id_internacion, id_cama, 'ingreso', transaction);
+
+        return creada;
+      });
+    } catch (errorTx) {
+      if (errorTx && errorTx.esErrorDeValidacion) {
+        return renderErrorCrear(errorTx.message);
+      }
+      throw errorTx;
+    }
 
     const mensajeExito = encodeURIComponent('La internación se creó correctamente.');
     res.redirect(`/enfermeria/evaluar/${nuevaInternacion.id_internacion}?mensajeExito=${mensajeExito}`);
@@ -311,7 +385,8 @@ const mostrarListaInternacion = async (req, res) => {
     res.render('internacion/lista', {
       internaciones,
       mainClass: '',
-      mensajeExito: req.query.mensajeExito || null
+      mensajeExito: req.query.mensajeExito || null,
+      mensajeError: req.query.mensajeError || null
     });
 
   } catch (error) {
@@ -439,23 +514,70 @@ const trasladarInternacion = async (req, res) => {
       return renderError('El paciente ya está en esa cama.');
     }
 
-    await sequelize.transaction(async (transaction) => {
-      if (asignacion) {
-        await Cama.update(
-          { estado: true, higiene: false },
-          { where: { id_cama: asignacion.id_cama }, transaction }
+    // El traslado se hace en una transacción: con lock sobre la cama destino se
+    // revalida que siga libre y que se mantenga la compatibilidad de sexo.
+    try {
+      await sequelize.transaction(async (transaction) => {
+        await sequelize.query(
+          'SELECT id_cama FROM cama WHERE id_cama = ? FOR UPDATE',
+          { replacements: [cama.id_cama], transaction }
         );
-        await asignacion.update({ id_cama: cama.id_cama }, { transaction });
-      } else {
-        await AsignacionCama.create(
-          { id_internacion: internacion.id_internacion, id_cama: cama.id_cama },
-          { transaction }
-        );
-      }
 
-      await Cama.update({ estado: false }, { where: { id_cama: cama.id_cama }, transaction });
-      await internacion.update({ id_habitacion: cama.id_habitacion }, { transaction });
-    });
+        const ocupacionDestino = await AsignacionCama.findOne({
+          where: { id_cama: cama.id_cama },
+          include: [{ model: Internacion, where: { estado: true }, required: true }],
+          transaction,
+        });
+        if (ocupacionDestino) {
+          throw errorDeValidacion('La cama ya está ocupada por una internación activa.');
+        }
+
+        const internacionesDestinoTx = await Internacion.findAll({
+          where: { id_habitacion: cama.id_habitacion, estado: true },
+          include: [{
+            model: Admision,
+            include: [{ model: Paciente, attributes: ['sexo'] }],
+          }],
+          transaction,
+        });
+
+        const haySexoOpuestoTx = internacionesDestinoTx.some(
+          (otra) =>
+            otra.id_internacion !== Number(internacion.id_internacion) &&
+            otra.Admision &&
+            otra.Admision.Paciente &&
+            otra.Admision.Paciente.sexo !== sexo
+        );
+        if (haySexoOpuestoTx) {
+          throw errorDeValidacion('La habitación ya tiene un paciente de sexo diferente.');
+        }
+
+        if (asignacion) {
+          await Cama.update(
+            { estado: true, higiene: false },
+            { where: { id_cama: asignacion.id_cama }, transaction }
+          );
+          await asignacion.update({ id_cama: cama.id_cama }, { transaction });
+        } else {
+          await AsignacionCama.create(
+            { id_internacion: internacion.id_internacion, id_cama: cama.id_cama },
+            { transaction }
+          );
+        }
+
+        // Historial de camas: se cierra la estadía anterior y se abre la nueva.
+        await cerrarEstadia(internacion.id_internacion, transaction);
+        await registrarEstadia(internacion.id_internacion, cama.id_cama, 'traslado', transaction);
+
+        await Cama.update({ estado: false }, { where: { id_cama: cama.id_cama }, transaction });
+        await internacion.update({ id_habitacion: cama.id_habitacion }, { transaction });
+      });
+    } catch (errorTx) {
+      if (errorTx && errorTx.esErrorDeValidacion) {
+        return renderError(errorTx.message);
+      }
+      throw errorTx;
+    }
 
     res.redirect(`/internacion/historial/${internacion.id_internacion}?mensajeExito=${encodeURIComponent('Paciente trasladado correctamente.')}`);
   } catch (error) {
@@ -564,6 +686,9 @@ const cancelarInternacion = async (req, res) => {
         { estado: false, fecha_salida: new Date(), motivo_cancelacion: motivo },
         { transaction }
       );
+
+      // Historial de camas: se cierra la estadía abierta de la internación.
+      await cerrarEstadia(internacion.id_internacion, transaction);
     });
 
     res.redirect(`/internacion?mensajeExito=${encodeURIComponent('Internación cancelada correctamente.')}`);
@@ -597,7 +722,21 @@ const mostrarFormularioAlta = async (req, res) => {  try {
       return res.redirect('/internacion?mensajeError=La internación ya fue dada de alta');
     }
 
-    res.render('internacion/alta', { mainClass: '', internacion });
+    // Controles pendientes que bloquean el alta.
+    const indicacionesPendientes = await IndicacionEnfermeria.count({
+      where: { id_internacion, estado: 'pendiente' },
+    });
+    const estudiosSinResultado = await Estudio.count({
+      where: { id_internacion, estado: 'solicitado' },
+    });
+
+    res.render('internacion/alta', {
+      mainClass: '',
+      internacion,
+      indicacionesPendientes,
+      estudiosSinResultado,
+      mensajeError: req.query.mensajeError || null,
+    });
   } catch (error) {
     console.error('Error al mostrar el formulario de alta:', error);
     res.status(500).send('Error al cargar el formulario de alta');
@@ -620,28 +759,61 @@ const darAltaInternacion = async (req, res) => {
       return res.redirect('/internacion?mensajeError=La internación ya fue dada de alta o no existe');
     }
 
-    // Actualizar internación (fecha de salida, estado e indicaciones de alta)
-    internacion.estado = false;
-    internacion.fecha_salida = new Date();
-    internacion.indicaciones_alta = indicaciones_alta ? indicaciones_alta.trim() : null;
-    internacion.receta_alta = receta_alta ? receta_alta.trim() : null;
-    internacion.seguimiento_alta = seguimiento_alta ? seguimiento_alta.trim() : null;
-    await internacion.save();
-
-    // Buscar y liberar cama asociada
-    const asignacion = await AsignacionCama.findOne({
-      where: { id_internacion: id_internacion },
+    // No se da de alta con indicaciones pendientes o estudios sin resultado.
+    const indicacionesPendientes = await IndicacionEnfermeria.count({
+      where: { id_internacion, estado: 'pendiente' },
+    });
+    const estudiosSinResultado = await Estudio.count({
+      where: { id_internacion, estado: 'solicitado' },
     });
 
-    if (asignacion) {
-      await Cama.update(
-        { estado: true, higiene: false }, // La cama queda libre pero sucia
-        { where: { id_cama: asignacion.id_cama } }
+    if (indicacionesPendientes > 0 || estudiosSinResultado > 0) {
+      const mensajeError = encodeURIComponent(
+        `Hay ${indicacionesPendientes} indicaciones pendientes y ${estudiosSinResultado} estudios sin resultado`
       );
+      return res.redirect(`/internacion/${id_internacion}/alta?mensajeError=${mensajeError}`);
     }
+
+    // Alta atómica: internación, liberación de cama e historial en una sola transacción.
+    await sequelize.transaction(async (transaction) => {
+      const [filasActualizadas] = await Internacion.update(
+        {
+          estado: false,
+          fecha_salida: new Date(),
+          indicaciones_alta: indicaciones_alta ? indicaciones_alta.trim() : null,
+          receta_alta: receta_alta ? receta_alta.trim() : null,
+          seguimiento_alta: seguimiento_alta ? seguimiento_alta.trim() : null,
+        },
+        { where: { id_internacion, estado: true }, transaction }
+      );
+
+      // Si no se actualizó ninguna fila, la internación ya estaba dada de alta.
+      if (!filasActualizadas) {
+        throw errorDeValidacion('La internación ya fue dada de alta.');
+      }
+
+      // Buscar y liberar cama asociada
+      const asignacion = await AsignacionCama.findOne({
+        where: { id_internacion: id_internacion },
+        transaction,
+      });
+
+      if (asignacion) {
+        await Cama.update(
+          { estado: true, higiene: false }, // La cama queda libre pero sucia
+          { where: { id_cama: asignacion.id_cama }, transaction }
+        );
+      }
+
+      // Historial de camas: se cierra la estadía abierta de la internación.
+      await cerrarEstadia(id_internacion, transaction);
+    });
 
     res.redirect('/internacion?mensajeExito=Internación dada de alta correctamente');
   } catch (error) {
+    if (error && error.esErrorDeValidacion) {
+      return res.redirect(`/internacion?mensajeError=${encodeURIComponent(error.message)}`);
+    }
     console.error('Error al dar de alta la internación:', error);
     res.status(500).send('Error interno al dar de alta la internación');
   }

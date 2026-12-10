@@ -124,6 +124,11 @@ block head
 block content
   h1 Gestión de pacientes
 
+  if mensajeExito
+    div(style="background:#c8e6c9; color:#256029; padding:10px; border-radius:5px; margin-bottom:16px; font-weight:600; text-align:center;")= mensajeExito
+  if mensajeError
+    div(style="background:#ffcdd2; color:#b71c1c; padding:10px; border-radius:5px; margin-bottom:16px; font-weight:600; text-align:center;")= mensajeError
+
   link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
 
   table#tablaPacientes.display

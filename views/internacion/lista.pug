@@ -163,7 +163,7 @@ block content
                   a.btn-historial(href=`/internacion/historial/${internacion.id_internacion}`) Historial
                   if internacion.estado && usuario && ['admin', 'enfermero'].includes(usuario.rol)
                     a.btn-evaluar(href=`/enfermeria/evaluar/${internacion.id_internacion}`) Nueva evaluación
-                  if internacion.estado && usuario && usuario.rol === 'medico'
+                  if internacion.estado && usuario && ['admin', 'medico'].includes(usuario.rol)
                     a.btn-evaluar(href=`/personal-medico/evaluar/${internacion.id_internacion}`) Nueva evolución
                   if internacion.estado
                     a.btn-editar(href=`/internacion/${internacion.id_internacion}/trasladar`) Trasladar

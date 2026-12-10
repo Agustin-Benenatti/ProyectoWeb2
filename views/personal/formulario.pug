@@ -51,6 +51,13 @@ block content
                 value=(campo.type === 'password' ? '' : (valores[campo.name] !== undefined && valores[campo.name] !== null ? valores[campo.name] : ''))
                 required=campo.required
                 autocomplete=(campo.type === 'password' ? 'new-password' : false)
+                pattern=(campo.name === 'documento' ? '[0-9]{7,10}' : (campo.name === 'celular' ? '[0-9][0-9 -]{5,14}' : false))
+                minlength=(campo.name === 'documento' ? 7 : (campo.name === 'celular' ? 6 : false))
+                maxlength=(campo.name === 'documento' ? 10 : (campo.name === 'celular' ? 15 : false))
+                inputmode=(campo.name === 'documento' ? 'numeric' : (campo.name === 'celular' ? 'tel' : false))
+                min=(campo.name === 'nro_matricula' ? 1 : false)
+                step=(campo.name === 'nro_matricula' ? 1 : false)
+                title=(campo.name === 'documento' ? 'Solo dígitos, entre 7 y 10, sin puntos.' : (campo.name === 'celular' ? 'Solo dígitos, espacios o guiones.' : (campo.name === 'nro_matricula' ? 'Número entero mayor a 0.' : false)))
               )
               if campo.type === 'password'
                 .form-text Mínimo 6 caracteres. El usuario deberá cambiarla en su primer ingreso.

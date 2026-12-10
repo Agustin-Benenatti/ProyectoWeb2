@@ -67,6 +67,11 @@ Usuario.init (
             allowNull: false,
             defaultValue: true,
         },
+        session_version: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0,
+        },
     },
     {
         sequelize,

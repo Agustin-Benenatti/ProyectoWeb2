@@ -101,6 +101,18 @@ const cargarOcupantes = async (where = {}) => {
     return ocupantes;
 };
 
+// Una cama está ocupada si está marcada como tal o si tiene una asignación
+// vigente (una AsignacionCama de una internación con estado=true).
+const camaOcupada = async (cama) => {
+    if (!cama.estado) return true;
+
+    const asignacionActiva = await AsignacionCama.findOne({
+        where: { id_cama: cama.id_cama },
+        include: [{ model: Internacion, where: { estado: true }, required: true }],
+    });
+    return !!asignacionActiva;
+};
+
 const mostrarFormularioNueva = async (req, res) => {
     try {
         const alas = await cargarAlas();
@@ -225,6 +237,19 @@ const actualizarHabitacion = async (req, res) => {
             return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('El ala seleccionada no existe.')}`);
         }
 
+        // Con internaciones registradas (activas o históricas) no se puede
+        // renumerar la habitación ni moverla de ala: eso reescribiría qué
+        // habitación figura en todas las historias clínicas del pasado.
+        const cambiaUbicacion = nro !== habitacion.nro_habitacion || idAla !== habitacion.id_ala;
+        if (cambiaUbicacion) {
+            const internacionesRegistradas = await Internacion.count({
+                where: { id_habitacion: habitacion.id_habitacion },
+            });
+            if (internacionesRegistradas > 0) {
+                return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('No se puede cambiar el número ni el ala de una habitación con internaciones registradas: modificaría el historial clínico.')}`);
+            }
+        }
+
         const existente = await Habitacion.findOne({
             where: { id_ala: idAla, nro_habitacion: nro },
         });
@@ -275,6 +300,10 @@ const crearCama = async (req, res) => {
         const habitacion = await Habitacion.findByPk(req.params.id);
         if (!habitacion) return res.status(404).send('Habitación no encontrada');
 
+        if (!habitacion.estado) {
+            return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('No se puede agregar una cama a una habitación dada de baja. Activá la habitación primero.')}`);
+        }
+
         const numero = parseInt(req.body.numero_cama, 10);
         if (![1, 2].includes(numero)) {
             return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('El número de cama debe ser 1 o 2.')}`);
@@ -311,6 +340,13 @@ const actualizarCama = async (req, res) => {
         const cama = await Cama.findByPk(req.params.idCama);
         if (!cama) return res.status(404).send('Cama no encontrada');
 
+        // Con un paciente asignado no se edita la cama: renumerarla cambiaría
+        // el historial y marcarla como higienizada invalidaría el control de
+        // infecciones de la internación en curso.
+        if (await camaOcupada(cama)) {
+            return res.redirect(`/habitacion/${cama.id_habitacion}/editar?error=${encodeURIComponent('No se puede modificar una cama ocupada: ni renumerarla ni cambiar su higiene hasta que se libere.')}`);
+        }
+
         const numero = parseInt(req.body.numero_cama, 10);
         if (![1, 2].includes(numero)) {
             return res.redirect(`/habitacion/${cama.id_habitacion}/editar?error=${encodeURIComponent('El número de cama debe ser 1 o 2.')}`);
@@ -324,7 +360,15 @@ const actualizarCama = async (req, res) => {
         }
 
         const higiene = req.body.higiene === '1' || req.body.higiene === 'true';
-        await cama.update({ numero_cama: numero, higiene });
+        const cambios = { numero_cama: numero, higiene };
+
+        // Se registra quién y cuándo dejó la cama higienizada.
+        if (higiene) {
+            cambios.id_usuario_higiene = req.usuario ? req.usuario.id_usuario : null;
+            cambios.fecha_higiene = new Date();
+        }
+
+        await cama.update(cambios);
 
         res.redirect(`/habitacion/${cama.id_habitacion}/editar?exito=${encodeURIComponent('Cama actualizada.')}`);
     } catch (error) {
@@ -338,9 +382,13 @@ const darBajaCama = async (req, res) => {
         const cama = await Cama.findByPk(req.params.idCama);
         if (!cama) return res.status(404).send('Cama no encontrada');
 
+        if (await camaOcupada(cama)) {
+            return res.redirect(`/habitacion/${cama.id_habitacion}/editar?error=${encodeURIComponent('No se puede eliminar una cama que está ocupada.')}`);
+        }
+
         const historial = await AsignacionCama.count({ where: { id_cama: cama.id_cama } });
-        if (historial > 0 || !cama.estado) {
-            return res.redirect(`/habitacion/${cama.id_habitacion}/editar?error=${encodeURIComponent('No se puede eliminar una cama con historial de internaciones.')}`);
+        if (historial > 0) {
+            return res.redirect(`/habitacion/${cama.id_habitacion}/editar?error=${encodeURIComponent('No se puede eliminar una cama que tiene historial de internaciones.')}`);
         }
 
         await cama.destroy();
@@ -360,11 +408,16 @@ const higienizarCama = async (req, res) => {
             return res.status(404).send('Cama no encontrada');
         }
 
-        if (!cama.estado) {
+        if (await camaOcupada(cama)) {
             return res.redirect(`/habitacion?mensajeError=${encodeURIComponent('No se puede higienizar una cama ocupada.')}`);
         }
 
-        await cama.update({ higiene: true });
+        // Se registra qué usuario higienizó la cama y cuándo lo hizo.
+        await cama.update({
+            higiene: true,
+            id_usuario_higiene: req.usuario ? req.usuario.id_usuario : null,
+            fecha_higiene: new Date(),
+        });
 
         const mensajeExito = encodeURIComponent('Cama higienizada correctamente');
         res.redirect(`/habitacion?mensajeExito=${mensajeExito}`);

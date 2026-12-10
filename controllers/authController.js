@@ -10,7 +10,7 @@ const mostrarLogin = async (req, res) => {
     if (token) {
       const payload = jwt.verify(token, JWT_SECRET);
       const usuario = await Usuario.findByPk(payload.id_usuario);
-      if (usuario && usuario.estado) {
+      if (usuario && usuario.estado && payload.sv === usuario.session_version) {
         if (usuario.debe_cambiar_password) return res.redirect('/cambiar-password');
         if (dashboardPorRol[usuario.rol]) return res.redirect(dashboardPorRol[usuario.rol]);
       }
@@ -107,8 +107,12 @@ const cambiarPassword = async (req, res) => {
       return renderError('La contraseña actual es incorrecta.');
     }
 
-    if (!nueva || nueva.length < 6) {
-      return renderError('La nueva contraseña debe tener al menos 6 caracteres.');
+    // Política de contraseña: mínimo 8 caracteres, con al menos una letra y un número.
+    const passwordCumplePolitica = (clave) =>
+      typeof clave === 'string' && clave.length >= 8 && /[A-Za-z]/.test(clave) && /\d/.test(clave);
+
+    if (!passwordCumplePolitica(nueva)) {
+      return renderError('La nueva contraseña debe tener al menos 8 caracteres, con al menos una letra y un número.');
     }
 
     if (nueva !== confirmar) {
@@ -120,7 +124,17 @@ const cambiarPassword = async (req, res) => {
     }
 
     const hash = await bcrypt.hash(nueva, 10);
-    await usuario.update({ password: hash, debe_cambiar_password: false });
+
+    // Se incrementa la versión de sesión (también en el cambio obligatorio del
+    // primer ingreso) para que todos los tokens emitidos queden invalidados.
+    usuario.password = hash;
+    usuario.debe_cambiar_password = false;
+    usuario.session_version += 1;
+    await usuario.save();
+
+    // La sesión actual sigue viva: se emite una cookie nueva con la versión de
+    // sesión actualizada.
+    res.cookie('token', firmarToken(usuario), COOKIE_OPCIONES);
 
     return res.redirect(dashboardPorRol[usuario.rol] || '/login');
   } catch (error) {
@@ -129,7 +143,28 @@ const cambiarPassword = async (req, res) => {
   }
 };
 
-const logout = (req, res) => {
+const logout = async (req, res) => {
+  // Se incrementa la versión de sesión antes de limpiar la cookie para que
+  // cualquier token robado o viejo quede invalidado.
+  try {
+    let idUsuario = req.usuario ? req.usuario.id_usuario : null;
+
+    if (!idUsuario && req.cookies && req.cookies.token) {
+      const payload = jwt.verify(req.cookies.token, JWT_SECRET);
+      idUsuario = payload.id_usuario;
+    }
+
+    if (idUsuario) {
+      await Usuario.increment('session_version', {
+        by: 1,
+        where: { id_usuario: idUsuario },
+      });
+    }
+  } catch (error) {
+    // El token puede estar vencido o ser inválido: igual se cierra la sesión.
+    console.error('Error al invalidar la sesión:', error);
+  }
+
   res.clearCookie('token');
   res.redirect('/login');
 };

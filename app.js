@@ -52,7 +52,7 @@ app.use(autenticado);
 
 // Cambio de contraseña (obligatorio en el primer ingreso)
 app.get('/cambiar-password', authController.mostrarCambiarPassword);
-app.post('/cambiar-password', authController.cambiarPassword);
+app.post('/cambiar-password', limitarLogin, authController.cambiarPassword);
 
 // Inicio: redirige al dashboard del rol logueado
 app.get('/', redirigirPorRol);
@@ -77,6 +77,24 @@ app.use('/enfermeria', soloRol('admin', 'enfermero'), enfermeriaRoutes);
 
 app.use((req, res) => {
   res.status(404).render('errores/404');
+});
+
+// ---------------------------------------------------------------------------
+// Manejador de errores: nunca se expone el detalle del error al navegador.
+// ---------------------------------------------------------------------------
+app.use((err, req, res, next) => {
+  console.error('Error no controlado:', err);
+
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  try {
+    return res.status(500).render('errores/500', { mainClass: '' });
+  } catch (errorRender) {
+    console.error('Error al renderizar la página de error:', errorRender);
+    return res.status(500).send('Ocurrió un error interno. Intentá nuevamente en unos minutos.');
+  }
 });
 
 

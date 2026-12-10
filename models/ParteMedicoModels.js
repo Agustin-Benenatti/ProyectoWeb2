@@ -62,6 +62,18 @@ ParteMedico.init (
                 isIn: [["activa", "anulada"]],
             },
         },
+        motivo_anulacion: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        fecha_anulacion: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
+        id_usuario_anulacion: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
       
     },
     {

@@ -28,6 +28,16 @@ block head
       text-align: center;
     }
 
+    .alert-error {
+      background-color: #ffcdd2;
+      color: #b71c1c;
+      padding: 10px;
+      margin-bottom: 20px;
+      border-radius: 5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
     .subtitulo-antecedente {
       font-size: 14px;
       font-weight: bold;
@@ -186,6 +196,8 @@ block content
     h1 Evaluación de Enfermería
     if mensajeExito
       .alert.alert-success= mensajeExito
+    if mensajeError
+      .alert-error= mensajeError
     p.text-center Paciente: 
       strong #{internacion.Admision.Paciente.nombre} #{internacion.Admision.Paciente.apellido}
     p.text-center(style="margin: 0 0 8px;")
@@ -204,29 +216,29 @@ block content
       
       .form-group
         label(for="sintomas") Motivo de Internación y Síntomas:
-        textarea#sintomas.form-control(name="sintomas" rows="3" required placeholder="Describa los síntomas principales...")
+        textarea#sintomas.form-control(name="sintomas" rows="3" required maxlength="255" placeholder="Describa los síntomas principales...")= valores && valores.sintomas ? valores.sintomas : ''
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Signos Vitales
       
       .form-group
         label(for="presion_arterial") Presión Arterial (ej. 120/80):
-        input#presion_arterial.form-control(type="text" name="presion_arterial" placeholder="120/80")
+        input#presion_arterial.form-control(type="text" name="presion_arterial" placeholder="120/80" maxlength="7" pattern="[0-9]{2,3}/[0-9]{2,3}" title="Formato 120/80" value=(valores && valores.presion_arterial ? valores.presion_arterial : ''))
       
       .form-group
         label(for="frecuencia_cardiaca") Frecuencia Cardíaca (lpm):
-        input#frecuencia_cardiaca.form-control(type="number" name="frecuencia_cardiaca")
+        input#frecuencia_cardiaca.form-control(type="number" name="frecuencia_cardiaca" min="20" max="250" step="1" value=(valores && valores.frecuencia_cardiaca != null ? valores.frecuencia_cardiaca : ''))
       
       .form-group
         label(for="frecuencia_respiratoria") Frec. Respiratoria (rpm):
-        input#frecuencia_respiratoria.form-control(type="number" name="frecuencia_respiratoria")
+        input#frecuencia_respiratoria.form-control(type="number" name="frecuencia_respiratoria" min="5" max="80" step="1" value=(valores && valores.frecuencia_respiratoria != null ? valores.frecuencia_respiratoria : ''))
       
       .form-group
         label(for="temperatura") Temperatura (°C):
-        input#temperatura.form-control(type="number" step="0.1" name="temperatura" placeholder="36.5")
+        input#temperatura.form-control(type="number" step="0.1" name="temperatura" min="30" max="45" placeholder="36.5" value=(valores && valores.temperatura != null ? valores.temperatura : ''))
 
       .form-group
         label(for="observaciones") Aspecto general y observaciones:
-        textarea#observaciones.form-control(name="observaciones" rows="3" placeholder="Color de piel, respuesta a estímulos, estado general, observaciones...")
+        textarea#observaciones.form-control(name="observaciones" rows="3" maxlength="255" placeholder="Color de piel, respuesta a estímulos, estado general, observaciones...")= valores && valores.observaciones ? valores.observaciones : ''
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Alergias
 
@@ -239,7 +251,7 @@ block content
       else
         .form-group
           label.checkbox-label(for="sin_alergias")
-            input#sin_alergias(type="checkbox" name="sin_alergias" checked=sinAlergias)
+            input#sin_alergias(type="checkbox" name="sin_alergias" checked=(valores ? !!valores.sin_alergias : sinAlergias))
             span Paciente sin alergias conocidas
 
       details.bloque-agregar
@@ -252,6 +264,12 @@ block content
                 option(value=alergia.id_alergia) #{alergia.nombre} (#{alergia.tipo})
             button.btn-mini.btn-add(type="button" onclick="agregarAlergia()") + Agregar
           #alergiasSeleccionadas.chips
+            if alergiasElegidas && alergiasElegidas.length > 0
+              each alergia in alergiasElegidas
+                span.chip-alergia
+                  span= alergia.nombre
+                  button(type="button" onclick="this.closest('.chip-alergia').remove()") ×
+                  input(type="hidden" name="alergias" value=alergia.id)
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Antecedentes de salud
 
@@ -309,7 +327,7 @@ block content
       else
         .form-group
           label.checkbox-label(for="sin_antecedentes")
-            input#sin_antecedentes(type="checkbox" name="sin_antecedentes" checked=sinAntecedentes)
+            input#sin_antecedentes(type="checkbox" name="sin_antecedentes" checked=(valores ? !!valores.sin_antecedentes : sinAntecedentes))
             span Paciente sin antecedentes registrados
 
       details.bloque-agregar
@@ -325,6 +343,22 @@ block content
                 th Observaciones
                 th
             tbody#antecedentes-body
+              if valoresFilas && valoresFilas.antecedentes
+                each fila in valoresFilas.antecedentes
+                  tr
+                    td
+                      select(name="antecedente_tipo")
+                        option(selected=(fila.tipo === 'Enfermedad')) Enfermedad
+                        option(selected=(fila.tipo === 'Cirugía')) Cirugía
+                        option(selected=(fila.tipo === 'Otro')) Otro
+                    td
+                      input(type="text" name="antecedente_descripcion" placeholder="Ej: Asma" value=fila.descripcion)
+                    td
+                      input(type="date" name="antecedente_fecha" value=(fila.fecha || ''))
+                    td
+                      input(type="text" name="antecedente_observaciones" value=(fila.observaciones || ''))
+                    td
+                      button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
           button.btn-mini.btn-add(type="button" onclick="agregarAntecedente()") + Agregar
 
           .subtitulo-antecedente Agregar medicamento
@@ -337,6 +371,19 @@ block content
                 th Inicio
                 th
             tbody#medicamentos-body
+              if valoresFilas && valoresFilas.medicamentos
+                each fila in valoresFilas.medicamentos
+                  tr
+                    td
+                      input(type="text" name="medicamento_nombre" placeholder="Ej: Enalapril" value=fila.nombre)
+                    td
+                      input(type="text" name="medicamento_dosis" placeholder="10 mg" value=(fila.dosis || ''))
+                    td
+                      input(type="text" name="medicamento_frecuencia" placeholder="Cada 12 hs" value=(fila.frecuencia || ''))
+                    td
+                      input(type="date" name="medicamento_fecha_inicio" value=(fila.fecha_inicio || ''))
+                    td
+                      button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
           button.btn-mini.btn-add(type="button" onclick="agregarMedicamento()") + Agregar
 
           .subtitulo-antecedente Agregar antecedente familiar
@@ -348,6 +395,17 @@ block content
                 th Observaciones
                 th
             tbody#familiares-body
+              if valoresFilas && valoresFilas.familiares
+                each fila in valoresFilas.familiares
+                  tr
+                    td
+                      input(type="text" name="familiar_parentesco" placeholder="Madre" value=fila.familiar)
+                    td
+                      input(type="text" name="familiar_enfermedad" placeholder="Hipertensión" value=fila.enfermedad)
+                    td
+                      input(type="text" name="familiar_observaciones" value=(fila.observaciones || ''))
+                    td
+                      button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
           button.btn-mini.btn-add(type="button" onclick="agregarFamiliar()") + Agregar
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Plan de Cuidados
@@ -355,13 +413,13 @@ block content
       .form-group
         label(for="id_cuidado_paciente") Selección del Catálogo:
         select#id_cuidado_paciente.form-control(name="id_cuidado_paciente" required)
-          option(value="" disabled selected) Seleccione un cuidado del catálogo...
+          option(value="" disabled selected=(!valores || !valores.id_cuidado_paciente)) Seleccione un cuidado del catálogo...
           each cuidado in listaCuidados
-            option(value=cuidado.id_cuidado_paciente) #{cuidado.descripcion}
+            option(value=cuidado.id_cuidado_paciente selected=(valores && String(valores.id_cuidado_paciente) === String(cuidado.id_cuidado_paciente))) #{cuidado.descripcion}
 
       .form-group
         label(for="plan_cuidados") Plan de cuidados:
-        textarea#plan_cuidados.form-control(name="plan_cuidados" rows="3" required placeholder="Escriba el plan de cuidados, dosificación o detalles específicos...")
+        textarea#plan_cuidados.form-control(name="plan_cuidados" rows="3" required maxlength="255" placeholder="Escriba el plan de cuidados, dosificación o detalles específicos...")= valores && valores.plan_cuidados ? valores.plan_cuidados : ''
 
       .form-group(style="margin-top: 30px;")
         button.btn.btn-primary(type="submit") Guardar Evaluación

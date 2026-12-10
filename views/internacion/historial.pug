@@ -58,6 +58,8 @@ block head
       font-weight: 700;
       margin-left: 8px;
     }
+    .nota-audit { font-size: 12px; color: #b71c1c; margin-top: 6px; }
+    .nota-deshacer { font-size: 12px; color: #8a6400; margin-top: 6px; }
     .acciones-top { text-align: center; margin-bottom: 18px; }
     .alert-eval { padding: 10px; border-radius: 6px; margin-bottom: 16px; text-align: center; font-weight: 600; }
     .alert-eval.ok { background: #c8e6c9; color: #256029; }
@@ -172,11 +174,11 @@ block content
                 span.badge-anulada ANULADA
             div
               span.evaluacion-numero Evaluación #{evaluaciones.length - index}
-              if usuario && ['admin', 'enfermero'].includes(usuario.rol) && evaluacion.estado !== 'anulada'
+              if usuario && ['admin', 'enfermero'].includes(usuario.rol) && evaluacion.estado !== 'anulada' && internacion.estado
                 a.btn-mini-eval(href=`/enfermeria/evaluaciones/${evaluacion.id_evaluacion_enfermeria}/editar`) Editar
                 form(method='POST' action=`/enfermeria/evaluaciones/${evaluacion.id_evaluacion_enfermeria}/anular` style='display:inline' onsubmit="return confirm('¿Anular esta evaluación?')")
                   input(type='hidden' name='_method' value='PATCH')
-                  input.motivo-anulacion(type='text' name='motivo_anulacion' placeholder='Motivo (opcional)')
+                  input.motivo-anulacion(type='text' name='motivo_anulacion' placeholder='Motivo de anulación' required)
                   button.btn-mini-eval.peligro(type='submit') Anular
           
           .info-group
@@ -232,9 +234,10 @@ block content
             span.evaluacion-numero(style="background-color: #2e7d32;") Parte #{partesMedicos.length - index}
             if parte.estado === 'anulada'
               span.badge-anulada ANULADA
-            else if usuario && ['admin', 'medico'].includes(usuario.rol)
+            else if usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
               form(method='POST' action=`/personal-medico/partes/${parte.id_parte_medico}/anular` style='display:inline' onsubmit="return confirm('¿Anular este parte y sus indicaciones pendientes?')")
                 input(type='hidden' name='_method' value='PATCH')
+                input.motivo-anulacion(type='text' name='motivo' placeholder='Motivo de anulación' required)
                 button.btn-mini-eval.peligro(type='submit') Anular
           .info-group
             span.label Médico:
@@ -245,6 +248,10 @@ block content
           .info-group
             span.label Tratamiento:
             p.value #{parte.Tratamiento ? parte.Tratamiento.descripcion : 'No registrado'}
+          if parte.estado === 'anulada'
+            .info-group
+              span.label Anulación:
+              p.value.nota-audit= 'Anulada el ' + (parte.fecha_anulacion ? new Date(parte.fecha_anulacion).toLocaleString('es-AR') : '—') + ' por el usuario #' + (parte.id_usuario_anulacion || '—') + (parte.motivo_anulacion ? ' · Motivo: ' + parte.motivo_anulacion : '')
 
     if indicaciones && indicaciones.length > 0
       h3(style="border-bottom-color: #6c757d; color: #495057;") Indicaciones de Enfermería
@@ -256,9 +263,10 @@ block content
               span.badge-estado(style="background:#ffebee; color:#b71c1c;") Anulada
             else
               span.badge-estado(class=(indicacion.estado === 'realizada' ? 'badge-realizada' : 'badge-pendiente'))= indicacion.estado === 'realizada' ? 'Realizada' : 'Pendiente'
-            if indicacion.estado !== 'anulada' && usuario && ['admin', 'medico'].includes(usuario.rol)
+            if indicacion.estado !== 'anulada' && usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
               form(method='POST' action=`/personal-medico/indicaciones/${indicacion.id_indicacion}/anular` style='display:inline' onsubmit="return confirm('¿Anular esta indicación?')")
                 input(type='hidden' name='_method' value='PATCH')
+                input.motivo-anulacion(type='text' name='motivo' placeholder='Motivo de anulación' required)
                 button.btn-mini-eval.peligro(type='submit') Anular
           .info-group
             span.label Indicación:
@@ -273,6 +281,13 @@ block content
             .info-group
               span.label Fecha de realización:
               span.value= new Date(indicacion.fecha_realizacion).toLocaleString('es-AR')
+          if indicacion.fecha_deshacer
+            .info-group
+              p.value.nota-deshacer= 'Realización deshecha el ' + new Date(indicacion.fecha_deshacer).toLocaleString('es-AR')
+          if indicacion.estado === 'anulada'
+            .info-group
+              span.label Anulación:
+              p.value.nota-audit= 'Anulada el ' + (indicacion.fecha_anulacion ? new Date(indicacion.fecha_anulacion).toLocaleString('es-AR') : '—') + ' por el usuario #' + (indicacion.id_usuario_anulacion || '—') + (indicacion.motivo_anulacion ? ' · Motivo: ' + indicacion.motivo_anulacion : '')
 
     if estudios && estudios.length > 0
       h3(style="border-bottom-color: #6c757d; color: #495057;") Estudios
@@ -284,9 +299,10 @@ block content
               span.badge-estado(style="background:#ffebee; color:#b71c1c;") Anulado
             else
               span.badge-estado(class=(estudio.estado === 'realizado' ? 'badge-realizada' : 'badge-pendiente'))= estudio.estado === 'realizado' ? 'Realizado' : 'Solicitado'
-            if estudio.estado !== 'anulado' && usuario && ['admin', 'medico'].includes(usuario.rol)
+            if estudio.estado !== 'anulado' && usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
               form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/anular` style='display:inline' onsubmit="return confirm('¿Anular este estudio?')")
                 input(type='hidden' name='_method' value='PATCH')
+                input.motivo-anulacion(type='text' name='motivo' placeholder='Motivo de anulación' required)
                 button.btn-mini-eval.peligro(type='submit') Anular
           .info-group
             span.label Tipo:
@@ -298,6 +314,10 @@ block content
             .info-group
               span.label Resultado:
               p.value= estudio.resultado
+          if estudio.estado === 'anulado'
+            .info-group
+              span.label Anulación:
+              p.value.nota-audit= 'Anulado el ' + (estudio.fecha_anulacion ? new Date(estudio.fecha_anulacion).toLocaleString('es-AR') : '—') + ' por el usuario #' + (estudio.id_usuario_anulacion || '—') + (estudio.motivo_anulacion ? ' · Motivo: ' + estudio.motivo_anulacion : '')
 
     .botones-accion
       a.btn-secondary(href="/internacion") Volver al Panel

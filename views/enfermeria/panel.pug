@@ -159,6 +159,24 @@ block head
       margin-bottom: 18px;
     }
 
+    .alert-error {
+      background-color: #ffcdd2;
+      color: #b71c1c;
+      padding: 10px;
+      border-radius: 5px;
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .deshecha {
+      display: block;
+      color: #8d6e63;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
     .btn-realizar {
       background-color: #28a745;
       color: white;
@@ -208,6 +226,8 @@ block content
 
     if mensajeExito
       .alert-success= mensajeExito
+    if mensajeError
+      .alert-error= mensajeError
 
     link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
 
@@ -298,9 +318,14 @@ block content
                     td.indicacion-texto= indicacion.descripcion
                     td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
                     td= enfermero ? `${enfermero.apellido}, ${enfermero.nombre}` : '—'
-                    td= indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
                     td
-                      if indicacion.estado === 'realizada'
+                      = indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
+                      if indicacion.fecha_deshacer
+                        span.deshecha Deshecha
+                    td
+                      - const usuarioActual = typeof usuario !== 'undefined' ? usuario : null
+                      - const puedeDeshacer = usuarioActual && internacion && internacion.estado && indicacion.estado === 'realizada' && (usuarioActual.rol === 'admin' || (usuarioActual.id_enfermero && usuarioActual.id_enfermero === indicacion.id_enfermero))
+                      if puedeDeshacer
                         form(method='POST' action=`/enfermeria/indicaciones/${indicacion.id_indicacion}/deshacer` onsubmit="return confirm('¿Deshacer la realización de esta indicación?')")
                           input(type='hidden' name='_method' value='PATCH')
                           button.btn-deshacer(type='submit') Deshacer

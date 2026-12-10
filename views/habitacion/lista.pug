@@ -228,11 +228,12 @@ block content
             else
               span.badge-estado.badge-inactiva Inactiva
           td
-            each cama in habitacion.Camas.slice(0, 2)
-              if cama.estado && !cama.higiene
-                form(method='POST', action=`/habitacion/${cama.id_cama}/higienizar`, style='display:inline')
-                  input(type='hidden', name='_method', value='PATCH')
-                  button(type='submit', class='btn-higienizar' title=`Higienizar la cama ${cama.numero_cama}`) Higienizar cama #{cama.numero_cama}
+            if usuario && (usuario.rol === 'admin' || usuario.rol === 'enfermero')
+              each cama in habitacion.Camas.slice(0, 2)
+                if cama.estado && !cama.higiene
+                  form(method='POST', action=`/habitacion/${cama.id_cama}/higienizar`, style='display:inline')
+                    input(type='hidden', name='_method', value='PATCH')
+                    button(type='submit', class='btn-higienizar' title=`Higienizar la cama ${cama.numero_cama}`) Higienizar cama #{cama.numero_cama}
             if usuario && usuario.rol === 'admin'
               a(href=`/habitacion/${habitacion.id_habitacion}/editar`, class='btn-editar') Editar
               if habitacion.estado

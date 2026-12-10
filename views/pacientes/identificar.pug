@@ -64,7 +64,7 @@ block content
               label.form-label(for='sexo') Sexo
               select#sexo.form-select(name='sexo' required)
                 option(value='' disabled selected=(!valores.sexo)) Seleccione...
-                each opcion in ['Femenino', 'Masculino', 'Otro', 'Sin especificar']
+                each opcion in ['Femenino', 'Masculino']
                   option(value=opcion selected=(valores.sexo === opcion))= opcion
 
             .col-md-6.mb-3

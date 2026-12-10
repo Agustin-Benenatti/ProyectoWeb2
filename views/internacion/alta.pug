@@ -7,6 +7,24 @@ block head
     h1 { font-size: 26px; }
     .info-paciente { background: #e3f2fd; border-radius: 8px; padding: 15px; margin-bottom: 22px; }
     .info-paciente p { margin: 4px 0; }
+    .alert-error {
+      background: #ffcdd2;
+      color: #b71c1c;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 16px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .aviso {
+      background: #fff3e0;
+      border: 1px solid #ffcc80;
+      color: #8a4b00;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
 
 block content
   .alta-card
@@ -20,6 +38,14 @@ block content
       p: strong Habitación: #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : 'No asignada'}
         if internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 && internacion.AsignacionCamas[0].Cama
           |  · Cama #{internacion.AsignacionCamas[0].Cama.numero_cama}
+
+    if mensajeError
+      .alert-error= mensajeError
+
+    if indicacionesPendientes > 0 || estudiosSinResultado > 0
+      .aviso
+        strong Atención:
+        |  Hay #{indicacionesPendientes} indicaciones pendientes y #{estudiosSinResultado} estudios sin resultado. No se puede dar de alta hasta resolverlos.
 
     form(method='POST' action=`/internacion/${internacion.id_internacion}/alta`)
       input(type='hidden' name='_method' value='PATCH')

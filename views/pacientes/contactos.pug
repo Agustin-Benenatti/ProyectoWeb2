@@ -48,12 +48,12 @@ block content
         .row
           .col-md-4.mb-3
             label.form-label(for='nombre_contacto') Nombre
-            input#nombre_contacto.form-control(type='text' name='nombre_contacto' value=valores.nombre_contacto || '' required)
+            input#nombre_contacto.form-control(type='text' name='nombre_contacto' value=valores.nombre_contacto || '' maxlength='255' required)
           .col-md-4.mb-3
             label.form-label(for='telefono') Teléfono
-            input#telefono.form-control(type='tel' name='telefono' value=valores.telefono || '' required)
+            input#telefono.form-control(type='tel' name='telefono' value=valores.telefono || '' maxlength='255' required)
           .col-md-4.mb-3
             label.form-label(for='relacion') Relación
-            input#relacion.form-control(type='text' name='relacion' value=valores.relacion || '' placeholder='Ej: madre, hermano, cónyuge' required)
+            input#relacion.form-control(type='text' name='relacion' value=valores.relacion || '' maxlength='255' placeholder='Ej: madre, hermano, cónyuge' required)
 
         button.btn.btn-primary(type='submit') Guardar contacto

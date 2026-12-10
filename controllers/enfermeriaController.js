@@ -18,6 +18,7 @@ const Antecedente = require('../models/AntecedenteModels');
 const MedicamentoPaciente = require('../models/MedicamentoPacienteModels');
 const AntecedenteFamiliar = require('../models/AntecedenteFamiliarModels');
 const sequelize = require('../config/db');
+const { Op } = require('sequelize');
 const { obtenerAlergiasPaciente } = require('../utils/alergias');
 const { obtenerAntecedentesPaciente } = require('../utils/antecedentes');
 
@@ -34,16 +35,34 @@ const mostrarPanelEnfermeria = async (req, res) => {
         {
           model: TipoAdmision,
           attributes: ['nombre'] 
-        },
-        {
-          model: Internacion,
-          required: false // Trae la admisión incluso si no tiene internación
         }
       ]
     });
 
-    // Filtramos dejando SOLO las admisiones que NO tienen internación
-    const admisionesPendientes = admisiones.filter(adm => !adm.Internacion);
+    // Internaciones de esas admisiones (una admisión puede tener más de una).
+    const internacionesAdmisiones = admisiones.length > 0
+      ? await Internacion.findAll({
+          where: { id_admision: admisiones.map((adm) => adm.id_admision) },
+          attributes: ['id_internacion', 'id_admision', 'estado', 'fecha_salida', 'motivo_cancelacion'],
+        })
+      : [];
+
+    const internacionesPorAdmision = new Map();
+    for (const internacion of internacionesAdmisiones) {
+      const lista = internacionesPorAdmision.get(internacion.id_admision) || [];
+      lista.push(internacion);
+      internacionesPorAdmision.set(internacion.id_admision, lista);
+    }
+
+    // Dejamos las admisiones sin internación activa: sin internación o con la
+    // internación anterior cancelada (se puede volver a asignar cama). El alta
+    // médica (fecha_salida sin motivo de cancelación) exige una admisión nueva.
+    const admisionesPendientes = admisiones.filter((adm) => {
+      const internaciones = internacionesPorAdmision.get(adm.id_admision) || [];
+      if (internaciones.some((int) => int.estado === true)) return false;
+      return internaciones.length === 0 ||
+        internaciones.some((int) => int.estado === false && int.motivo_cancelacion);
+    });
 
     // Indicaciones médicas que el enfermero todavía tiene que realizar.
     const indicaciones = await IndicacionEnfermeria.findAll({
@@ -73,9 +92,15 @@ const mostrarPanelEnfermeria = async (req, res) => {
       order: [['fecha_indicacion', 'ASC']],
     });
 
-    // Registro de indicaciones ya realizadas.
+    // Registro de indicaciones ya realizadas. Se incluyen las deshechas para
+    // no perder la evidencia de lo que ya se llegó a realizar.
     const indicacionesRealizadas = await IndicacionEnfermeria.findAll({
-      where: { estado: 'realizada' },
+      where: {
+        [Op.or]: [
+          { estado: 'realizada' },
+          { fecha_deshacer: { [Op.ne]: null } },
+        ],
+      },
       include: [
         {
           model: Internacion,
@@ -145,7 +170,8 @@ const mostrarPanelEnfermeria = async (req, res) => {
       indicacionesRealizadas,
       internacionesActivas,
       ultimaEvaluacion,
-      mensajeExito: req.query.exito ? 'Indicación marcada como realizada.' : null,
+      mensajeExito: req.query.mensaje || (req.query.exito ? 'Indicación marcada como realizada.' : null),
+      mensajeError: req.query.error || null,
     });
   } catch (error) {
     console.error('Error al cargar pacientes para enfermeria:', error);
@@ -153,11 +179,9 @@ const mostrarPanelEnfermeria = async (req, res) => {
   }
 };
 
-const mostrarFormularioEvaluacion = async (req, res) => {
-  try {
-    const { id_internacion } = req.params;
-
-    const internacion = await Internacion.findByPk(id_internacion, {
+// Reúne los datos que necesita el formulario de evaluación de enfermería.
+const cargarDatosFormularioEvaluacion = async (idInternacion) => {
+    const internacion = await Internacion.findByPk(idInternacion, {
       include: [
         {
           model: Admision,
@@ -169,11 +193,7 @@ const mostrarFormularioEvaluacion = async (req, res) => {
       ]
     });
 
-    if (!internacion) return res.status(404).send('Internación no encontrada');
-
-    if (!internacion.estado) {
-      return res.status(400).send('No se puede registrar una evaluación en una internación dada de alta.');
-    }
+    if (!internacion) return null;
 
     // Buscamos el catálogo de cuidados
     const listaCuidados = await CuidadosPaciente.findAll();
@@ -209,9 +229,7 @@ const mostrarFormularioEvaluacion = async (req, res) => {
       familiares.length === 0
     );
 
-    // Pasamos la lista a la vista
-    res.render('enfermeria/evaluacion', {
-      mainClass: '',
+    return {
       internacion,
       listaCuidados,
       alergiasCatalogo,
@@ -223,6 +241,28 @@ const mostrarFormularioEvaluacion = async (req, res) => {
       medicamentos,
       familiares,
       sinAntecedentes,
+    };
+};
+
+const mostrarFormularioEvaluacion = async (req, res) => {
+  try {
+    const { id_internacion } = req.params;
+
+    const datos = await cargarDatosFormularioEvaluacion(id_internacion);
+
+    if (!datos) return res.status(404).send('Internación no encontrada');
+
+    if (!datos.internacion.estado) {
+      return res.status(400).send('No se puede registrar una evaluación en una internación dada de alta.');
+    }
+
+    // Pasamos la lista a la vista
+    res.render('enfermeria/evaluacion', {
+      mainClass: '',
+      ...datos,
+      valores: null,
+      alergiasElegidas: [],
+      valoresFilas: null,
       mensajeExito: req.query.mensajeExito || null,
       mensajeError: req.query.error || null
     });
@@ -233,12 +273,14 @@ const mostrarFormularioEvaluacion = async (req, res) => {
   }
 };
 
-// Agrega/verifica alergias sin borrar las que ya existen.
+// Agrega/verifica alergias sin borrar las que ya existen. Devuelve advertencias
+// para mostrarle al usuario.
 const sincronizarAlergiasPaciente = async (
   idPaciente,
-  { sinAlergias, idsAlergias, idEnfermero, transaction }
+  { sinAlergias, idsAlergias, nombresAlergias, idEnfermero, transaction }
 ) => {
-  if (!idPaciente) return;
+  const advertencias = [];
+  if (!idPaciente) return advertencias;
 
   const ahora = new Date();
 
@@ -254,11 +296,13 @@ const sincronizarAlergiasPaciente = async (
         { alergias_verificadas: true, fecha_verificacion_alergias: ahora },
         { where: { id_paciente: idPaciente }, transaction }
       );
+    } else {
+      advertencias.push('El paciente tiene alergias registradas; no se marcó "sin alergias".');
     }
-    return;
+    return advertencias;
   }
 
-  if (!idsAlergias || idsAlergias.length === 0) return;
+  if (!idsAlergias || idsAlergias.length === 0) return advertencias;
 
   await Paciente.update(
     { alergias_verificadas: true, fecha_verificacion_alergias: ahora },
@@ -279,13 +323,16 @@ const sincronizarAlergiasPaciente = async (
       transaction,
     });
 
+    // Una alergia dada de baja no se reactiva desde enfermería: solo se avisa.
     if (!creado && !registro.estado) {
-      await registro.update(
-        { estado: true, fecha_registro: ahora, id_enfermero: idEnfermero },
-        { transaction }
+      const nombre = (nombresAlergias && nombresAlergias[idAlergia]) || `#${idAlergia}`;
+      advertencias.push(
+        `La alergia ${nombre} ya estaba registrada y dada de baja; pedile a recepción que la reactive.`
       );
     }
   }
+
+  return advertencias;
 };
 
 const aArray = (valor) => {
@@ -295,47 +342,133 @@ const aArray = (valor) => {
 
 const limpiarTexto = (valor) => (typeof valor === 'string' ? valor.trim() : '');
 
-// Valida los datos mínimos de una evaluación de enfermería.
+// Valida los datos de una evaluación de enfermería y devuelve también los
+// valores ya parseados, para validar y guardar exactamente lo mismo.
 const validarEvaluacion = (body) => {
   const errores = [];
+  const valores = {};
 
-  if (!limpiarTexto(body.sintomas)) {
+  const sintomas = limpiarTexto(body.sintomas);
+  if (!sintomas) {
     errores.push('El motivo o los síntomas son obligatorios.');
+  } else if (sintomas.length > 255) {
+    errores.push('El motivo o los síntomas no pueden superar los 255 caracteres.');
   }
+  valores.sintomas = sintomas;
 
   if (!body.id_cuidado_paciente) {
     errores.push('Seleccioná un cuidado del catálogo.');
   }
 
-  if (!limpiarTexto(body.plan_cuidados)) {
+  const planCuidados = limpiarTexto(body.plan_cuidados);
+  if (!planCuidados) {
     errores.push('El plan de cuidados es obligatorio.');
+  } else if (planCuidados.length > 255) {
+    errores.push('El plan de cuidados no puede superar los 255 caracteres.');
   }
+  valores.plan_cuidados = planCuidados;
 
-  const numericos = [
-    ['frecuencia_cardiaca', 'La frecuencia cardíaca', 0, 300],
-    ['frecuencia_respiratoria', 'La frecuencia respiratoria', 0, 100],
-    ['temperatura', 'La temperatura', 30, 45],
+  const observaciones = limpiarTexto(body.observaciones);
+  if (observaciones.length > 255) {
+    errores.push('Las observaciones no pueden superar los 255 caracteres.');
+  }
+  valores.observaciones = observaciones;
+
+  // Presión arterial opcional: formato 120/80, sistólica > diastólica.
+  const presion = limpiarTexto(body.presion_arterial);
+  if (presion) {
+    const partes = /^(\d{2,3})\/(\d{2,3})$/.exec(presion);
+    if (!partes) {
+      errores.push('La presión arterial debe tener el formato 120/80.');
+    } else {
+      const sistolica = Number(partes[1]);
+      const diastolica = Number(partes[2]);
+      if (sistolica < 40 || sistolica > 300) {
+        errores.push('La presión sistólica debe estar entre 40 y 300.');
+      }
+      if (diastolica < 20 || diastolica > 200) {
+        errores.push('La presión diastólica debe estar entre 20 y 200.');
+      }
+      if (sistolica <= diastolica) {
+        errores.push('La presión sistólica debe ser mayor que la diastólica (ej. 120/80).');
+      }
+    }
+  }
+  valores.presion_arterial = presion || null;
+
+  // Signos vitales opcionales: solo enteros sin notación científica.
+  const enteros = [
+    ['frecuencia_cardiaca', 'La frecuencia cardíaca', 20, 250],
+    ['frecuencia_respiratoria', 'La frecuencia respiratoria', 5, 80],
   ];
 
-  for (const [campo, etiqueta, min, max] of numericos) {
-    const valor = body[campo];
-    if (valor === undefined || valor === null || String(valor).trim() === '') continue;
+  for (const [campo, etiqueta, min, max] of enteros) {
+    const texto = body[campo] === undefined || body[campo] === null
+      ? ''
+      : String(body[campo]).trim();
 
-    const numero = Number(valor);
-    if (!Number.isFinite(numero) || numero < min || numero > max) {
-      errores.push(`${etiqueta} debe ser un número entre ${min} y ${max}.`);
+    if (texto === '') {
+      valores[campo] = null;
+      continue;
+    }
+
+    const numero = /^\d+$/.test(texto) ? Number(texto) : NaN;
+    if (!Number.isInteger(numero) || numero < min || numero > max) {
+      errores.push(`${etiqueta} debe ser un número entero entre ${min} y ${max}.`);
+      valores[campo] = null;
+    } else {
+      valores[campo] = numero;
     }
   }
 
-  if (
-    body.presion_arterial &&
-    String(body.presion_arterial).trim() !== '' &&
-    !/^\d{2,3}\/\d{2,3}$/.test(String(body.presion_arterial).trim())
-  ) {
-    errores.push('La presión arterial debe tener el formato 120/80.');
+  const temperaturaTexto = body.temperatura === undefined || body.temperatura === null
+    ? ''
+    : String(body.temperatura).trim();
+
+  if (temperaturaTexto === '') {
+    valores.temperatura = null;
+  } else {
+    const numero = /^\d{1,2}(\.\d{1,2})?$/.test(temperaturaTexto) ? Number(temperaturaTexto) : NaN;
+    if (!Number.isFinite(numero) || numero < 30 || numero > 45) {
+      errores.push('La temperatura debe ser un número entre 30 y 45 (por ejemplo 36.5).');
+      valores.temperatura = null;
+    } else {
+      valores.temperatura = numero;
+    }
   }
 
-  return errores;
+  return { errores, valores };
+};
+
+// Parsea una fecha de los bloques de antecedentes (AAAA-MM-DD). Devuelve la
+// fecha tal como se validó o un error si es inválida o futura (hoy se permite).
+const parsearFecha = (valor, etiqueta) => {
+  const texto = limpiarTexto(valor);
+  if (!texto) return { fecha: null };
+
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
+  const anio = partes ? Number(partes[1]) : 0;
+  const mes = partes ? Number(partes[2]) - 1 : 0;
+  const dia = partes ? Number(partes[3]) : 0;
+  const fecha = partes ? new Date(anio, mes, dia) : null;
+
+  const valida = !!fecha && !Number.isNaN(fecha.getTime())
+    && fecha.getFullYear() === anio
+    && fecha.getMonth() === mes
+    && fecha.getDate() === dia;
+
+  if (!valida) {
+    return { error: `${etiqueta} no es una fecha válida.` };
+  }
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  if (fecha > hoy) {
+    return { error: `${etiqueta} no puede ser una fecha futura.` };
+  }
+
+  // Se guarda exactamente lo que se validó.
+  return { fecha: texto };
 };
 
 const construirAntecedentes = (body) => {
@@ -344,20 +477,26 @@ const construirAntecedentes = (body) => {
   const fechas = aArray(body.antecedente_fecha);
   const observaciones = aArray(body.antecedente_observaciones);
   const filas = [];
+  const errores = [];
 
   for (let i = 0; i < descripciones.length; i++) {
     const descripcion = limpiarTexto(descripciones[i]);
     if (!descripcion) continue;
     const tipo = ['Enfermedad', 'Cirugía', 'Otro'].includes(tipos[i]) ? tipos[i] : 'Enfermedad';
+    const resultadoFecha = parsearFecha(fechas[i], `La fecha del antecedente "${descripcion}"`);
+    if (resultadoFecha.error) {
+      errores.push(resultadoFecha.error);
+      continue;
+    }
     filas.push({
       tipo,
       descripcion,
-      fecha: fechas[i] || null,
+      fecha: resultadoFecha.fecha,
       observaciones: limpiarTexto(observaciones[i]) || null,
     });
   }
 
-  return filas;
+  return { filas, errores };
 };
 
 const construirMedicamentos = (body) => {
@@ -366,19 +505,25 @@ const construirMedicamentos = (body) => {
   const frecuencias = aArray(body.medicamento_frecuencia);
   const fechasInicio = aArray(body.medicamento_fecha_inicio);
   const filas = [];
+  const errores = [];
 
   for (let i = 0; i < nombres.length; i++) {
     const nombre = limpiarTexto(nombres[i]);
     if (!nombre) continue;
+    const resultadoFecha = parsearFecha(fechasInicio[i], `La fecha de inicio del medicamento "${nombre}"`);
+    if (resultadoFecha.error) {
+      errores.push(resultadoFecha.error);
+      continue;
+    }
     filas.push({
       nombre,
       dosis: limpiarTexto(dosis[i]) || null,
       frecuencia: limpiarTexto(frecuencias[i]) || null,
-      fecha_inicio: fechasInicio[i] || null,
+      fecha_inicio: resultadoFecha.fecha,
     });
   }
 
-  return filas;
+  return { filas, errores };
 };
 
 const construirFamiliares = (body) => {
@@ -398,16 +543,66 @@ const construirFamiliares = (body) => {
     });
   }
 
-  return filas;
+  return { filas, errores: [] };
 };
 
-const sincronizarAntecedentesPaciente = async (idPaciente, body, idEnfermero, transaction) => {
-  if (!idPaciente) return;
-
-  const sinAntecedentes = !!body.sin_antecedentes;
+// Valida los bloques opcionales de la ficha (fechas de antecedentes y medicamentos).
+const validarExtrasFicha = (body) => {
   const antecedentes = construirAntecedentes(body);
   const medicamentos = construirMedicamentos(body);
   const familiares = construirFamiliares(body);
+
+  return {
+    errores: [...antecedentes.errores, ...medicamentos.errores, ...familiares.errores],
+    antecedentes: antecedentes.filas,
+    medicamentos: medicamentos.filas,
+    familiares: familiares.filas,
+  };
+};
+
+// Verifica que cada alergia elegida exista en el catálogo antes de guardar.
+const validarAlergiasSeleccionadas = async (idsCrudos) => {
+  const errores = [];
+  const ids = [];
+  const nombres = {};
+
+  for (const crudo of aArray(idsCrudos)) {
+    const texto = limpiarTexto(String(crudo));
+    const id = /^\d+$/.test(texto) ? Number(texto) : NaN;
+    if (!Number.isInteger(id) || id <= 0) {
+      errores.push(`La alergia seleccionada "${texto}" no es válida.`);
+      continue;
+    }
+    ids.push(id);
+  }
+
+  const unicos = [...new Set(ids)];
+  if (unicos.length > 0) {
+    const alergias = await Alergia.findAll({ where: { id_alergia: unicos } });
+    for (const alergia of alergias) {
+      nombres[alergia.id_alergia] = alergia.nombre;
+    }
+  }
+
+  for (const id of unicos) {
+    if (!nombres[id]) {
+      errores.push(`La alergia seleccionada (id ${id}) no existe en el catálogo.`);
+    }
+  }
+
+  return { errores, ids: unicos, nombres };
+};
+
+// Agrega los antecedentes nuevos sin tocar los existentes. Recibe los datos ya
+// validados y parseados por validarExtrasFicha.
+const sincronizarAntecedentesPaciente = async (
+  idPaciente,
+  { sinAntecedentes, antecedentes, medicamentos, familiares },
+  idEnfermero,
+  transaction
+) => {
+  if (!idPaciente) return;
+
   const hayDatos = antecedentes.length > 0 || medicamentos.length > 0 || familiares.length > 0;
 
   const ahora = new Date();
@@ -477,21 +672,43 @@ const sincronizarAntecedentesPaciente = async (idPaciente, body, idEnfermero, tr
   }
 };
 
+// Vuelve a mostrar el formulario de evaluación con los datos ya cargados,
+// lo que escribió el usuario y un mensaje de error.
+const reRenderFormularioEvaluacion = async (req, res, mensajeError) => {
+    try {
+        const datos = await cargarDatosFormularioEvaluacion(req.params.id_internacion);
+        if (!datos) return res.status(404).send('Internación no encontrada');
+
+        // Las alergias elegidas que existan en el catálogo se vuelven a mostrar.
+        const alergiasElegidas = [];
+        const idsElegidos = aArray(req.body.alergias).map((id) => Number(id));
+        for (const id of idsElegidos) {
+            const alergia = datos.alergiasCatalogo.find((a) => a.id_alergia === id);
+            if (alergia) alergiasElegidas.push({ id, nombre: `${alergia.nombre} (${alergia.tipo})` });
+        }
+
+        return res.status(400).render('enfermeria/evaluacion', {
+            mainClass: '',
+            ...datos,
+            valores: req.body,
+            alergiasElegidas,
+            valoresFilas: {
+                antecedentes: construirAntecedentes(req.body).filas,
+                medicamentos: construirMedicamentos(req.body).filas,
+                familiares: construirFamiliares(req.body).filas,
+            },
+            mensajeExito: null,
+            mensajeError,
+        });
+    } catch (error) {
+        console.error('Error al volver a mostrar el formulario de evaluación:', error);
+        res.status(500).send('Error interno del servidor');
+    }
+};
+
 const guardarEvaluacion = async (req, res) => {
     try{
         const {id_internacion} = req.params;
-        const{
-            sintomas,
-            presion_arterial,
-            frecuencia_cardiaca,
-            frecuencia_respiratoria,
-            temperatura,
-            plan_cuidados,
-            id_cuidado_paciente,
-            sin_alergias,
-            alergias
-
-        }= req.body;
 
         const internacion = await Internacion.findByPk(id_internacion, {
             include: [{ model: Admision, attributes: ['id_paciente'] }],
@@ -505,63 +722,82 @@ const guardarEvaluacion = async (req, res) => {
             return res.status(400).send('No se puede registrar una evaluación en una internación dada de alta.');
         }
 
-        const errores = validarEvaluacion(req.body);
-        if (errores.length > 0) {
-            return res.status(400).send(errores.join(' '));
-        }
-
-        const cuidado = await CuidadosPaciente.findByPk(id_cuidado_paciente);
-        if (!cuidado) {
-            return res.status(400).send('El cuidado seleccionado no existe.');
-        }
-
-        // El enfermero logueado queda como responsable de la evaluación.
+        // La evaluación pertenece al enfermero de la sesión: sin perfil de
+        // enfermero no se guarda nada (nunca se firma como otro enfermero).
         const id_enfermero = req.usuario && req.usuario.id_enfermero
             ? req.usuario.id_enfermero
-            : 1;
+            : null;
+
+        if (!id_enfermero) {
+            return reRenderFormularioEvaluacion(
+                req,
+                res,
+                'Tu usuario no tiene un perfil de enfermero asociado; la evaluación no se guardó.'
+            );
+        }
+
+        const { errores, valores } = validarEvaluacion(req.body);
+
+        // Bloques opcionales de la ficha: fechas válidas y no futuras.
+        const extras = validarExtrasFicha(req.body);
+        errores.push(...extras.errores);
+
+        // Las alergias elegidas deben existir en el catálogo.
+        const validacionAlergias = await validarAlergiasSeleccionadas(aArray(req.body.alergias));
+        errores.push(...validacionAlergias.errores);
+
+        if (errores.length > 0) {
+            return reRenderFormularioEvaluacion(req, res, errores.join(' '));
+        }
+
+        const cuidado = await CuidadosPaciente.findByPk(req.body.id_cuidado_paciente);
+        if (!cuidado) {
+            return reRenderFormularioEvaluacion(req, res, 'El cuidado seleccionado no existe.');
+        }
 
         const idPaciente = internacion.Admision
             ? internacion.Admision.id_paciente
             : null;
 
-        const sinAlergias = !!sin_alergias;
-        const idsAlergias = []
-            .concat(alergias || [])
-            .map((id) => Number(id))
-            .filter((id) => Number.isInteger(id) && id > 0);
+        const sinAlergias = !!req.body.sin_alergias;
 
+        let advertencias = [];
         await sequelize.transaction(async (transaction) => {
             await EvaluacionEnfermeria.create({
                 id_internacion,
-                sintomas: limpiarTexto(sintomas),
-                presion_arterial: limpiarTexto(presion_arterial) || null,
-                frecuencia_cardiaca: frecuencia_cardiaca !== '' && frecuencia_cardiaca != null
-                    ? parseInt(frecuencia_cardiaca, 10)
-                    : null,
-                frecuencia_respiratoria: frecuencia_respiratoria !== '' && frecuencia_respiratoria != null
-                    ? parseInt(frecuencia_respiratoria, 10)
-                    : null,
-                temperatura: temperatura !== '' && temperatura != null
-                    ? parseFloat(temperatura)
-                    : null,
-                plan_cuidados: limpiarTexto(plan_cuidados),
-                id_cuidado_paciente,
-                observaciones: limpiarTexto(req.body.observaciones) || 'Evaluación registrada.',
+                sintomas: valores.sintomas,
+                presion_arterial: valores.presion_arterial,
+                frecuencia_cardiaca: valores.frecuencia_cardiaca,
+                frecuencia_respiratoria: valores.frecuencia_respiratoria,
+                temperatura: valores.temperatura,
+                plan_cuidados: valores.plan_cuidados,
+                id_cuidado_paciente: req.body.id_cuidado_paciente,
+                observaciones: valores.observaciones || 'Evaluación registrada.',
                 id_enfermero,
                 fecha_evaluacion: new Date()
             }, { transaction });
 
-            await sincronizarAlergiasPaciente(idPaciente, {
+            advertencias = await sincronizarAlergiasPaciente(idPaciente, {
                 sinAlergias,
-                idsAlergias,
+                idsAlergias: validacionAlergias.ids,
+                nombresAlergias: validacionAlergias.nombres,
                 idEnfermero: id_enfermero,
                 transaction,
             });
 
-            await sincronizarAntecedentesPaciente(idPaciente, req.body, id_enfermero, transaction);
+            await sincronizarAntecedentesPaciente(idPaciente, {
+                sinAntecedentes: !!req.body.sin_antecedentes,
+                antecedentes: extras.antecedentes,
+                medicamentos: extras.medicamentos,
+                familiares: extras.familiares,
+            }, id_enfermero, transaction);
         });
 
-        res.redirect(`/internacion/historial/${id_internacion}?mensajeExito=${encodeURIComponent('Evaluación registrada correctamente.')}`);
+        let url = `/internacion/historial/${id_internacion}?mensajeExito=${encodeURIComponent('Evaluación registrada correctamente.')}`;
+        if (advertencias.length > 0) {
+            url += `&error=${encodeURIComponent(advertencias.join(' '))}`;
+        }
+        res.redirect(url);
 
     }catch (error){
         console.error('Error al guardar la evaluación de enfermeria:', error);
@@ -612,11 +848,29 @@ const actualizarEvaluacion = async (req, res) => {
         if (!evaluacion) return res.status(404).send('Evaluación no encontrada');
 
         if (evaluacion.estado === 'anulada') {
-            return res.status(400).send('No se puede editar una evaluación anulada.');
+            return res.redirect(`/internacion/historial/${evaluacion.id_internacion}?error=${encodeURIComponent('No se puede editar una evaluación anulada.')}`);
         }
 
         const { listaCuidados, internacion } = await cargarDatosEdicionEvaluacion(evaluacion.id_internacion);
-        const errores = validarEvaluacion(req.body);
+
+        if (internacion && !internacion.estado) {
+            return res.status(400).render('enfermeria/editar-evaluacion', {
+                mainClass: '',
+                evaluacion,
+                internacion,
+                listaCuidados,
+                valores: req.body,
+                error: 'No se puede editar una evaluación de una internación dada de alta.',
+            });
+        }
+
+        const { errores, valores } = validarEvaluacion(req.body);
+
+        // Se aplican las mismas validaciones que al registrar la evaluación.
+        const extras = validarExtrasFicha(req.body);
+        errores.push(...extras.errores);
+        const validacionAlergias = await validarAlergiasSeleccionadas(aArray(req.body.alergias));
+        errores.push(...validacionAlergias.errores);
 
         if (errores.length > 0) {
             return res.status(400).render('enfermeria/editar-evaluacion', {
@@ -642,21 +896,16 @@ const actualizarEvaluacion = async (req, res) => {
         }
 
         await evaluacion.update({
-            sintomas: limpiarTexto(req.body.sintomas),
-            presion_arterial: limpiarTexto(req.body.presion_arterial) || null,
-            frecuencia_cardiaca: req.body.frecuencia_cardiaca !== '' && req.body.frecuencia_cardiaca != null
-                ? parseInt(req.body.frecuencia_cardiaca, 10)
-                : null,
-            frecuencia_respiratoria: req.body.frecuencia_respiratoria !== '' && req.body.frecuencia_respiratoria != null
-                ? parseInt(req.body.frecuencia_respiratoria, 10)
-                : null,
-            temperatura: req.body.temperatura !== '' && req.body.temperatura != null
-                ? parseFloat(req.body.temperatura)
-                : null,
-            plan_cuidados: limpiarTexto(req.body.plan_cuidados),
+            sintomas: valores.sintomas,
+            presion_arterial: valores.presion_arterial,
+            frecuencia_cardiaca: valores.frecuencia_cardiaca,
+            frecuencia_respiratoria: valores.frecuencia_respiratoria,
+            temperatura: valores.temperatura,
+            plan_cuidados: valores.plan_cuidados,
             id_cuidado_paciente: req.body.id_cuidado_paciente,
-            observaciones: limpiarTexto(req.body.observaciones) || evaluacion.observaciones,
+            observaciones: valores.observaciones || evaluacion.observaciones,
             fecha_actualizacion: new Date(),
+            id_usuario_edicion: req.usuario.id_usuario,
         });
 
         res.redirect(`/internacion/historial/${evaluacion.id_internacion}?mensajeExito=${encodeURIComponent('Evaluación actualizada correctamente.')}`);
@@ -672,10 +921,23 @@ const anularEvaluacion = async (req, res) => {
         if (!evaluacion) return res.status(404).send('Evaluación no encontrada');
 
         if (evaluacion.estado !== 'anulada') {
+            // Misma guarda que para editar: con el alta médica no se toca nada.
+            const internacion = await Internacion.findByPk(evaluacion.id_internacion);
+            if (!internacion || !internacion.estado) {
+                return res.redirect(`/internacion/historial/${evaluacion.id_internacion}?error=${encodeURIComponent('No se puede anular una evaluación de una internación dada de alta.')}`);
+            }
+
+            // El motivo de la anulación es obligatorio.
+            const motivo = limpiarTexto(req.body.motivo || req.body.motivo_anulacion);
+            if (!motivo) {
+                return res.redirect(`/internacion/historial/${evaluacion.id_internacion}?error=${encodeURIComponent('El motivo de anulación es obligatorio; la evaluación no se anuló.')}`);
+            }
+
             await evaluacion.update({
                 estado: 'anulada',
-                motivo_anulacion: limpiarTexto(req.body.motivo_anulacion) || null,
+                motivo_anulacion: motivo,
                 fecha_anulacion: new Date(),
+                id_usuario_anulacion: req.usuario.id_usuario,
             });
         }
 
@@ -691,13 +953,18 @@ const marcarIndicacionRealizada = async (req, res) => {
   try {
     const { id } = req.params;
 
+    // Sin perfil de enfermero no se puede firmar la realización.
+    const idEnfermero =
+      req.usuario && req.usuario.id_enfermero ? req.usuario.id_enfermero : null;
+
+    if (!idEnfermero) {
+      return res.redirect(`/enfermero?error=${encodeURIComponent('Tu usuario no tiene un perfil de enfermero asociado; la indicación no se marcó como realizada.')}`);
+    }
+
     const indicacion = await IndicacionEnfermeria.findByPk(id);
     if (!indicacion) return res.status(404).send('Indicación no encontrada');
 
     if (indicacion.estado === 'pendiente') {
-      const idEnfermero =
-        req.usuario && req.usuario.id_enfermero ? req.usuario.id_enfermero : null;
-
       await indicacion.update({
         estado: 'realizada',
         fecha_realizacion: new Date(),
@@ -705,29 +972,51 @@ const marcarIndicacionRealizada = async (req, res) => {
       });
     }
 
-    res.redirect('/enfermero?exito=1');
+    res.redirect(`/enfermero?mensaje=${encodeURIComponent('Indicación marcada como realizada.')}`);
   } catch (error) {
     console.error('Error al marcar la indicación como realizada:', error);
     res.status(500).send('Error al actualizar la indicación');
   }
 };
 
-// Deshace la realización de una indicación marcada por error.
+// Deshace la realización de una indicación marcada por error. Conserva la
+// evidencia (fecha_realizacion e id_enfermero) y registra quién la deshizo.
 const deshacerIndicacionRealizada = async (req, res) => {
   try {
     const { id } = req.params;
     const indicacion = await IndicacionEnfermeria.findByPk(id);
     if (!indicacion) return res.status(404).send('Indicación no encontrada');
 
-    if (indicacion.estado === 'realizada') {
-      await indicacion.update({
-        estado: 'pendiente',
-        fecha_realizacion: null,
-        id_enfermero: null,
-      });
+    // Solo puede deshacerla el enfermero que la realizó o un administrador.
+    const usuario = req.usuario;
+    const esResponsable = !!(
+      usuario &&
+      usuario.id_enfermero &&
+      usuario.id_enfermero === indicacion.id_enfermero
+    );
+    const esAdmin = !!(usuario && usuario.rol === 'admin');
+
+    if (!esResponsable && !esAdmin) {
+      return res.redirect(`/enfermero?error=${encodeURIComponent('Solo puede deshacer la realización el enfermero que la marcó o un administrador.')}`);
     }
 
-    res.redirect('/enfermero?exito=1');
+    // Con la internación dada de alta (o cancelada) no se deshace nada.
+    const internacion = await Internacion.findByPk(indicacion.id_internacion);
+    if (!internacion || internacion.estado !== true) {
+      return res.redirect(`/enfermero?error=${encodeURIComponent('No se puede deshacer la realización de una internación que ya no está activa.')}`);
+    }
+
+    if (indicacion.estado !== 'realizada') {
+      return res.redirect(`/enfermero?error=${encodeURIComponent('La indicación no está marcada como realizada.')}`);
+    }
+
+    await indicacion.update({
+      estado: 'pendiente',
+      fecha_deshacer: new Date(),
+      id_usuario_deshacer: usuario.id_usuario,
+    });
+
+    res.redirect(`/enfermero?mensaje=${encodeURIComponent('Se deshizo la realización de la indicación.')}`);
   } catch (error) {
     console.error('Error al deshacer la indicación:', error);
     res.status(500).send('Error al deshacer la indicación');

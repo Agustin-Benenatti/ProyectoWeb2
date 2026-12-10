@@ -72,9 +72,9 @@ block content
                           form.acciones-form(method='POST' action=`/admin/personal/${seccion.tipo}/${fila.id}/estado`)
                             input(type='hidden' name='_method' value='PATCH')
                             if fila.estado
-                              button.btn.btn-sm.btn-outline-danger(type='submit') Dar de baja
+                              button.btn.btn-sm.btn-outline-danger(type='submit' onclick="return confirm('¿Dar de baja a este miembro del personal? Se bloqueará su acceso al sistema.')") Dar de baja
                             else
-                              button.btn.btn-sm.btn-outline-success(type='submit') Reactivar
+                              button.btn.btn-sm.btn-outline-success(type='submit' onclick="return confirm('¿Reactivar a este miembro del personal?')") Reactivar
           else
             .alert.alert-info.mb-0 No hay #{seccion.plural.toLowerCase()} registrados.
 

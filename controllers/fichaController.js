@@ -14,10 +14,35 @@ const puedeEliminar = (usuario) => !!usuario && ROLES_QUE_ELIMINAN.includes(usua
 const idEnfermero = (usuario) => (usuario && usuario.id_enfermero ? usuario.id_enfermero : null);
 
 const limpiar = (valor) => (typeof valor === 'string' ? valor.trim() : '');
-const fechaValida = (valor) => {
-  if (!valor) return null;
-  const fecha = new Date(valor);
-  return Number.isNaN(fecha.getTime()) ? null : fecha;
+
+// Valores permitidos para la gravedad de una alergia.
+const GRAVEDADES_ALERGIA = ['Leve', 'Moderada', 'Grave'];
+
+// Longitud máxima de los campos de texto (las columnas son VARCHAR(255)).
+const MAX_TEXTO = 255;
+
+// Devuelve un mensaje de error si el texto supera la longitud máxima.
+const validarTexto = (valor, etiqueta) => {
+  if (valor && valor.length > MAX_TEXTO) {
+    return `El campo ${etiqueta} no puede superar los ${MAX_TEXTO} caracteres.`;
+  }
+  return null;
+};
+
+// Valida una fecha clínica opcional: vacía se guarda como null y no se
+// aceptan fechas inválidas ni posteriores a hoy.
+const validarFecha = (valor, sufijo) => {
+  const texto = limpiar(valor);
+  if (!texto) return { fecha: null, error: null };
+
+  const fecha = new Date(texto);
+  if (Number.isNaN(fecha.getTime())) {
+    return { fecha: null, error: `La fecha ${sufijo} es inválida.` };
+  }
+  if (fecha > new Date()) {
+    return { fecha: null, error: `La fecha ${sufijo} no puede ser posterior a hoy.` };
+  }
+  return { fecha, error: null };
 };
 
 const volver = (res, idPaciente, tipo, mensaje) =>
@@ -66,7 +91,7 @@ const mostrarFicha = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al mostrar la ficha clínica:', error);
-    res.status(500).send('Error al mostrar la ficha clínica');
+    return res.status(500).render('errores/500', { mainClass: '' });
   }
 };
 
@@ -82,6 +107,16 @@ const agregarAlergia = async (req, res) => {
 
     const observaciones = limpiar(req.body.observaciones) || null;
     const gravedad = limpiar(req.body.gravedad) || null;
+
+    if (gravedad && !GRAVEDADES_ALERGIA.includes(gravedad)) {
+      return volver(res, idPaciente, 'error', 'La gravedad debe ser Leve, Moderada o Grave.');
+    }
+
+    const errorTexto =
+      validarTexto(observaciones, 'observaciones') || validarTexto(gravedad, 'gravedad');
+    if (errorTexto) {
+      return volver(res, idPaciente, 'error', errorTexto);
+    }
 
     const [registro, creado] = await PacienteAlergia.findOrCreate({
       where: { id_paciente: idPaciente, id_alergia: alergia.id_alergia },
@@ -117,7 +152,7 @@ const agregarAlergia = async (req, res) => {
     return volver(res, idPaciente, 'exito', 'Alergia agregada correctamente.');
   } catch (error) {
     console.error('Error al agregar la alergia:', error);
-    res.status(500).send('Error al agregar la alergia');
+    return volver(res, idPaciente, 'error', 'No se pudo agregar la alergia. Intentá nuevamente.');
   }
 };
 
@@ -127,14 +162,22 @@ const quitarAlergia = async (req, res) => {
   }
 
   try {
-    await PacienteAlergia.update(
-      { estado: false },
-      { where: { id_paciente: req.params.id, id_alergia: req.params.idAlergia } }
-    );
+    const registro = await PacienteAlergia.findOne({
+      where: { id_paciente: req.params.id, id_alergia: req.params.idAlergia },
+    });
+
+    if (!registro) {
+      return volver(res, req.params.id, 'error', 'No se encontró esa alergia en la ficha del paciente.');
+    }
+    if (!registro.estado) {
+      return volver(res, req.params.id, 'error', 'Esa alergia ya estaba dada de baja.');
+    }
+
+    await registro.update({ estado: false });
     return volver(res, req.params.id, 'exito', 'Alergia dada de baja.');
   } catch (error) {
     console.error('Error al quitar la alergia:', error);
-    res.status(500).send('Error al quitar la alergia');
+    return volver(res, req.params.id, 'error', 'No se pudo dar de baja la alergia. Intentá nuevamente.');
   }
 };
 
@@ -156,7 +199,7 @@ const marcarSinAlergias = async (req, res) => {
     return volver(res, req.params.id, 'exito', 'Se registró que el paciente no tiene alergias.');
   } catch (error) {
     console.error('Error al confirmar que no tiene alergias:', error);
-    res.status(500).send('Error al confirmar las alergias');
+    return volver(res, req.params.id, 'error', 'No se pudieron confirmar las alergias. Intentá nuevamente.');
   }
 };
 
@@ -166,17 +209,29 @@ const agregarAntecedente = async (req, res) => {
   try {
     const tipo = TIPOS_ANTECEDENTE.includes(req.body.tipo) ? req.body.tipo : 'Enfermedad';
     const descripcion = limpiar(req.body.descripcion);
+    const observaciones = limpiar(req.body.observaciones) || null;
 
     if (!descripcion) {
       return volver(res, idPaciente, 'error', 'La descripción del antecedente es obligatoria.');
+    }
+
+    const errorTexto =
+      validarTexto(descripcion, 'descripción') || validarTexto(observaciones, 'observaciones');
+    if (errorTexto) {
+      return volver(res, idPaciente, 'error', errorTexto);
+    }
+
+    const { fecha, error } = validarFecha(req.body.fecha, 'del antecedente');
+    if (error) {
+      return volver(res, idPaciente, 'error', error);
     }
 
     await Antecedente.create({
       id_paciente: idPaciente,
       tipo,
       descripcion,
-      fecha: fechaValida(req.body.fecha),
-      observaciones: limpiar(req.body.observaciones) || null,
+      fecha,
+      observaciones,
       id_enfermero: idEnfermero(req.usuario),
       estado: true,
       fecha_registro: new Date(),
@@ -190,7 +245,7 @@ const agregarAntecedente = async (req, res) => {
     return volver(res, idPaciente, 'exito', 'Antecedente agregado correctamente.');
   } catch (error) {
     console.error('Error al agregar el antecedente:', error);
-    res.status(500).send('Error al agregar el antecedente');
+    return volver(res, idPaciente, 'error', 'No se pudo agregar el antecedente. Intentá nuevamente.');
   }
 };
 
@@ -200,14 +255,22 @@ const quitarAntecedente = async (req, res) => {
   }
 
   try {
-    await Antecedente.update(
-      { estado: false },
-      { where: { id_paciente: req.params.id, id_antecedente: req.params.idAntecedente } }
-    );
+    const registro = await Antecedente.findOne({
+      where: { id_paciente: req.params.id, id_antecedente: req.params.idAntecedente },
+    });
+
+    if (!registro) {
+      return volver(res, req.params.id, 'error', 'No se encontró ese antecedente en la ficha del paciente.');
+    }
+    if (!registro.estado) {
+      return volver(res, req.params.id, 'error', 'Ese antecedente ya estaba dado de baja.');
+    }
+
+    await registro.update({ estado: false });
     return volver(res, req.params.id, 'exito', 'Antecedente dado de baja.');
   } catch (error) {
     console.error('Error al quitar el antecedente:', error);
-    res.status(500).send('Error al quitar el antecedente');
+    return volver(res, req.params.id, 'error', 'No se pudo dar de baja el antecedente. Intentá nuevamente.');
   }
 };
 
@@ -216,16 +279,32 @@ const agregarMedicamento = async (req, res) => {
 
   try {
     const nombre = limpiar(req.body.nombre);
+    const dosis = limpiar(req.body.dosis) || null;
+    const frecuencia = limpiar(req.body.frecuencia) || null;
+
     if (!nombre) {
       return volver(res, idPaciente, 'error', 'El nombre del medicamento es obligatorio.');
+    }
+
+    const errorTexto =
+      validarTexto(nombre, 'nombre') ||
+      validarTexto(dosis, 'dosis') ||
+      validarTexto(frecuencia, 'frecuencia');
+    if (errorTexto) {
+      return volver(res, idPaciente, 'error', errorTexto);
+    }
+
+    const { fecha, error } = validarFecha(req.body.fecha_inicio, 'de inicio del medicamento');
+    if (error) {
+      return volver(res, idPaciente, 'error', error);
     }
 
     await MedicamentoPaciente.create({
       id_paciente: idPaciente,
       nombre,
-      dosis: limpiar(req.body.dosis) || null,
-      frecuencia: limpiar(req.body.frecuencia) || null,
-      fecha_inicio: fechaValida(req.body.fecha_inicio),
+      dosis,
+      frecuencia,
+      fecha_inicio: fecha,
       id_enfermero: idEnfermero(req.usuario),
       estado: true,
       fecha_registro: new Date(),
@@ -239,7 +318,7 @@ const agregarMedicamento = async (req, res) => {
     return volver(res, idPaciente, 'exito', 'Medicamento agregado correctamente.');
   } catch (error) {
     console.error('Error al agregar el medicamento:', error);
-    res.status(500).send('Error al agregar el medicamento');
+    return volver(res, idPaciente, 'error', 'No se pudo agregar el medicamento. Intentá nuevamente.');
   }
 };
 
@@ -249,14 +328,25 @@ const quitarMedicamento = async (req, res) => {
   }
 
   try {
-    await MedicamentoPaciente.update(
-      { estado: false },
-      { where: { id_paciente: req.params.id, id_medicamento_paciente: req.params.idMedicamento } }
-    );
+    const registro = await MedicamentoPaciente.findOne({
+      where: {
+        id_paciente: req.params.id,
+        id_medicamento_paciente: req.params.idMedicamento,
+      },
+    });
+
+    if (!registro) {
+      return volver(res, req.params.id, 'error', 'No se encontró ese medicamento en la ficha del paciente.');
+    }
+    if (!registro.estado) {
+      return volver(res, req.params.id, 'error', 'Ese medicamento ya estaba dado de baja.');
+    }
+
+    await registro.update({ estado: false });
     return volver(res, req.params.id, 'exito', 'Medicamento dado de baja.');
   } catch (error) {
     console.error('Error al quitar el medicamento:', error);
-    res.status(500).send('Error al quitar el medicamento');
+    return volver(res, req.params.id, 'error', 'No se pudo dar de baja el medicamento. Intentá nuevamente.');
   }
 };
 
@@ -266,16 +356,25 @@ const agregarFamiliar = async (req, res) => {
   try {
     const familiar = limpiar(req.body.familiar);
     const enfermedad = limpiar(req.body.enfermedad);
+    const observaciones = limpiar(req.body.observaciones) || null;
 
     if (!familiar || !enfermedad) {
       return volver(res, idPaciente, 'error', 'El familiar y la enfermedad son obligatorios.');
+    }
+
+    const errorTexto =
+      validarTexto(familiar, 'familiar') ||
+      validarTexto(enfermedad, 'enfermedad') ||
+      validarTexto(observaciones, 'observaciones');
+    if (errorTexto) {
+      return volver(res, idPaciente, 'error', errorTexto);
     }
 
     await AntecedenteFamiliar.create({
       id_paciente: idPaciente,
       familiar,
       enfermedad,
-      observaciones: limpiar(req.body.observaciones) || null,
+      observaciones,
       id_enfermero: idEnfermero(req.usuario),
       estado: true,
       fecha_registro: new Date(),
@@ -289,7 +388,7 @@ const agregarFamiliar = async (req, res) => {
     return volver(res, idPaciente, 'exito', 'Antecedente familiar agregado correctamente.');
   } catch (error) {
     console.error('Error al agregar el antecedente familiar:', error);
-    res.status(500).send('Error al agregar el antecedente familiar');
+    return volver(res, idPaciente, 'error', 'No se pudo agregar el antecedente familiar. Intentá nuevamente.');
   }
 };
 
@@ -299,14 +398,25 @@ const quitarFamiliar = async (req, res) => {
   }
 
   try {
-    await AntecedenteFamiliar.update(
-      { estado: false },
-      { where: { id_paciente: req.params.id, id_antecedente_familiar: req.params.idFamiliar } }
-    );
+    const registro = await AntecedenteFamiliar.findOne({
+      where: {
+        id_paciente: req.params.id,
+        id_antecedente_familiar: req.params.idFamiliar,
+      },
+    });
+
+    if (!registro) {
+      return volver(res, req.params.id, 'error', 'No se encontró ese antecedente familiar en la ficha del paciente.');
+    }
+    if (!registro.estado) {
+      return volver(res, req.params.id, 'error', 'Ese antecedente familiar ya estaba dado de baja.');
+    }
+
+    await registro.update({ estado: false });
     return volver(res, req.params.id, 'exito', 'Antecedente familiar dado de baja.');
   } catch (error) {
     console.error('Error al quitar el antecedente familiar:', error);
-    res.status(500).send('Error al quitar el antecedente familiar');
+    return volver(res, req.params.id, 'error', 'No se pudo dar de baja el antecedente familiar. Intentá nuevamente.');
   }
 };
 
@@ -331,7 +441,7 @@ const marcarSinAntecedentes = async (req, res) => {
     return volver(res, idPaciente, 'exito', 'Se registró que el paciente no tiene antecedentes.');
   } catch (error) {
     console.error('Error al confirmar que no tiene antecedentes:', error);
-    res.status(500).send('Error al confirmar los antecedentes');
+    return volver(res, idPaciente, 'error', 'No se pudieron confirmar los antecedentes. Intentá nuevamente.');
   }
 };
 

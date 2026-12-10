@@ -150,6 +150,52 @@ const aplicarIntegridad = async () => {
     log('parte_medico.estado agregada');
   }
 
+  // 3.c Trazabilidad de anulaciones, ediciones y acciones clínicas.
+  const agregarColumnaSiFalta = async (tabla, definicion) => {
+    const columnas = await columnasDe(tabla);
+    const nombre = definicion.trim().split(/\s+/)[0];
+    if (!columnas.some((c) => c.Field === nombre)) {
+      await sequelize.query(`ALTER TABLE \`${tabla}\` ADD COLUMN ${definicion}`);
+      log(`${tabla}.${nombre} agregada`);
+    }
+  };
+
+  // Versión de sesión para poder revocar tokens (logout / cambio de password).
+  await agregarColumnaSiFalta('usuario', 'session_version INT NOT NULL DEFAULT 0');
+
+  // Quién y cuándo anuló órdenes clínicas.
+  await agregarColumnaSiFalta('estudio', 'motivo_anulacion VARCHAR(255) NULL');
+  await agregarColumnaSiFalta('estudio', 'fecha_anulacion DATETIME NULL');
+  await agregarColumnaSiFalta('estudio', 'id_usuario_anulacion INT NULL');
+  await agregarColumnaSiFalta('parte_medico', 'motivo_anulacion VARCHAR(255) NULL');
+  await agregarColumnaSiFalta('parte_medico', 'fecha_anulacion DATETIME NULL');
+  await agregarColumnaSiFalta('parte_medico', 'id_usuario_anulacion INT NULL');
+  await agregarColumnaSiFalta('indicacion_enfermeria', 'motivo_anulacion VARCHAR(255) NULL');
+  await agregarColumnaSiFalta('indicacion_enfermeria', 'fecha_anulacion DATETIME NULL');
+  await agregarColumnaSiFalta('indicacion_enfermeria', 'id_usuario_anulacion INT NULL');
+
+  // Deshacer la realización de una indicación sin borrar la evidencia original.
+  await agregarColumnaSiFalta('indicacion_enfermeria', 'fecha_deshacer DATETIME NULL');
+  await agregarColumnaSiFalta('indicacion_enfermeria', 'id_usuario_deshacer INT NULL');
+
+  // Quién editó una evaluación de enfermería y quién higienizó una cama.
+  await agregarColumnaSiFalta('evaluacion_enfermeria', 'id_usuario_edicion INT NULL');
+  await agregarColumnaSiFalta('evaluacion_enfermeria', 'id_usuario_anulacion INT NULL');
+  await agregarColumnaSiFalta('cama', 'id_usuario_higiene INT NULL');
+  await agregarColumnaSiFalta('cama', 'fecha_higiene DATETIME NULL');
+
+  // 3.d Historial de camas (auditoría: por dónde pasó el paciente).
+  await sequelize.query(`
+    CREATE TABLE IF NOT EXISTS asignacion_cama_historial (
+      id_historial INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      id_internacion INT NOT NULL,
+      id_cama INT NOT NULL,
+      fecha_desde DATETIME NOT NULL,
+      fecha_hasta DATETIME NULL,
+      motivo VARCHAR(255) NULL
+    )`);
+  log('tabla asignacion_cama_historial lista');
+
   // 4) Restricciones UNIQUE.
   await agregarUnico('ala', 'uq_ala_nombre', ['nombre_ala']);
   await agregarUnico('habitacion', 'uq_habitacion_ala_nro', ['id_ala', 'nro_habitacion']);
@@ -197,6 +243,24 @@ const aplicarIntegridad = async () => {
   await cambiarReglaFK('estudio', 'id_tipo_estudio', 'RESTRICT');
   await cambiarReglaFK('estudio', 'id_medico', 'RESTRICT');
   await cambiarReglaFK('paciente_alergia', 'id_alergia', 'RESTRICT');
+
+  // 6.b Historia clínica protegida: nada se borra en cascada desde personas
+  // ni desde admisiones/internaciones (la fusión NN mueve las filas antes de
+  // borrar al NN, así que estas reglas no la afectan).
+  await cambiarReglaFK('admision', 'id_paciente', 'RESTRICT');
+  await cambiarReglaFK('internacion', 'id_admision', 'RESTRICT');
+  await cambiarReglaFK('evaluacion_enfermeria', 'id_internacion', 'RESTRICT');
+  await cambiarReglaFK('evaluacion_enfermeria', 'id_enfermero', 'RESTRICT');
+  await cambiarReglaFK('indicacion_enfermeria', 'id_internacion', 'RESTRICT');
+  await cambiarReglaFK('indicacion_enfermeria', 'id_parte_medico', 'RESTRICT');
+  await cambiarReglaFK('parte_medico', 'id_internacion', 'RESTRICT');
+  await cambiarReglaFK('estudio', 'id_internacion', 'RESTRICT');
+  await cambiarReglaFK('historial_medico', 'id_medico', 'RESTRICT');
+  await cambiarReglaFK('paciente_alergia', 'id_paciente', 'RESTRICT');
+  await cambiarReglaFK('antecedente', 'id_paciente', 'RESTRICT');
+  await cambiarReglaFK('medicamento_paciente', 'id_paciente', 'RESTRICT');
+  await cambiarReglaFK('antecedente_familiar', 'id_paciente', 'RESTRICT');
+  await cambiarReglaFK('contacto_emergencia', 'id_paciente', 'RESTRICT');
 
   log('Integridad aplicada.');
 };

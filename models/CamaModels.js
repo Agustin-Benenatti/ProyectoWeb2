@@ -35,6 +35,14 @@ Cama.init (
             allowNull: false,
             defaultValue: true,
         },
+        id_usuario_higiene: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
+        fecha_higiene: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
     },
     {
         sequelize,

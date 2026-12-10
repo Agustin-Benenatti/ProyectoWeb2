@@ -368,9 +368,10 @@ block content
               span #{new Date(parte.fecha).toLocaleString('es-AR')}
               if parte.estado === 'anulada'
                 span.badge-estado.badge-anulada ANULADA
-              else if usuario && ['admin', 'medico'].includes(usuario.rol)
+              else if usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
                 form(method='POST' action=`/personal-medico/partes/${parte.id_parte_medico}/anular` style='display:inline' onsubmit="return confirm('¿Anular este parte médico y sus indicaciones pendientes?')")
                   input(type='hidden' name='_method' value='PATCH')
+                  input(type='text' name='motivo' placeholder='Motivo de anulación' required style='padding:5px; border:1px solid #ccc; border-radius:4px; font-size:12px; margin-right:4px;')
                   button.btn-anular(type='submit') Anular
             .info-group
               span.label Médico
@@ -478,13 +479,14 @@ block content
                     else
                       if estudio.resultado
                         = estudio.resultado
-                      else
+                      else if estudio.estado === 'solicitado'
                         form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/resultado`)
                           textarea.form-control(name='resultado' rows='2' required placeholder='Resultado...' style='margin-bottom:6px;')
                           button.btn.btn-primary(type='submit') Registrar resultado
-                      if usuario && ['admin', 'medico'].includes(usuario.rol)
+                      if usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
                         form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/anular` style='margin-top:6px;' onsubmit="return confirm('¿Anular este estudio?')")
                           input(type='hidden' name='_method' value='PATCH')
+                          input(type='text' name='motivo' placeholder='Motivo de anulación' required style='padding:5px; border:1px solid #ccc; border-radius:4px; font-size:12px; margin-right:4px;')
                           button.btn-anular(type='submit') Anular estudio
       else
         p(style="color:#777;") No hay estudios solicitados para esta internación.

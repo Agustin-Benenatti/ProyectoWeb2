@@ -3,6 +3,11 @@ const Enfermero = require('../models/EnfermeroModels');
 const Recepcionista = require('../models/RecepcionistaModels');
 const Especializacion = require('../models/EspecializacionModels');
 const Usuario = require('../models/UsuarioModels');
+const Internacion = require('../models/InternacionModels');
+const ParteMedico = require('../models/ParteMedicoModels');
+const Estudio = require('../models/EstudioModels');
+const IndicacionEnfermeria = require('../models/IndicacionEnfermeriaModels');
+const EvaluacionEnfermeria = require('../models/EvaluacionEnfermeriaModels');
 const sequelize = require('../config/db');
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
@@ -158,6 +163,12 @@ const construirDatos = (cfg, body, esEdicion = false) => {
 
     let valor = body[campo.name];
     if (typeof valor === 'string') valor = valor.trim();
+
+    // El documento se normaliza sin puntos ("35.123.456" → "35123456").
+    if (campo.name === 'documento' && typeof valor === 'string') {
+      valor = valor.replace(/\./g, '');
+    }
+
     if (campo.type === 'number') {
       valor = valor === '' || valor === null || valor === undefined ? null : Number(valor);
     }
@@ -167,20 +178,34 @@ const construirDatos = (cfg, body, esEdicion = false) => {
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DOCUMENTO_REGEX = /^\d{7,10}$/;
+const CELULAR_REGEX = /^\d[\d\s-]{5,14}$/;
 
 const validar = (cfg, datos, esEdicion = false) => {
   for (const campo of cfg.campos) {
     if (campo.noModelo) continue;
     if (esEdicion && campo.soloCreacion) continue;
 
-    if (campo.required && (datos[campo.name] === '' || datos[campo.name] === null || datos[campo.name] === undefined)) {
+    const valor = datos[campo.name];
+    const vacio = valor === '' || valor === null || valor === undefined;
+
+    if (campo.required && vacio) {
       return `El campo "${campo.label}" es obligatorio.`;
     }
-    if (campo.type === 'number' && datos[campo.name] !== null && Number.isNaN(datos[campo.name])) {
+    if (campo.type === 'number' && valor !== null && Number.isNaN(valor)) {
       return `El campo "${campo.label}" debe ser numérico.`;
     }
-    if (campo.type === 'email' && !EMAIL_REGEX.test(datos[campo.name] || '')) {
+    if (campo.type === 'email' && !EMAIL_REGEX.test(valor || '')) {
       return `El campo "${campo.label}" debe ser un email válido.`;
+    }
+    if (campo.name === 'documento' && !vacio && !DOCUMENTO_REGEX.test(valor)) {
+      return `El campo "${campo.label}" debe tener entre 7 y 10 dígitos numéricos (sin puntos ni espacios).`;
+    }
+    if (campo.name === 'celular' && !vacio && !CELULAR_REGEX.test(valor)) {
+      return `El campo "${campo.label}" debe ser un número de celular válido (solo dígitos, espacios o guiones).`;
+    }
+    if (campo.name === 'nro_matricula' && !vacio && (!Number.isInteger(valor) || valor <= 0)) {
+      return `El campo "${campo.label}" debe ser un número entero mayor a 0.`;
     }
   }
   return null;
@@ -199,6 +224,90 @@ const buscarDuplicadoGlobal = async (campo, valor, modeloActual = null, idActual
     if (existente) return modelo;
   }
   return null;
+};
+
+// La matrícula debe ser única dentro de su propia tabla profesional
+// (los médicos comparten numeración entre médicos, los enfermeros entre enfermeros).
+const buscarMatriculaDuplicada = async (modelo, valor, idActual = null) => {
+  if (valor === undefined || valor === null || valor === '') return null;
+
+  const where = { nro_matricula: valor };
+  if (idActual) {
+    where[modelo.primaryKeyAttribute] = { [Op.ne]: idActual };
+  }
+  return modelo.findOne({ where });
+};
+
+// Traduce una violación de unicidad al campo concreto que la originó.
+const mensajeErrorUnico = (e, cfg) => {
+  if (!e || e.name !== 'SequelizeUniqueConstraintError') return null;
+
+  const camposUnicos = (e.errors || []).map((err) => err.path || '').filter(Boolean);
+  if (camposUnicos.includes('nro_matricula')) {
+    return `Ya existe un ${cfg.singular.toLowerCase()} con ese Nro. de matrícula.`;
+  }
+  if (camposUnicos.includes('documento')) {
+    return `Ya existe un ${cfg.singular.toLowerCase()} con ese documento.`;
+  }
+  if (camposUnicos.includes('email')) {
+    return 'Ese email ya está en uso por otra cuenta de usuario.';
+  }
+  return `Ya existe un ${cfg.singular.toLowerCase()} con ese dato único (documento, email o matrícula).`;
+};
+
+// Motivos operativos que impiden dar de baja a un miembro del personal:
+// no se lo desactiva mientras tenga trabajo clínico pendiente a su cargo.
+const bloqueosBaja = async (tipo, registro) => {
+  const motivos = [];
+
+  if (tipo === 'medicos') {
+    const idMedico = registro.id_medico;
+
+    // Internaciones activas con partes o estudios del médico a su cargo.
+    const [partesEnInternacionActiva, estudiosEnInternacionActiva] = await Promise.all([
+      ParteMedico.count({
+        where: { id_medico: idMedico },
+        include: [{ model: Internacion, where: { estado: true }, required: true, attributes: [] }],
+      }),
+      Estudio.count({
+        where: { id_medico: idMedico },
+        include: [{ model: Internacion, where: { estado: true }, required: true, attributes: [] }],
+      }),
+    ]);
+
+    const [partesSinAnular, estudiosSinAnular] = await Promise.all([
+      ParteMedico.count({ where: { id_medico: idMedico, estado: { [Op.ne]: 'anulada' } } }),
+      Estudio.count({ where: { id_medico: idMedico, estado: { [Op.ne]: 'anulado' } } }),
+    ]);
+
+    if (partesEnInternacionActiva + estudiosEnInternacionActiva > 0) {
+      motivos.push('tiene internaciones activas a su cargo.');
+    }
+    if (partesSinAnular > 0) {
+      motivos.push(`tiene ${partesSinAnular} parte(s) médico(s) sin anular.`);
+    }
+    if (estudiosSinAnular > 0) {
+      motivos.push(`tiene ${estudiosSinAnular} estudio(s) sin anular.`);
+    }
+  }
+
+  if (tipo === 'enfermeros') {
+    const idEnfermero = registro.id_enfermero;
+
+    const [indicacionesPendientes, evaluacionesActivas] = await Promise.all([
+      IndicacionEnfermeria.count({ where: { id_enfermero: idEnfermero, estado: 'pendiente' } }),
+      EvaluacionEnfermeria.count({ where: { id_enfermero: idEnfermero, estado: 'activa' } }),
+    ]);
+
+    if (indicacionesPendientes > 0) {
+      motivos.push(`tiene ${indicacionesPendientes} indicación(es) de enfermería pendientes.`);
+    }
+    if (evaluacionesActivas > 0) {
+      motivos.push(`tiene ${evaluacionesActivas} evaluación(es) de enfermería activas.`);
+    }
+  }
+
+  return motivos;
 };
 
 const renderFormulario = async (res, tipo, cfg, opciones = {}) => {
@@ -312,6 +421,16 @@ const crear = async (req, res) => {
     }
   }
 
+  // La matrícula debe ser única entre los profesionales del mismo tipo.
+  const matriculaDuplicada = await buscarMatriculaDuplicada(cfg.modelo, datos.nro_matricula);
+  if (matriculaDuplicada) {
+    return renderFormulario(res, tipo, cfg, {
+      valores: req.body,
+      error: `Ya existe un ${cfg.singular.toLowerCase()} con ese Nro. de matrícula.`,
+      status: 400,
+    });
+  }
+
   // El email no puede coincidir con el de otra cuenta de usuario.
   const cuentaConEmail = await Usuario.findOne({ where: { email: datos.email } });
   if (cuentaConEmail) {
@@ -331,10 +450,10 @@ const crear = async (req, res) => {
       status: 400,
     });
   }
-  if (password.length < 6) {
+  if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
     return renderFormulario(res, tipo, cfg, {
       valores: req.body,
-      error: 'La contraseña inicial debe tener al menos 6 caracteres.',
+      error: 'La contraseña inicial debe tener al menos 8 caracteres, con al menos una letra y un número.',
       status: 400,
     });
   }
@@ -366,11 +485,11 @@ const crear = async (req, res) => {
     if (e.name !== 'SequelizeUniqueConstraintError') {
       console.error('Error al crear personal:', e);
     }
-    const mensaje =
-      e.name === 'SequelizeUniqueConstraintError'
-        ? `Ya existe un ${cfg.singular.toLowerCase()} con ese dato único (documento, email o matrícula).`
-        : 'No se pudo crear el registro.';
-    return renderFormulario(res, tipo, cfg, { valores: req.body, error: mensaje, status: 400 });
+    return renderFormulario(res, tipo, cfg, {
+      valores: req.body,
+      error: mensajeErrorUnico(e, cfg) || 'No se pudo crear el registro.',
+      status: 400,
+    });
   }
 };
 
@@ -406,6 +525,21 @@ const actualizar = async (req, res) => {
           status: 400,
         });
       }
+    }
+
+    // La matrícula debe ser única entre los profesionales del mismo tipo.
+    const matriculaDuplicada = await buscarMatriculaDuplicada(
+      cfg.modelo,
+      datos.nro_matricula,
+      registro[cfg.primaryKey]
+    );
+    if (matriculaDuplicada) {
+      return renderFormulario(res, tipo, cfg, {
+        registro,
+        valores: req.body,
+        error: `Ya existe un ${cfg.singular.toLowerCase()} con ese Nro. de matrícula.`,
+        status: 400,
+      });
     }
 
     // El email del personal es el mismo que usa para iniciar sesión:
@@ -444,7 +578,7 @@ const actualizar = async (req, res) => {
       return renderFormulario(res, tipo, cfg, {
         registro,
         valores: req.body,
-        error: `Ya existe un ${cfg.singular.toLowerCase()} con ese dato único (documento, email o matrícula).`,
+        error: mensajeErrorUnico(e, cfg) || 'No se pudo actualizar el registro.',
         status: 400,
       });
     }
@@ -463,6 +597,16 @@ const cambiarEstado = async (req, res) => {
     if (!registro) return res.status(404).send('Registro no encontrado');
 
     const nuevoEstado = !registro.estado;
+
+    // Bajas: no se desactiva personal con trabajo clínico pendiente a su cargo.
+    if (!nuevoEstado) {
+      const motivos = await bloqueosBaja(tipo, registro);
+      if (motivos.length > 0) {
+        return res.redirect(
+          `/admin/personal?error=${encodeURIComponent(`No se puede dar de baja al ${cfg.singular.toLowerCase()} ${registro.nombre} ${registro.apellido}: ${motivos.join(' ')}`)}#${tipo}`
+        );
+      }
+    }
 
     // Si el personal tiene cuenta de usuario, también se activa/desactiva el acceso.
     const usuarioVinculado = await Usuario.findOne({

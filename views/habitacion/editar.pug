@@ -107,12 +107,13 @@ block content
               tr
                 td
                   form(method="POST" action=`/habitacion/camas/${cama.id_cama}` style="display:flex; gap:6px; align-items:center;")
+                    - const ocupada = !cama.estado || !!ocupante
                     input(type="hidden" name="_method" value="PUT")
-                    input(type="number" name="numero_cama" min="1" value=cama.numero_cama style="width:70px;")
-                    select(name="higiene")
+                    input(type="number" name="numero_cama" min="1" value=cama.numero_cama style="width:70px;" disabled=ocupada)
+                    select(name="higiene" disabled=ocupada)
                       option(value="1" selected=cama.higiene) Higienizada
                       option(value="0" selected=!cama.higiene) Sucia
-                    button.btn-ficha(type="submit") Guardar
+                    button.btn-ficha(type="submit" disabled=ocupada title=(ocupada ? 'La cama está ocupada: no se puede renumerar ni cambiar su higiene.' : false)) Guardar
                 td
                   if cama.estado
                     span.badge.badge-libre Libre

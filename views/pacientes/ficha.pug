@@ -167,10 +167,14 @@ block content
               option(value=alergia.id_alergia)= alergia.nombre
         .campo
           label(for='gravedad_alergia') Gravedad (opcional)
-          input#gravedad_alergia(type='text' name='gravedad' placeholder='Leve, moderada, grave...')
+          select#gravedad_alergia(name='gravedad')
+            option(value='' selected) Sin especificar
+            option(value='Leve') Leve
+            option(value='Moderada') Moderada
+            option(value='Grave') Grave
         .campo(style="flex:1;")
           label(for='observaciones_alergia') Observaciones (opcional)
-          input#observaciones_alergia(type='text' name='observaciones' placeholder='Detalle...')
+          input#observaciones_alergia(type='text' name='observaciones' maxlength='255' placeholder='Detalle...')
         button.btn-ficha(type='submit') Agregar alergia
 
     //- ANTECEDENTES
@@ -213,13 +217,13 @@ block content
             option(value='Otro') Otro
         .campo(style="flex:1;")
           label(for='descripcion_antecedente') Descripción
-          input#descripcion_antecedente(type='text' name='descripcion' required placeholder='Ej: Asma, apendicectomía...')
+          input#descripcion_antecedente(type='text' name='descripcion' required maxlength='255' placeholder='Ej: Asma, apendicectomía...')
         .campo
           label(for='fecha_antecedente') Fecha (opcional)
-          input#fecha_antecedente(type='date' name='fecha')
+          input#fecha_antecedente(type='date' name='fecha' max=new Date().toISOString().slice(0, 10))
         .campo(style="flex:1;")
           label(for='observaciones_antecedente') Observaciones (opcional)
-          input#observaciones_antecedente(type='text' name='observaciones')
+          input#observaciones_antecedente(type='text' name='observaciones' maxlength='255')
         button.btn-ficha(type='submit') Agregar antecedente
 
     //- MEDICAMENTOS
@@ -253,16 +257,16 @@ block content
       form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/medicamentos`)
         .campo
           label(for='nombre_medicamento') Nombre
-          input#nombre_medicamento(type='text' name='nombre' required placeholder='Ej: Enalapril')
+          input#nombre_medicamento(type='text' name='nombre' required maxlength='255' placeholder='Ej: Enalapril')
         .campo
           label(for='dosis_medicamento') Dosis
-          input#dosis_medicamento(type='text' name='dosis' placeholder='10 mg')
+          input#dosis_medicamento(type='text' name='dosis' maxlength='255' placeholder='10 mg')
         .campo
           label(for='frecuencia_medicamento') Frecuencia
-          input#frecuencia_medicamento(type='text' name='frecuencia' placeholder='Cada 12 hs')
+          input#frecuencia_medicamento(type='text' name='frecuencia' maxlength='255' placeholder='Cada 12 hs')
         .campo
           label(for='inicio_medicamento') Inicio (opcional)
-          input#inicio_medicamento(type='date' name='fecha_inicio')
+          input#inicio_medicamento(type='date' name='fecha_inicio' max=new Date().toISOString().slice(0, 10))
         button.btn-ficha(type='submit') Agregar medicamento
 
     //- ANTECEDENTES FAMILIARES
@@ -294,11 +298,11 @@ block content
       form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/familiares`)
         .campo
           label(for='familiar_parentesco') Familiar
-          input#familiar_parentesco(type='text' name='familiar' required placeholder='Madre, padre...')
+          input#familiar_parentesco(type='text' name='familiar' required maxlength='255' placeholder='Madre, padre...')
         .campo(style="flex:1;")
           label(for='familiar_enfermedad') Enfermedad
-          input#familiar_enfermedad(type='text' name='enfermedad' required placeholder='Hipertensión, diabetes...')
+          input#familiar_enfermedad(type='text' name='enfermedad' required maxlength='255' placeholder='Hipertensión, diabetes...')
         .campo(style="flex:1;")
           label(for='familiar_observaciones') Observaciones (opcional)
-          input#familiar_observaciones(type='text' name='observaciones')
+          input#familiar_observaciones(type='text' name='observaciones' maxlength='255')
         button.btn-ficha(type='submit') Agregar familiar

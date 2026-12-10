@@ -95,6 +95,14 @@ EvaluacionEnfermeria.init (
             allowNull: false,
             defaultValue: DataTypes.NOW,
         },
+        id_usuario_edicion: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
+        id_usuario_anulacion: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
     },
     {
         sequelize,

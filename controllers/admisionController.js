@@ -4,7 +4,7 @@ const Admision = require('../models/AdmisionModels');
 const ObraSocial = require('../models/ObraSocialModels');
 const Internacion = require('../models/InternacionModels'); 
 const sequelize = require('../config/db');
-const { where: sqlWhere, fn, col } = require('sequelize');
+const { where: sqlWhere, fn, col, Op, QueryTypes } = require('sequelize');
 
 // Mostrar panel de admisión
 const mostrarPanel = (req, res) => {
@@ -16,11 +16,16 @@ const mostrarFormulario = async (req, res) => {
   try {
     const tiposAdmision = await TipoAdmision.findAll();
     const mensajeExito = req.query.exito ? 'Admisión creada correctamente.' : null;
+    const mensaje = req.query.error || null;
 
-    res.render('admision/nueva', { mainClass: '', tiposAdmision, mensajeExito});
+    res.render('admision/nueva', { mainClass: '', tiposAdmision, mensajeExito, mensaje });
   } catch (error) {
     console.error('Error al cargar formulario de admision:', error);
-    res.status(500).send('Error al cargar formulario de admision');
+    res.status(500).render('admision/nueva', {
+      mainClass: '',
+      tiposAdmision: [],
+      mensaje: 'Error al cargar el formulario de admisión. Intentá nuevamente.',
+    });
   }
 };
 
@@ -28,10 +33,11 @@ const mostrarFormulario = async (req, res) => {
 // Devuelve la admisión activa que el paciente tiene "en uso": sin internación
 // (admitido o programada) o con internación activa. Las admisiones cuya
 // internación ya fue dada de alta no cuentan como ocupadas.
-const admisionEnUsoDe = async (idPaciente) => {
+const admisionEnUsoDe = async (idPaciente, transaction = null) => {
   const admisiones = await Admision.findAll({
     where: { id_paciente: idPaciente, estado: true },
     include: [{ model: Internacion, required: false }],
+    transaction,
   });
 
   return admisiones.find((adm) => !adm.Internacion || adm.Internacion.estado) || null;
@@ -81,7 +87,11 @@ const buscarPaciente = async (req, res) => {
     }
   } catch (error) {
     console.error('Error al buscar paciente:', error);
-    res.status(500).send('Error al buscar paciente');
+    res.status(500).render('admision/nueva', {
+      mainClass: '',
+      tiposAdmision: [],
+      mensaje: 'Error al buscar el paciente. Intentá nuevamente.',
+    });
   }
 };
 
@@ -114,6 +124,16 @@ const crearAdmision = async (req, res) => {
       return renderError('El paciente está inactivo. Reactivalo antes de generar una admisión.', paciente);
     }
 
+    // Los pacientes NN no se admiten por este formulario: tienen su propio flujo.
+    if (paciente.pacientenn) {
+      return renderError(
+        'Este paciente es NN (sin identificar). Su admisión se gestiona desde la opción de admisión NN.',
+        paciente,
+        400,
+        true
+      );
+    }
+
     const tipo = await TipoAdmision.findByPk(id_tipo_admision);
     if (!tipo) {
       return renderError('Seleccioná un tipo de admisión válido.', paciente);
@@ -129,24 +149,49 @@ const crearAdmision = async (req, res) => {
       return renderError('La fecha de admisión no puede ser anterior a la fecha y hora actual.', paciente);
     }
 
-    // El paciente no puede tener otra admisión en uso.
-    const admisionEnUso = await admisionEnUsoDe(paciente.id_paciente);
-    if (admisionEnUso) {
-      return renderError(mensajeAdmisionEnUso(admisionEnUso), paciente, 400, true);
+    // Las admisiones programadas pueden ser futuras, pero con un tope de 90 días.
+    const maximaFechaAdmision = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+    if (fechaAdmision > maximaFechaAdmision) {
+      return renderError('La fecha de admisión no puede superar los 90 días desde la fecha actual.', paciente);
     }
 
-    // La admisión se crea activa. Si la fecha es futura, se muestra como "Programada".
-    await Admision.create({
-      fecha_admision: fechaAdmision,
-      estado: true,
-      id_tipo_admision: tipo.id_tipo_admision,
-      id_paciente: paciente.id_paciente,
+    // El paciente no puede tener otra admisión en uso. Se bloquean sus
+    // admisiones dentro de una transacción para que dos cargas simultáneas
+    // no creen dos admisiones activas (evita el check-then-act).
+    const resultado = await sequelize.transaction(async (transaction) => {
+      await sequelize.query(
+        'SELECT id_admision FROM admision WHERE id_paciente = ? AND estado = 1 FOR UPDATE',
+        {
+          replacements: [paciente.id_paciente],
+          transaction,
+          type: QueryTypes.SELECT,
+        }
+      );
+
+      const admisionEnUso = await admisionEnUsoDe(paciente.id_paciente, transaction);
+      if (admisionEnUso) {
+        return { admisionEnUso };
+      }
+
+      // La admisión se crea activa. Si la fecha es futura, se muestra como "Programada".
+      await Admision.create({
+        fecha_admision: fechaAdmision,
+        estado: true,
+        id_tipo_admision: tipo.id_tipo_admision,
+        id_paciente: paciente.id_paciente,
+      }, { transaction });
+
+      return { creada: true };
     });
+
+    if (resultado.admisionEnUso) {
+      return renderError(mensajeAdmisionEnUso(resultado.admisionEnUso), paciente, 400, true);
+    }
 
     res.redirect('/admision/listaAdmisiones?exito=1');
   } catch (error) {
     console.error('Error al crear la admisión:', error);
-    res.status(500).send('Error al crear la admisión');
+    res.redirect(`/admision/nueva?error=${encodeURIComponent('Error al crear la admisión. Intentá nuevamente.')}`);
   }
 };
 
@@ -182,7 +227,11 @@ const mostrarPacientesAdmitidos = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al obtener admisiones:', error);
-    res.status(500).send('Error al obtener admisiones');
+    res.status(500).render('admision/lista', {
+      pacientes: [],
+      mensajeExito: null,
+      mensajeError: 'Error al obtener las admisiones. Intentá nuevamente.',
+    });
   }
 };
 
@@ -201,7 +250,9 @@ const darDeBajaAdmision = async (req, res) => {
       return res.redirect(`/admision/listaAdmisiones?error=${encodeURIComponent('La admisión ya está cancelada.')}`);
     }
 
-    // No se puede cancelar una admisión con una internación activa.
+    // No se puede cancelar una admisión con internación activa ni con una
+    // internación ya dada de alta (episodio clínico cerrado). Solo se permite
+    // cuando la internación fue cancelada (caso de paciente equivocado).
     const internacionActiva = await Internacion.findOne({
       where: { id_admision: id, estado: true },
     });
@@ -210,12 +261,24 @@ const darDeBajaAdmision = async (req, res) => {
       return res.redirect(`/admision/listaAdmisiones?error=${encodeURIComponent('No se puede cancelar una admisión con internación activa.')}`);
     }
 
+    const internacionDadaDeAlta = await Internacion.findOne({
+      where: {
+        id_admision: id,
+        fecha_salida: { [Op.ne]: null },
+        motivo_cancelacion: null,
+      },
+    });
+
+    if (internacionDadaDeAlta) {
+      return res.redirect(`/admision/listaAdmisiones?error=${encodeURIComponent('No se puede cancelar una admisión cuya internación ya fue dada de alta.')}`);
+    }
+
     await admision.update({ estado: false });
 
     res.redirect('/admision/listaAdmisiones?exito=1');
   } catch (error) {
     console.error('Error al dar de baja la admisión:', error);
-    res.status(500).send('Error al dar de baja la admisión');
+    res.redirect(`/admision/listaAdmisiones?error=${encodeURIComponent('Error al dar de baja la admisión. Intentá nuevamente.')}`);
   }
 };
 
@@ -225,18 +288,22 @@ const mostrarFormularioNN = async (req, res) => {
     const tiposAdmision = await TipoAdmision.findAll();
     const mensajeExito = req.query.exito ? 'Admisión NN creada correctamente.' : null;
 
-    res.render('admision/nn', { tiposAdmision, mensajeExito, error: null });
+    res.render('admision/nn', { tiposAdmision, mensajeExito, error: req.query.error || null });
   } catch (error) {
     console.error('Error al cargar formulario NN:', error);
-    res.status(500).send('Error al cargar formulario NN');
+    res.status(500).render('admision/nn', {
+      tiposAdmision: [],
+      mensajeExito: null,
+      error: 'Error al cargar el formulario NN. Intentá nuevamente.',
+    });
   }
 };
 
 //Admision para el paciente NN
 const crearAdmisionNN = async (req, res) => {
-  const tiposAdmision = await TipoAdmision.findAll();
-
   try {
+    const tiposAdmision = await TipoAdmision.findAll();
+
     const tipo = await TipoAdmision.findByPk(req.body.id_tipo_admision);
     if (!tipo) {
       return res.status(400).render('admision/nn', {
@@ -282,7 +349,7 @@ const crearAdmisionNN = async (req, res) => {
     res.redirect('/admision/listaAdmisiones?exito=1');
   } catch (error) {
     console.error('Error al crear admisión NN:', error);
-    res.status(500).send('Error al crear admisión NN');
+    res.redirect(`/admision/nn?error=${encodeURIComponent('Error al crear la admisión NN. Intentá nuevamente.')}`);
   }
 };
 
@@ -301,10 +368,18 @@ const mostrarNNPendientes = async (req, res) => {
       order: [['id_paciente', 'DESC']],
     });
 
-    res.render('admision/nn-pendientes', { mainClass: '', pacientes });
+    res.render('admision/nn-pendientes', {
+      mainClass: '',
+      pacientes,
+      error: req.query.error || null,
+    });
   } catch (error) {
     console.error('Error al cargar los NN pendientes:', error);
-    res.status(500).send('Error al cargar los pacientes NN pendientes');
+    res.status(500).render('admision/nn-pendientes', {
+      mainClass: '',
+      pacientes: [],
+      error: 'Error al cargar los pacientes NN pendientes. Intentá nuevamente.',
+    });
   }
 };
 

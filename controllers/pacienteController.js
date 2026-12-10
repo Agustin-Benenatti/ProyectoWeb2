@@ -1,6 +1,7 @@
 const Paciente = require('../models/PacienteModels');
 const ObraSocial = require('../models/ObraSocialModels');
 const Admision = require('../models/AdmisionModels');
+const Internacion = require('../models/InternacionModels');
 const HistorialMedico = require('../models/HistorialMedicoModels');
 const ContactoEmergencia = require('../models/ContactoEmergenciaModels');
 const PacienteAlergia = require('../models/PacienteAlergiaModels');
@@ -12,6 +13,7 @@ const { where: sqlWhere, fn, col } = require('sequelize');
 
 // Campos que se pueden cargar/editar desde el formulario de paciente.
 const CAMPOS_PACIENTE = [
+  'dni',
   'nombre',
   'apellido',
   'sexo',
@@ -23,11 +25,16 @@ const CAMPOS_PACIENTE = [
   'id_obra_social',
 ];
 
+// Normaliza el DNI quitando puntos y espacios.
+const normalizarDni = (dni) => String(dni || '').replace(/\./g, '').trim();
+
 const construirDatosPaciente = (body) => {
   const datos = {};
   for (const campo of CAMPOS_PACIENTE) {
     if (body[campo] !== undefined) datos[campo] = body[campo];
   }
+  // El DNI siempre se guarda normalizado: solo dígitos, sin puntos.
+  if (datos.dni !== undefined) datos.dni = normalizarDni(datos.dni);
   return datos;
 };
 
@@ -38,7 +45,12 @@ const mostrarPacientes = async (req, res) => {
       where: { pacientenn: false },
       include: { model: ObraSocial, attributes: ['nombre'] }
     });
-    res.render('pacientes/lista', { mainClass: '', pacientes });
+    res.render('pacientes/lista', {
+      mainClass: '',
+      pacientes,
+      mensajeExito: req.query.exito ? 'Operación realizada correctamente.' : null,
+      mensajeError: req.query.error || null,
+    });
   } catch (error) {
     console.error('Error al obtener pacientes:', error);
     res.status(500).send('Error al obtener pacientes');
@@ -57,6 +69,23 @@ const mostrarFormularioCrear = async (req, res) => {
   }
 };
 
+// Vuelve a mostrar el formulario de creación con un mensaje de error amable.
+const mostrarErrorCrear = async (res, data, mensaje) => {
+  try {
+    const obrasSociales = await ObraSocial.findAll();
+    return res.status(400).render('pacientes/crear', {
+      mainClass: '',
+      obrasSociales,
+      dni: data.dni || '',
+      valores: data,
+      errores: [mensaje],
+    });
+  } catch (error) {
+    console.error('Error al mostrar el formulario de creación:', error);
+    return res.redirect(`/pacientes?error=${encodeURIComponent(mensaje)}`);
+  }
+};
+
 // Crear paciente
 const crearPaciente = async (req, res) => {
   const data = construirDatosPaciente(req.body);
@@ -70,22 +99,24 @@ const crearPaciente = async (req, res) => {
   }
 
   // Manejar peso (opcional)
-  if (data.peso && data.peso.trim() !== '') {
-    data.peso = parseFloat(data.peso.replace(',', '.'));
-    if (isNaN(data.peso)) return res.status(400).send('Peso inválido');
+  if (data.peso && String(data.peso).trim() !== '') {
+    const peso = parseFloat(String(data.peso).replace(',', '.'));
+    if (Number.isNaN(peso)) return mostrarErrorCrear(res, data, 'El peso debe ser un número válido.');
+    data.peso = peso;
   } else {
     data.peso = null;
   }
 
   // Manejar altura (opcional)
-  if (data.altura && data.altura.trim() !== '') {
-    data.altura = parseFloat(data.altura.replace(',', '.'));
-    if (isNaN(data.altura)) return res.status(400).send('Altura inválida');
+  if (data.altura && String(data.altura).trim() !== '') {
+    const altura = parseFloat(String(data.altura).replace(',', '.'));
+    if (Number.isNaN(altura)) return mostrarErrorCrear(res, data, 'La altura debe ser un número válido.');
+    data.altura = altura;
   } else {
     data.altura = null;
   }
 
-  const dniNormalizado = String(data.dni || '').replace(/\./g, '').trim();
+  const dniNormalizado = normalizarDni(data.dni);
 
   // Busca un paciente con el mismo DNI ignorando los puntos.
   const buscarPorDni = () => Paciente.findOne({
@@ -103,7 +134,7 @@ const crearPaciente = async (req, res) => {
     return res.status(409).render('pacientes/crear', {
       mainClass: '',
       obrasSociales,
-      dni: data.dni,
+      dni: dniNormalizado,
       valores: data,
       mensaje: `El paciente ya está registrado con ese DNI: ${nombre}${estado}.`,
     });
@@ -127,7 +158,7 @@ const crearPaciente = async (req, res) => {
     }
 
     console.error('Error al crear paciente:', error);
-    res.status(400).send(error.message);
+    return mostrarErrorCrear(res, data, 'No se pudo crear el paciente. Verificá los datos e intentá nuevamente.');
   }
 };
 
@@ -146,32 +177,60 @@ const mostrarFormularioEditar = async (req, res) => {
   }
 };
 
+// Vuelve a mostrar el formulario de edición con un mensaje de error amable.
+const mostrarErrorEditar = async (res, paciente, data, mensaje) => {
+  try {
+    const obrasSociales = await ObraSocial.findAll();
+    return res.status(400).render('pacientes/editar', {
+      mainClass: '',
+      obrasSociales,
+      paciente: { ...paciente.get({ plain: true }), ...data },
+      errores: [mensaje],
+    });
+  } catch (error) {
+    console.error('Error al mostrar el formulario de edición:', error);
+    return res.redirect(`/pacientes?error=${encodeURIComponent(mensaje)}`);
+  }
+};
+
 // Editar paciente
 const editarPaciente = async (req, res) => {
+  let paciente = null;
+
   try {
-    const paciente = await Paciente.findByPk(req.params.id);
+    paciente = await Paciente.findByPk(req.params.id);
     if (!paciente) return res.status(404).send('Paciente no encontrado');
 
     const data = construirDatosPaciente(req.body);
 
-    // El DNI no se modifica desde la edición.
+    // El DNI no se modifica desde la edición: solo se normaliza a dígitos.
+    if (data.dni !== undefined && data.dni !== normalizarDni(paciente.dni)) {
+      return mostrarErrorEditar(res, paciente, data, 'El DNI no se puede modificar.');
+    }
+    data.dni = normalizarDni(paciente.dni);
 
     if (!data.id_obra_social || data.id_obra_social === '') {
       data.id_obra_social = null;
     }
 
     // Manejar peso (opcional)
-    if (data.peso && data.peso.trim() !== '') {
-      data.peso = parseFloat(data.peso.replace(',', '.'));
-      if (isNaN(data.peso)) throw new Error('Peso inválido');
+    if (data.peso && String(data.peso).trim() !== '') {
+      const peso = parseFloat(String(data.peso).replace(',', '.'));
+      if (Number.isNaN(peso)) {
+        return mostrarErrorEditar(res, paciente, data, 'El peso debe ser un número válido.');
+      }
+      data.peso = peso;
     } else {
       data.peso = null;
     }
 
     // Manejar altura (opcional)
-    if (data.altura && data.altura.trim() !== '') {
-      data.altura = parseFloat(data.altura.replace(',', '.'));
-      if (isNaN(data.altura)) throw new Error('Altura inválida');
+    if (data.altura && String(data.altura).trim() !== '') {
+      const altura = parseFloat(String(data.altura).replace(',', '.'));
+      if (Number.isNaN(altura)) {
+        return mostrarErrorEditar(res, paciente, data, 'La altura debe ser un número válido.');
+      }
+      data.altura = altura;
     } else {
       data.altura = null;
     }
@@ -180,15 +239,54 @@ const editarPaciente = async (req, res) => {
     res.redirect('/pacientes');
   } catch (error) {
     console.error('Error al editar paciente:', error);
-    res.status(400).send(error.message);
+    const mensaje = 'No se pudieron guardar los cambios del paciente. Verificá los datos e intentá nuevamente.';
+    if (paciente) {
+      return mostrarErrorEditar(res, paciente, construirDatosPaciente(req.body), mensaje);
+    }
+    return res.redirect(`/pacientes?error=${encodeURIComponent(mensaje)}`);
   }
 };
+
+// Devuelve la admisión activa que el paciente tiene "en uso": sin internación
+// (admitido o programada) o con internación activa. Las admisiones cuya
+// internación ya fue dada de alta no cuentan como ocupadas.
+const admisionEnUsoDe = async (idPaciente) => {
+  const admisiones = await Admision.findAll({
+    where: { id_paciente: idPaciente, estado: true },
+    include: [{ model: Internacion, required: false }],
+  });
+
+  return admisiones.find((adm) => !adm.Internacion || adm.Internacion.estado) || null;
+};
+
+// Devuelve la internación activa del paciente, si tiene.
+const internacionActivaDe = async (idPaciente) => Internacion.findOne({
+  where: { estado: true },
+  include: [{ model: Admision, where: { id_paciente: idPaciente }, required: true }],
+});
 
 // Baja logica
 const bajaLogica = async (req, res) => {
   try {
     const paciente = await Paciente.findByPk(req.params.id);
     if (!paciente) return res.status(404).send('Paciente no encontrado');
+
+    // Solo se bloquea la baja (pasar a inactivo), no la reactivación.
+    if (paciente.estado) {
+      if (paciente.pacientenn) {
+        return res.redirect(`/pacientes?error=${encodeURIComponent('No se puede dar de baja a un paciente sin identificar (NN). Identificalo primero.')}`);
+      }
+
+      const internacionActiva = await internacionActivaDe(paciente.id_paciente);
+      if (internacionActiva) {
+        return res.redirect(`/pacientes?error=${encodeURIComponent('No se puede dar de baja al paciente porque tiene una internación activa.')}`);
+      }
+
+      const admision = await admisionEnUsoDe(paciente.id_paciente);
+      if (admision) {
+        return res.redirect(`/pacientes?error=${encodeURIComponent('No se puede dar de baja al paciente porque tiene una admisión activa. Cancelala o dale de alta antes de continuar.')}`);
+      }
+    }
 
     paciente.estado = !paciente.estado;
     await paciente.save();
@@ -221,9 +319,32 @@ const mostrarContactos = async (req, res) => {
   }
 };
 
-const crearContacto = async (req, res) => {
+// Vuelve a mostrar los contactos del paciente con un mensaje de error amable.
+const mostrarContactosError = async (res, idPaciente, mensaje) => {
   try {
-    const paciente = await Paciente.findByPk(req.params.id, {
+    const paciente = await Paciente.findByPk(idPaciente, {
+      include: [ContactoEmergencia],
+    });
+
+    if (!paciente) return res.redirect('/pacientes');
+
+    return res.status(400).render('pacientes/contactos', {
+      mainClass: '',
+      paciente,
+      error: mensaje,
+      valores: {},
+    });
+  } catch (error) {
+    console.error('Error al mostrar los contactos de emergencia:', error);
+    return res.redirect('/pacientes');
+  }
+};
+
+const crearContacto = async (req, res) => {
+  let paciente = null;
+
+  try {
+    paciente = await Paciente.findByPk(req.params.id, {
       include: [ContactoEmergencia],
     });
 
@@ -242,6 +363,17 @@ const crearContacto = async (req, res) => {
       });
     }
 
+    if (nombre_contacto.trim().length > 255 ||
+        telefono.trim().length > 255 ||
+        relacion.trim().length > 255) {
+      return res.status(400).render('pacientes/contactos', {
+        mainClass: '',
+        paciente,
+        error: 'Los datos del contacto no pueden superar los 255 caracteres.',
+        valores: req.body,
+      });
+    }
+
     await ContactoEmergencia.create({
       id_paciente: paciente.id_paciente,
       nombre_contacto: nombre_contacto.trim(),
@@ -252,29 +384,36 @@ const crearContacto = async (req, res) => {
     res.redirect(`/pacientes/${paciente.id_paciente}/contactos`);
   } catch (error) {
     console.error('Error al crear el contacto de emergencia:', error);
-    res.status(500).send('Error al crear el contacto de emergencia');
+    if (paciente) {
+      return res.status(400).render('pacientes/contactos', {
+        mainClass: '',
+        paciente,
+        error: 'No se pudo guardar el contacto de emergencia. Intentá nuevamente.',
+        valores: req.body,
+      });
+    }
+    return res.redirect(`/pacientes/${req.params.id}/contactos`);
   }
 };
 
 const eliminarContacto = async (req, res) => {
-  try {
-    const { id, idContacto } = req.params;
+  const { id, idContacto } = req.params;
 
+  try {
     const contacto = await ContactoEmergencia.findByPk(idContacto);
 
-    if (contacto && Number(contacto.id_paciente) === Number(id)) {
-      await contacto.destroy();
+    if (!contacto || Number(contacto.id_paciente) !== Number(id)) {
+      return mostrarContactosError(res, id, 'No se encontró el contacto de emergencia para eliminar.');
     }
+
+    await contacto.destroy();
 
     res.redirect(`/pacientes/${id}/contactos`);
   } catch (error) {
     console.error('Error al eliminar el contacto de emergencia:', error);
-    res.status(500).send('Error al eliminar el contacto de emergencia');
+    return mostrarContactosError(res, id, 'No se pudo eliminar el contacto de emergencia. Intentá nuevamente.');
   }
 };
-
-// Normaliza el DNI quitando puntos y espacios.
-const normalizarDni = (dni) => String(dni || '').replace(/\./g, '').trim();
 
 const datosIdentificacion = async (paciente) => {
   const obrasSociales = await ObraSocial.findAll();
@@ -343,20 +482,25 @@ const fusionarPacienteNN = async (idNn, idReal) => {
       { where: { id_paciente: idNn }, transaction }
     );
 
-    // Si el NN tenía los datos verificados, el paciente real también queda verificado.
+    // Si el NN tenía los datos verificados, el paciente real también queda
+    // verificado. Además el paciente real vuelve a quedar activo.
     const nn = await Paciente.findByPk(idNn, { transaction });
     const real = await Paciente.findByPk(idReal, { transaction });
 
-    if (nn && real) {
+    if (real) {
       await real.update(
         {
-          alergias_verificadas: real.alergias_verificadas || nn.alergias_verificadas,
+          estado: true,
+          alergias_verificadas:
+            real.alergias_verificadas || (nn ? nn.alergias_verificadas : false),
           fecha_verificacion_alergias:
-            real.fecha_verificacion_alergias || nn.fecha_verificacion_alergias,
+            real.fecha_verificacion_alergias ||
+            (nn ? nn.fecha_verificacion_alergias : null),
           antecedentes_verificados:
-            real.antecedentes_verificados || nn.antecedentes_verificados,
+            real.antecedentes_verificados || (nn ? nn.antecedentes_verificados : false),
           fecha_verificacion_antecedentes:
-            real.fecha_verificacion_antecedentes || nn.fecha_verificacion_antecedentes,
+            real.fecha_verificacion_antecedentes ||
+            (nn ? nn.fecha_verificacion_antecedentes : null),
         },
         { transaction }
       );
@@ -383,7 +527,7 @@ const validarDatosIdentificacion = (body) => {
   if (apellido.length < 3 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/.test(apellido)) {
     return 'El apellido debe tener al menos 3 caracteres y solo letras.';
   }
-  if (!['Femenino', 'Masculino', 'Otro', 'Sin especificar'].includes(sexo)) {
+  if (!['Femenino', 'Masculino'].includes(sexo)) {
     return 'Seleccioná el sexo del paciente.';
   }
   if (!fecha || Number.isNaN(fecha.getTime())) {
@@ -471,6 +615,17 @@ const identificarPaciente = async (req, res) => {
       if (pacienteExistente.pacientenn) {
         return render({
           error: 'Ese DNI pertenece a otro paciente NN. Verificá los datos.',
+          status: 400,
+        });
+      }
+
+      // No se permite fusionar si el paciente real ya tiene una admisión en uso
+      // o una internación activa: quedarían dos activas al mismo tiempo.
+      const internacionActiva = await internacionActivaDe(pacienteExistente.id_paciente);
+      const admision = await admisionEnUsoDe(pacienteExistente.id_paciente);
+      if (internacionActiva || admision) {
+        return render({
+          error: 'No se puede identificar al paciente: el paciente con ese DNI ya tiene una admisión o internación activa. Resolvela antes de fusionar los registros.',
           status: 400,
         });
       }
