@@ -53,7 +53,7 @@ Estudio.init(
             allowNull: false,
             defaultValue: "solicitado",
             validate: {
-                isIn: [["solicitado", "realizado"]],
+                isIn: [["solicitado", "realizado", "anulado"]],
             },
         },
         fecha_solicitud: {

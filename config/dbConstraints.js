@@ -53,6 +53,20 @@ const agregarCheck = async (tabla, nombre, expresion) => {
   log(`CHECK ${nombre} agregado en ${tabla}`);
 };
 
+const eliminarCheck = async (tabla, nombre) => {
+  if (!(await existeConstraint(tabla, nombre))) return;
+  try {
+    await sequelize.query(`ALTER TABLE \`${tabla}\` DROP CHECK \`${nombre}\``);
+  } catch (error) {
+    await sequelize.query(`ALTER TABLE \`${tabla}\` DROP CONSTRAINT \`${nombre}\``);
+  }
+};
+
+const reemplazarCheck = async (tabla, nombre, expresion) => {
+  await eliminarCheck(tabla, nombre);
+  await agregarCheck(tabla, nombre, expresion);
+};
+
 const agregarUnico = async (tabla, nombre, columnas) => {
   if (await existeIndice(tabla, nombre)) return;
   if (await existeUnicoColumnas(tabla, columnas)) return;
@@ -129,6 +143,13 @@ const aplicarIntegridad = async () => {
     log('internacion.motivo_cancelacion agregada');
   }
 
+  // 3.b Estado de anulación de partes médicos.
+  const columnasParte = await columnasDe('parte_medico');
+  if (!columnasParte.some((c) => c.Field === 'estado')) {
+    await sequelize.query("ALTER TABLE parte_medico ADD COLUMN estado VARCHAR(255) NOT NULL DEFAULT 'activa'");
+    log('parte_medico.estado agregada');
+  }
+
   // 4) Restricciones UNIQUE.
   await agregarUnico('ala', 'uq_ala_nombre', ['nombre_ala']);
   await agregarUnico('habitacion', 'uq_habitacion_ala_nro', ['id_ala', 'nro_habitacion']);
@@ -137,10 +158,12 @@ const aplicarIntegridad = async () => {
   // 5) CHECK constraints.
   await agregarCheck('usuario', 'chk_usuario_rol',
     "rol IN ('admin', 'medico', 'enfermero', 'recepcionista')");
-  await agregarCheck('estudio', 'chk_estudio_estado',
-    "estado IN ('solicitado', 'realizado')");
-  await agregarCheck('indicacion_enfermeria', 'chk_indicacion_estado',
-    "estado IN ('pendiente', 'realizada')");
+  await reemplazarCheck('estudio', 'chk_estudio_estado',
+    "estado IN ('solicitado', 'realizado', 'anulado')");
+  await reemplazarCheck('indicacion_enfermeria', 'chk_indicacion_estado',
+    "estado IN ('pendiente', 'realizada', 'anulada')");
+  await agregarCheck('parte_medico', 'chk_parte_estado',
+    "estado IN ('activa', 'anulada')");
   await agregarCheck('antecedente', 'chk_antecedente_tipo',
     "tipo IN ('Enfermedad', 'Cirugía', 'Otro')");
   await agregarCheck('evaluacion_enfermeria', 'chk_evaluacion_estado',

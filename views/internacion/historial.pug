@@ -226,10 +226,16 @@ block content
     if partesMedicos && partesMedicos.length > 0
       h3(style="border-bottom-color: #2e7d32; color: #2e7d32;") Evaluaciones Médicas
       each parte, index in partesMedicos
-        .parte-card
+        .parte-card(style=parte.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
             span.evaluacion-fecha #{new Date(parte.fecha).toLocaleString('es-AR')}
             span.evaluacion-numero(style="background-color: #2e7d32;") Parte #{partesMedicos.length - index}
+            if parte.estado === 'anulada'
+              span.badge-anulada ANULADA
+            else if usuario && ['admin', 'medico'].includes(usuario.rol)
+              form(method='POST' action=`/personal-medico/partes/${parte.id_parte_medico}/anular` style='display:inline' onsubmit="return confirm('¿Anular este parte y sus indicaciones pendientes?')")
+                input(type='hidden' name='_method' value='PATCH')
+                button.btn-mini-eval.peligro(type='submit') Anular
           .info-group
             span.label Médico:
             span.value #{parte.Medico ? parte.Medico.apellido + ', ' + parte.Medico.nombre : 'No registrado'}
@@ -243,10 +249,17 @@ block content
     if indicaciones && indicaciones.length > 0
       h3(style="border-bottom-color: #6c757d; color: #495057;") Indicaciones de Enfermería
       each indicacion in indicaciones
-        .indicacion-card
+        .indicacion-card(style=indicacion.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
             span.evaluacion-fecha(style="color: #495057;")= new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
-            span.badge-estado(class=(indicacion.estado === 'realizada' ? 'badge-realizada' : 'badge-pendiente'))= indicacion.estado === 'realizada' ? 'Realizada' : 'Pendiente'
+            if indicacion.estado === 'anulada'
+              span.badge-estado(style="background:#ffebee; color:#b71c1c;") Anulada
+            else
+              span.badge-estado(class=(indicacion.estado === 'realizada' ? 'badge-realizada' : 'badge-pendiente'))= indicacion.estado === 'realizada' ? 'Realizada' : 'Pendiente'
+            if indicacion.estado !== 'anulada' && usuario && ['admin', 'medico'].includes(usuario.rol)
+              form(method='POST' action=`/personal-medico/indicaciones/${indicacion.id_indicacion}/anular` style='display:inline' onsubmit="return confirm('¿Anular esta indicación?')")
+                input(type='hidden' name='_method' value='PATCH')
+                button.btn-mini-eval.peligro(type='submit') Anular
           .info-group
             span.label Indicación:
             p.value= indicacion.descripcion
@@ -264,10 +277,17 @@ block content
     if estudios && estudios.length > 0
       h3(style="border-bottom-color: #6c757d; color: #495057;") Estudios
       each estudio in estudios
-        .indicacion-card
+        .indicacion-card(style=estudio.estado === 'anulado' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
             span.evaluacion-fecha(style="color: #495057;")= new Date(estudio.fecha_solicitud).toLocaleString('es-AR')
-            span.badge-estado(class=(estudio.estado === 'realizado' ? 'badge-realizada' : 'badge-pendiente'))= estudio.estado === 'realizado' ? 'Realizado' : 'Solicitado'
+            if estudio.estado === 'anulado'
+              span.badge-estado(style="background:#ffebee; color:#b71c1c;") Anulado
+            else
+              span.badge-estado(class=(estudio.estado === 'realizado' ? 'badge-realizada' : 'badge-pendiente'))= estudio.estado === 'realizado' ? 'Realizado' : 'Solicitado'
+            if estudio.estado !== 'anulado' && usuario && ['admin', 'medico'].includes(usuario.rol)
+              form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/anular` style='display:inline' onsubmit="return confirm('¿Anular este estudio?')")
+                input(type='hidden' name='_method' value='PATCH')
+                button.btn-mini-eval.peligro(type='submit') Anular
           .info-group
             span.label Tipo:
             span.value= estudio.TipoEstudio ? estudio.TipoEstudio.nombre : '—'

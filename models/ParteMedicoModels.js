@@ -54,6 +54,14 @@ ParteMedico.init (
             type: DataTypes.DATE,
             allowNull: false,
         },
+        estado: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            defaultValue: "activa",
+            validate: {
+                isIn: [["activa", "anulada"]],
+            },
+        },
       
     },
     {

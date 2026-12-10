@@ -50,7 +50,7 @@ CREATE TABLE `admision` (
 
 LOCK TABLES `admision` WRITE;
 /*!40000 ALTER TABLE `admision` DISABLE KEYS */;
-INSERT INTO `admision` VALUES (1,1,1,'2026-12-08 17:35:01',1),(2,2,2,'2026-12-09 17:35:01',1),(3,3,3,'2026-12-10 17:35:01',1),(4,4,1,'2026-12-03 17:35:01',1),(5,5,1,'2026-12-07 17:35:01',1),(6,6,2,'2026-12-10 17:35:01',1),(7,7,1,'2026-12-10 17:35:01',1);
+INSERT INTO `admision` VALUES (1,1,1,'2026-12-08 17:50:52',1),(2,2,2,'2026-12-09 17:50:52',1),(3,3,3,'2026-12-10 17:50:52',1),(4,4,1,'2026-12-03 17:50:52',1),(5,5,1,'2026-12-07 17:50:52',1),(6,6,2,'2026-12-10 17:50:52',1),(7,7,1,'2026-12-10 17:50:52',1);
 /*!40000 ALTER TABLE `admision` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -138,7 +138,7 @@ CREATE TABLE `antecedente` (
 
 LOCK TABLES `antecedente` WRITE;
 /*!40000 ALTER TABLE `antecedente` DISABLE KEYS */;
-INSERT INTO `antecedente` VALUES (1,1,'Enfermedad','Asma','2016-12-12 17:35:01','Controlada con inhalador.',1,1,'2026-12-09 17:35:01'),(2,1,'Cirugía','Apendicectomía','2021-06-19 17:35:01','Sin complicaciones.',1,1,'2026-12-09 17:35:01'),(3,2,'Enfermedad','Hipertensión arterial','2022-11-01 17:35:01','En tratamiento.',1,1,'2026-12-09 17:35:01'),(4,4,'Cirugía','Artroplastia de cadera','2025-11-05 17:35:01','Prótesis total.',1,1,'2026-12-08 17:35:01');
+INSERT INTO `antecedente` VALUES (1,1,'Enfermedad','Asma','2016-12-12 17:50:52','Controlada con inhalador.',1,1,'2026-12-09 17:50:52'),(2,1,'Cirugía','Apendicectomía','2021-06-19 17:50:52','Sin complicaciones.',1,1,'2026-12-09 17:50:52'),(3,2,'Enfermedad','Hipertensión arterial','2022-11-01 17:50:52','En tratamiento.',1,1,'2026-12-09 17:50:52'),(4,4,'Cirugía','Artroplastia de cadera','2025-11-05 17:50:52','Prótesis total.',1,1,'2026-12-08 17:50:52');
 /*!40000 ALTER TABLE `antecedente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -172,7 +172,7 @@ CREATE TABLE `antecedente_familiar` (
 
 LOCK TABLES `antecedente_familiar` WRITE;
 /*!40000 ALTER TABLE `antecedente_familiar` DISABLE KEYS */;
-INSERT INTO `antecedente_familiar` VALUES (1,1,'Madre','Hipertensión','Diagnosticada a los 60 años.',1,1,'2026-12-09 17:35:01'),(2,2,'Padre','Diabetes tipo 2','En tratamiento con insulina.',1,1,'2026-12-09 17:35:01'),(3,3,'Abuela','Diabetes tipo 2','Sin datos adicionales.',1,1,'2026-12-09 17:35:01');
+INSERT INTO `antecedente_familiar` VALUES (1,1,'Madre','Hipertensión','Diagnosticada a los 60 años.',1,1,'2026-12-09 17:50:52'),(2,2,'Padre','Diabetes tipo 2','En tratamiento con insulina.',1,1,'2026-12-09 17:50:52'),(3,3,'Abuela','Diabetes tipo 2','Sin datos adicionales.',1,1,'2026-12-09 17:50:52');
 /*!40000 ALTER TABLE `antecedente_familiar` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -285,7 +285,7 @@ CREATE TABLE `cuidado_paciente` (
 
 LOCK TABLES `cuidado_paciente` WRITE;
 /*!40000 ALTER TABLE `cuidado_paciente` DISABLE KEYS */;
-INSERT INTO `cuidado_paciente` VALUES (1,'Control de signos vitales','2026-12-10 17:35:01'),(2,'Administración de medicación','2026-12-10 17:35:01'),(3,'Higiene y confort del paciente','2026-12-10 17:35:01'),(4,'Curaciones y control de heridas','2026-12-10 17:35:01'),(5,'Oxigenoterapia','2026-12-10 17:35:01'),(6,'Control de glucemia','2026-12-10 17:35:01'),(7,'Movilización y cambios de posición','2026-12-10 17:35:01'),(8,'Control de ingesta y diuresis','2026-12-10 17:35:01');
+INSERT INTO `cuidado_paciente` VALUES (1,'Control de signos vitales','2026-12-10 17:50:52'),(2,'Administración de medicación','2026-12-10 17:50:52'),(3,'Higiene y confort del paciente','2026-12-10 17:50:52'),(4,'Curaciones y control de heridas','2026-12-10 17:50:52'),(5,'Oxigenoterapia','2026-12-10 17:50:52'),(6,'Control de glucemia','2026-12-10 17:50:52'),(7,'Movilización y cambios de posición','2026-12-10 17:50:52'),(8,'Control de ingesta y diuresis','2026-12-10 17:50:52');
 /*!40000 ALTER TABLE `cuidado_paciente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -394,7 +394,7 @@ CREATE TABLE `estudio` (
   CONSTRAINT `estudio_ibfk_1` FOREIGN KEY (`id_internacion`) REFERENCES `internacion` (`id_internacion`) ON DELETE CASCADE,
   CONSTRAINT `estudio_ibfk_2` FOREIGN KEY (`id_tipo_estudio`) REFERENCES `tipo_estudio` (`id_tipo_estudio`) ON DELETE RESTRICT,
   CONSTRAINT `estudio_ibfk_3` FOREIGN KEY (`id_medico`) REFERENCES `medico` (`id_medico`) ON DELETE RESTRICT,
-  CONSTRAINT `chk_estudio_estado` CHECK ((`estado` in (_utf8mb4'solicitado',_utf8mb4'realizado')))
+  CONSTRAINT `chk_estudio_estado` CHECK ((`estado` in (_utf8mb4'solicitado',_utf8mb4'realizado',_utf8mb4'anulado')))
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -404,7 +404,7 @@ CREATE TABLE `estudio` (
 
 LOCK TABLES `estudio` WRITE;
 /*!40000 ALTER TABLE `estudio` DISABLE KEYS */;
-INSERT INTO `estudio` VALUES (1,1,1,1,'Hemograma completo','Leucocitosis','realizado','2026-12-08 17:35:01','2026-12-08 17:35:01'),(2,2,2,1,'Radiografía de tórax',NULL,'solicitado','2026-12-09 17:35:01',NULL),(3,4,4,1,'Tomografía de tórax','Infiltrado bilateral','realizado','2026-12-07 17:35:01','2026-12-08 17:35:01');
+INSERT INTO `estudio` VALUES (1,1,1,1,'Hemograma completo','Leucocitosis','realizado','2026-12-08 17:50:52','2026-12-08 17:50:52'),(2,2,2,1,'Radiografía de tórax',NULL,'solicitado','2026-12-09 17:50:52',NULL),(3,4,4,1,'Tomografía de tórax','Infiltrado bilateral','realizado','2026-12-07 17:50:52','2026-12-08 17:50:52');
 /*!40000 ALTER TABLE `estudio` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -452,7 +452,7 @@ CREATE TABLE `evaluacion_enfermeria` (
 
 LOCK TABLES `evaluacion_enfermeria` WRITE;
 /*!40000 ALTER TABLE `evaluacion_enfermeria` DISABLE KEYS */;
-INSERT INTO `evaluacion_enfermeria` VALUES (1,1,1,1,'Dolor abdominal y fiebre','120/80',88,18,38.2,'Control de signos vitales cada 4 horas','Paciente estable, dolor controlado.','activa',NULL,NULL,NULL,'2026-12-08 17:35:01'),(2,1,2,5,'Tos y dificultad respiratoria','130/85',92,24,37.8,'Oxigenoterapia y control de saturación','Requiere oxígeno suplementario.','activa',NULL,NULL,NULL,'2026-12-09 17:35:01'),(3,1,4,1,'Fiebre y malestar general','118/76',84,20,38.5,'Hidratación y control de signos vitales','Paciente con COVID-19.','activa',NULL,NULL,NULL,'2026-12-07 17:35:01'),(4,2,4,2,'Mejoría de la fiebre','120/80',80,18,37.1,'Continuar hidratación y control','Evolución favorable.','activa',NULL,NULL,NULL,'2026-12-09 17:35:01'),(5,1,5,4,'Dolor postoperatorio','125/82',86,18,36.9,'Curaciones y analgesia','Pendiente de evaluación médica.','activa',NULL,NULL,NULL,'2026-12-10 17:35:01');
+INSERT INTO `evaluacion_enfermeria` VALUES (1,1,1,1,'Dolor abdominal y fiebre','120/80',88,18,38.2,'Control de signos vitales cada 4 horas','Paciente estable, dolor controlado.','activa',NULL,NULL,NULL,'2026-12-08 17:50:52'),(2,1,2,5,'Tos y dificultad respiratoria','130/85',92,24,37.8,'Oxigenoterapia y control de saturación','Requiere oxígeno suplementario.','activa',NULL,NULL,NULL,'2026-12-09 17:50:52'),(3,1,4,1,'Fiebre y malestar general','118/76',84,20,38.5,'Hidratación y control de signos vitales','Paciente con COVID-19.','activa',NULL,NULL,NULL,'2026-12-07 17:50:52'),(4,2,4,2,'Mejoría de la fiebre','120/80',80,18,37.1,'Continuar hidratación y control','Evolución favorable.','activa',NULL,NULL,NULL,'2026-12-09 17:50:52'),(5,1,5,4,'Dolor postoperatorio','125/82',86,18,36.9,'Curaciones y analgesia','Pendiente de evaluación médica.','activa',NULL,NULL,NULL,'2026-12-10 17:50:52');
 /*!40000 ALTER TABLE `evaluacion_enfermeria` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -536,7 +536,7 @@ CREATE TABLE `indicacion_enfermeria` (
   CONSTRAINT `indicacion_enfermeria_ibfk_1` FOREIGN KEY (`id_internacion`) REFERENCES `internacion` (`id_internacion`) ON DELETE CASCADE,
   CONSTRAINT `indicacion_enfermeria_ibfk_2` FOREIGN KEY (`id_parte_medico`) REFERENCES `parte_medico` (`id_parte_medico`) ON DELETE CASCADE,
   CONSTRAINT `indicacion_enfermeria_ibfk_3` FOREIGN KEY (`id_enfermero`) REFERENCES `enfermero` (`id_enfermero`) ON DELETE SET NULL,
-  CONSTRAINT `chk_indicacion_estado` CHECK ((`estado` in (_utf8mb4'pendiente',_utf8mb4'realizada')))
+  CONSTRAINT `chk_indicacion_estado` CHECK ((`estado` in (_utf8mb4'pendiente',_utf8mb4'realizada',_utf8mb4'anulada')))
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -546,7 +546,7 @@ CREATE TABLE `indicacion_enfermeria` (
 
 LOCK TABLES `indicacion_enfermeria` WRITE;
 /*!40000 ALTER TABLE `indicacion_enfermeria` DISABLE KEYS */;
-INSERT INTO `indicacion_enfermeria` VALUES (1,1,1,'Cirugía y antibióticos','realizada','2026-12-08 17:35:01','2026-12-08 17:35:01',1),(2,2,2,'Antibióticos y oxígeno','pendiente','2026-12-09 17:35:01',NULL,NULL),(3,3,3,'Analgesia y reposo','realizada','2026-12-04 17:35:01','2026-12-05 17:35:01',1),(4,4,4,'Hidratación y control de signos vitales','realizada','2026-12-07 17:35:01','2026-12-07 17:35:01',1),(5,4,5,'Alta progresiva y control ambulatorio','pendiente','2026-12-09 17:35:01',NULL,NULL);
+INSERT INTO `indicacion_enfermeria` VALUES (1,1,1,'Cirugía y antibióticos','realizada','2026-12-08 17:50:52','2026-12-08 17:50:52',1),(2,2,2,'Antibióticos y oxígeno','pendiente','2026-12-09 17:50:52',NULL,NULL),(3,3,3,'Analgesia y reposo','realizada','2026-12-04 17:50:52','2026-12-05 17:50:52',1),(4,4,4,'Hidratación y control de signos vitales','realizada','2026-12-07 17:50:52','2026-12-07 17:50:52',1),(5,4,5,'Alta progresiva y control ambulatorio','pendiente','2026-12-09 17:50:52',NULL,NULL);
 /*!40000 ALTER TABLE `indicacion_enfermeria` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -586,7 +586,7 @@ CREATE TABLE `internacion` (
 
 LOCK TABLES `internacion` WRITE;
 /*!40000 ALTER TABLE `internacion` DISABLE KEYS */;
-INSERT INTO `internacion` VALUES (1,1,1,4,'2026-12-08 17:35:01',NULL,NULL,NULL,NULL,NULL,1),(2,2,2,2,'2026-12-09 17:35:01',NULL,NULL,NULL,NULL,NULL,1),(3,4,4,5,'2026-12-03 17:35:01','2026-12-09 17:35:01','Reposo relativo y control de herida quirúrgica.','Analgésicos cada 8 horas por 5 días.','Control por consultorio en 7 días.',NULL,0),(4,3,5,9,'2026-12-07 17:35:01',NULL,NULL,NULL,NULL,NULL,1),(5,5,6,1,'2026-12-10 17:35:01',NULL,NULL,NULL,NULL,NULL,1);
+INSERT INTO `internacion` VALUES (1,1,1,4,'2026-12-08 17:50:52',NULL,NULL,NULL,NULL,NULL,1),(2,2,2,2,'2026-12-09 17:50:52',NULL,NULL,NULL,NULL,NULL,1),(3,4,4,5,'2026-12-03 17:50:52','2026-12-09 17:50:52','Reposo relativo y control de herida quirúrgica.','Analgésicos cada 8 horas por 5 días.','Control por consultorio en 7 días.',NULL,0),(4,3,5,9,'2026-12-07 17:50:52',NULL,NULL,NULL,NULL,NULL,1),(5,5,6,1,'2026-12-10 17:50:52',NULL,NULL,NULL,NULL,NULL,1);
 /*!40000 ALTER TABLE `internacion` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -622,7 +622,7 @@ CREATE TABLE `medicamento_paciente` (
 
 LOCK TABLES `medicamento_paciente` WRITE;
 /*!40000 ALTER TABLE `medicamento_paciente` DISABLE KEYS */;
-INSERT INTO `medicamento_paciente` VALUES (1,1,'Salbutamol','100 mcg','Según necesidad','2016-12-12 17:35:01',NULL,1,1,'2026-12-09 17:35:01'),(2,2,'Enalapril','10 mg','Cada 12 horas','2022-11-01 17:35:01',NULL,1,1,'2026-12-09 17:35:01');
+INSERT INTO `medicamento_paciente` VALUES (1,1,'Salbutamol','100 mcg','Según necesidad','2016-12-12 17:50:52',NULL,1,1,'2026-12-09 17:50:52'),(2,2,'Enalapril','10 mg','Cada 12 horas','2022-11-01 17:50:52',NULL,1,1,'2026-12-09 17:50:52');
 /*!40000 ALTER TABLE `medicamento_paciente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -750,7 +750,7 @@ CREATE TABLE `paciente` (
 
 LOCK TABLES `paciente` WRITE;
 /*!40000 ALTER TABLE `paciente` DISABLE KEYS */;
-INSERT INTO `paciente` VALUES (1,1,'Sofía','Martínez','Femenino','11223344',60,165,'1992-08-15','Av. Illia 500','1144556677',1,0,1,'2026-12-09 17:35:01',1,'2026-12-09 17:35:01'),(2,2,'Lucas','Fernández','Masculino','22334455',75,178,'1988-03-10','Calle España 245','1133221100',1,0,1,'2026-12-09 17:35:01',1,'2026-12-09 17:35:01'),(3,3,'Valentina','López','Femenino','33445566',65,170,'1995-12-20','B° Jardín 123','1177889900',1,0,0,NULL,0,NULL),(4,4,'Martín','González','Masculino','44556677',85,180,'1975-07-04','Calle Mitre 456','1155667788',1,0,1,'2026-12-08 17:35:01',1,'2026-12-09 17:35:01'),(5,5,'Camila','Rojas','Femenino','55667788',55,160,'2000-01-30','Av. Perón 789','1166778899',1,0,1,'2026-12-09 17:35:01',1,'2026-12-09 17:35:01'),(6,NULL,'Ignacio','Pérez','Masculino','66778899',70,175,'1999-09-09','Mi casa','1199887766',1,0,0,NULL,0,NULL),(7,NULL,'NN','NN','Sin especificar','NN-DEMO-001',NULL,NULL,'2026-12-10','Desconocida','0000000000',1,1,0,NULL,0,NULL);
+INSERT INTO `paciente` VALUES (1,1,'Sofía','Martínez','Femenino','11223344',60,165,'1992-08-15','Av. Illia 500','1144556677',1,0,1,'2026-12-09 17:50:52',1,'2026-12-09 17:50:52'),(2,2,'Lucas','Fernández','Masculino','22334455',75,178,'1988-03-10','Calle España 245','1133221100',1,0,1,'2026-12-09 17:50:52',1,'2026-12-09 17:50:52'),(3,3,'Valentina','López','Femenino','33445566',65,170,'1995-12-20','B° Jardín 123','1177889900',1,0,0,NULL,0,NULL),(4,4,'Martín','González','Masculino','44556677',85,180,'1975-07-04','Calle Mitre 456','1155667788',1,0,1,'2026-12-08 17:50:52',1,'2026-12-09 17:50:52'),(5,5,'Camila','Rojas','Femenino','55667788',55,160,'2000-01-30','Av. Perón 789','1166778899',1,0,1,'2026-12-09 17:50:52',1,'2026-12-09 17:50:52'),(6,NULL,'Ignacio','Pérez','Masculino','66778899',70,175,'1999-09-09','Mi casa','1199887766',1,0,0,NULL,0,NULL),(7,NULL,'NN','NN','Sin especificar','NN-DEMO-001',NULL,NULL,'2026-12-10','Desconocida','0000000000',1,1,0,NULL,0,NULL);
 /*!40000 ALTER TABLE `paciente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -786,7 +786,7 @@ CREATE TABLE `paciente_alergia` (
 
 LOCK TABLES `paciente_alergia` WRITE;
 /*!40000 ALTER TABLE `paciente_alergia` DISABLE KEYS */;
-INSERT INTO `paciente_alergia` VALUES (1,1,1,NULL,NULL,'2026-12-09 17:35:01',1,1),(2,1,10,NULL,NULL,'2026-12-09 17:35:01',1,1),(3,4,11,NULL,NULL,'2026-12-08 17:35:01',1,1);
+INSERT INTO `paciente_alergia` VALUES (1,1,1,NULL,NULL,'2026-12-09 17:50:52',1,1),(2,1,10,NULL,NULL,'2026-12-09 17:50:52',1,1),(3,4,11,NULL,NULL,'2026-12-08 17:50:52',1,1);
 /*!40000 ALTER TABLE `paciente_alergia` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -804,6 +804,7 @@ CREATE TABLE `parte_medico` (
   `id_diagnostico` int NOT NULL,
   `id_tratamiento` int NOT NULL,
   `fecha` datetime NOT NULL,
+  `estado` varchar(255) NOT NULL DEFAULT 'activa',
   PRIMARY KEY (`id_parte_medico`),
   KEY `id_internacion` (`id_internacion`),
   KEY `id_medico` (`id_medico`),
@@ -812,7 +813,8 @@ CREATE TABLE `parte_medico` (
   CONSTRAINT `parte_medico_ibfk_1` FOREIGN KEY (`id_internacion`) REFERENCES `internacion` (`id_internacion`) ON DELETE CASCADE,
   CONSTRAINT `parte_medico_ibfk_2` FOREIGN KEY (`id_medico`) REFERENCES `medico` (`id_medico`) ON DELETE RESTRICT,
   CONSTRAINT `parte_medico_ibfk_3` FOREIGN KEY (`id_diagnostico`) REFERENCES `diagnostico` (`id_diagnostico`) ON DELETE RESTRICT,
-  CONSTRAINT `parte_medico_ibfk_4` FOREIGN KEY (`id_tratamiento`) REFERENCES `tratamiento` (`id_tratamiento`) ON DELETE RESTRICT
+  CONSTRAINT `parte_medico_ibfk_4` FOREIGN KEY (`id_tratamiento`) REFERENCES `tratamiento` (`id_tratamiento`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_parte_estado` CHECK ((`estado` in (_utf8mb4'activa',_utf8mb4'anulada')))
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -822,7 +824,7 @@ CREATE TABLE `parte_medico` (
 
 LOCK TABLES `parte_medico` WRITE;
 /*!40000 ALTER TABLE `parte_medico` DISABLE KEYS */;
-INSERT INTO `parte_medico` VALUES (1,1,1,1,1,'2026-12-08 17:35:01'),(2,2,1,2,2,'2026-12-09 17:35:01'),(3,3,3,4,4,'2026-12-04 17:35:01'),(4,4,1,3,3,'2026-12-07 17:35:01'),(5,4,1,5,5,'2026-12-09 17:35:01');
+INSERT INTO `parte_medico` VALUES (1,1,1,1,1,'2026-12-08 17:50:52','activa'),(2,2,1,2,2,'2026-12-09 17:50:52','activa'),(3,3,3,4,4,'2026-12-04 17:50:52','activa'),(4,4,1,3,3,'2026-12-07 17:50:52','activa'),(5,4,1,5,5,'2026-12-09 17:50:52','activa');
 /*!40000 ALTER TABLE `parte_medico` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -966,7 +968,7 @@ CREATE TABLE `usuario` (
 
 LOCK TABLES `usuario` WRITE;
 /*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
-INSERT INTO `usuario` VALUES (1,'admin@admin.com','$2b$10$bxVgXLvUYexk/ljyUvbTK.yeCp7ewPNd.qb89IEhrTanMieZ/atBS','admin',0,NULL,NULL,NULL,1),(2,'medico@medico.com','$2b$10$FXf7dkqdkIzgM.vNCmlc7O.AOsVPC6kENYKnvaeyTY3eMpUT0UBhG','medico',0,1,NULL,NULL,1),(3,'enfermero@enfermero.com','$2b$10$XEjQwR.vGRs39NfvjBPVY.8mTpsGwiqxmI8OD/hF9SlhQNPag39Vy','enfermero',0,NULL,1,NULL,1),(4,'recep@recep.com','$2b$10$71fjLAxDVSd1LdO07pMSieDhcO.2tuBgXsJqneuQ65neFnTMqaDcm','recepcionista',0,NULL,NULL,1,1);
+INSERT INTO `usuario` VALUES (1,'admin@admin.com','$2b$10$xam1UG0L9oQlbZMKZH29AeYkjwgnTfDzAouZg.k/ET4BvEDhTmdcW','admin',0,NULL,NULL,NULL,1),(2,'medico@medico.com','$2b$10$0nmEvHe7M63gOAFXwl1iI.c96eVgDOvkFqe0VBFdGM6G6lQs6qyLK','medico',0,1,NULL,NULL,1),(3,'enfermero@enfermero.com','$2b$10$Yqo4nV1WlHLcpEButipHKO.Iee5Glr6SrED0x9uDxLX7dXSOM8TIu','enfermero',0,NULL,1,NULL,1),(4,'recep@recep.com','$2b$10$vO4fg9qPH7h1ovXhFQEO1.Xq7WSzWGIfjIcAmY2Uq.U5Dmjwi3L8O','recepcionista',0,NULL,NULL,1,1);
 /*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -979,4 +981,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-10 14:35:06
+-- Dump completed on 2026-12-10 14:50:59

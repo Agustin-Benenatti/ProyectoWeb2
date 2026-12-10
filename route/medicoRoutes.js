@@ -14,5 +14,8 @@ router.post('/evaluar/:id_internacion', medicoController.guardarEvaluacionMedica
 // Estudios diagnósticos
 router.post('/estudios/:id_internacion', medicoController.crearEstudio);
 router.post('/estudios/:id_estudio/resultado', medicoController.registrarResultadoEstudio);
+router.patch('/estudios/:id/anular', medicoController.anularEstudio);
+router.patch('/partes/:id/anular', medicoController.anularParte);
+router.patch('/indicaciones/:id/anular', medicoController.anularIndicacion);
 
 module.exports = router;

@@ -47,7 +47,7 @@ const obtenerInternacionesConEvaluaciones = async () => {
   });
 
   const partes = await ParteMedico.findAll({
-    where: { id_internacion: ids },
+    where: { id_internacion: ids, estado: 'activa' },
     include: [
       { model: Medico },
       { model: Diagnostico },
@@ -363,11 +363,71 @@ const registrarResultadoEstudio = async (req, res) => {
   }
 };
 
+// Anula un parte médico y sus indicaciones pendientes.
+const anularParte = async (req, res) => {
+  try {
+    const parte = await ParteMedico.findByPk(req.params.id);
+    if (!parte) return res.status(404).send('Parte médico no encontrado');
+
+    if (parte.estado !== 'anulada') {
+      await sequelize.transaction(async (transaction) => {
+        await parte.update({ estado: 'anulada' }, { transaction });
+        await IndicacionEnfermeria.update(
+          { estado: 'anulada' },
+          { where: { id_parte_medico: parte.id_parte_medico, estado: 'pendiente' }, transaction }
+        );
+      });
+    }
+
+    res.redirect(`/internacion/historial/${parte.id_internacion}?mensajeExito=${encodeURIComponent('Parte médico anulado.')}`);
+  } catch (error) {
+    console.error('Error al anular el parte médico:', error);
+    res.status(500).send('Error al anular el parte médico');
+  }
+};
+
+// Anula un estudio solicitado.
+const anularEstudio = async (req, res) => {
+  try {
+    const estudio = await Estudio.findByPk(req.params.id);
+    if (!estudio) return res.status(404).send('Estudio no encontrado');
+
+    if (estudio.estado !== 'anulado') {
+      await estudio.update({ estado: 'anulado' });
+    }
+
+    res.redirect(`/personal-medico/evaluar/${estudio.id_internacion}?estudioExito=1`);
+  } catch (error) {
+    console.error('Error al anular el estudio:', error);
+    res.status(500).send('Error al anular el estudio');
+  }
+};
+
+// Anula una indicación cargada por error.
+const anularIndicacion = async (req, res) => {
+  try {
+    const indicacion = await IndicacionEnfermeria.findByPk(req.params.id);
+    if (!indicacion) return res.status(404).send('Indicación no encontrada');
+
+    if (indicacion.estado !== 'anulada') {
+      await indicacion.update({ estado: 'anulada' });
+    }
+
+    res.redirect(`/internacion/historial/${indicacion.id_internacion}?mensajeExito=${encodeURIComponent('Indicación anulada.')}`);
+  } catch (error) {
+    console.error('Error al anular la indicación:', error);
+    res.status(500).send('Error al anular la indicación');
+  }
+};
+
 module.exports = {
   mostrarPanelMedico,
   mostrarFormularioEvaluacion,
   guardarEvaluacionMedica,
   crearEstudio,
   registrarResultadoEstudio,
+  anularParte,
+  anularEstudio,
+  anularIndicacion,
   obtenerInternacionesConEvaluaciones,
 };

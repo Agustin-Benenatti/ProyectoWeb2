@@ -183,18 +183,27 @@ block content
                 td= estudio.TipoEstudio ? estudio.TipoEstudio.nombre : '—'
                 td= estudio.descripcion
                 td
-                  if estudio.estado === 'realizado'
+                  if estudio.estado === 'anulado'
+                    span.estudio-estado(style="background:#ffebee; color:#b71c1c;") Anulado
+                  else if estudio.estado === 'realizado'
                     span.estudio-estado.estudio-realizado Realizado
                   else
                     span.estudio-estado.estudio-solicitado Solicitado
                 td= new Date(estudio.fecha_solicitud).toLocaleString('es-AR')
                 td
-                  if estudio.resultado
-                    = estudio.resultado
+                  if estudio.estado === 'anulado'
+                    span(style="color:#b71c1c; font-weight:600;") Estudio anulado
                   else
-                    form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/resultado`)
-                      textarea.form-control(name='resultado' rows='2' required placeholder='Resultado...' style='margin-bottom:6px;')
-                      button.btn.btn-primary(type='submit') Registrar resultado
+                    if estudio.resultado
+                      = estudio.resultado
+                    else
+                      form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/resultado`)
+                        textarea.form-control(name='resultado' rows='2' required placeholder='Resultado...' style='margin-bottom:6px;')
+                        button.btn.btn-primary(type='submit') Registrar resultado
+                    if usuario && ['admin', 'medico'].includes(usuario.rol)
+                      form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/anular` style='margin-top:6px;' onsubmit="return confirm('¿Anular este estudio?')")
+                        input(type='hidden' name='_method' value='PATCH')
+                        button(type='submit' style='background:#d32f2f; color:#fff; border:none; border-radius:4px; padding:5px 10px; font-size:12px; cursor:pointer;') Anular estudio
     else
       p(style="color:#777;") No hay estudios solicitados para esta internación.
 
@@ -217,7 +226,13 @@ block content
     if partes && partes.length > 0
       h2 Evoluciones anteriores
       each parte in partes
-        .parte-card
+        .parte-card(style=parte.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
+          if parte.estado === 'anulada'
+            div(style="color:#b71c1c; font-weight:700; margin-bottom:8px;") PARTE ANULADO
+          else if usuario && ['admin', 'medico'].includes(usuario.rol)
+            form(method='POST' action=`/personal-medico/partes/${parte.id_parte_medico}/anular` style='text-align:right; margin-bottom:8px;' onsubmit="return confirm('¿Anular este parte médico y sus indicaciones pendientes?')")
+              input(type='hidden' name='_method' value='PATCH')
+              button(type='submit' style='background:#d32f2f; color:#fff; border:none; border-radius:4px; padding:5px 10px; font-size:12px; cursor:pointer;') Anular parte
           .info-group
             span.label Fecha:
             span.value= new Date(parte.fecha).toLocaleString('es-AR')

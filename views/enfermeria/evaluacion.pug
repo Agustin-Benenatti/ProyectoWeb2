@@ -122,6 +122,10 @@ block content
         label(for="temperatura") Temperatura (°C):
         input#temperatura.form-control(type="number" step="0.1" name="temperatura" placeholder="36.5")
 
+      .form-group
+        label(for="observaciones") Aspecto general y observaciones:
+        textarea#observaciones.form-control(name="observaciones" rows="3" placeholder="Color de piel, respuesta a estímulos, estado general, observaciones...")
+
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Alergias
 
       if alergiasPaciente && alergiasPaciente.length > 0
@@ -251,8 +255,8 @@ block content
             option(value=cuidado.id_cuidado_paciente) #{cuidado.descripcion}
 
       .form-group
-        label(for="plan_cuidados") Detalles adicionales (Opcional):
-        textarea#plan_cuidados.form-control(name="plan_cuidados" rows="3" placeholder="Escriba aquí notas, dosificación o detalles específicos...")
+        label(for="plan_cuidados") Plan de cuidados:
+        textarea#plan_cuidados.form-control(name="plan_cuidados" rows="3" required placeholder="Escriba el plan de cuidados, dosificación o detalles específicos...")
 
       .form-group(style="margin-top: 30px;")
         button.btn.btn-primary(type="submit") Guardar Evaluación

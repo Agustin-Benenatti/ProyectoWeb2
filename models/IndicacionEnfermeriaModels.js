@@ -40,7 +40,7 @@ IndicacionEnfermeria.init(
             allowNull: false,
             defaultValue: "pendiente",
             validate: {
-                isIn: [["pendiente", "realizada"]],
+                isIn: [["pendiente", "realizada", "anulada"]],
             },
         },
         fecha_indicacion: {

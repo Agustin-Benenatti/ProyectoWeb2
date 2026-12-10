@@ -22,34 +22,6 @@ const { obtenerAlergiasPaciente } = require('../utils/alergias');
 const { obtenerAntecedentesPaciente } = require('../utils/antecedentes');
 const sequelize = require('../config/db');
 
-const mostrarPanelInternacion = async (req, res) => {
-  try {
-    const pacientes = await Admision.findAll({
-      include: [
-        {
-          model: Paciente,
-          include: [ObraSocial]
-        },
-        TipoAdmision
-      ],
-      where: {
-        estado: true
-      }
-    });
-
-    const mensajeExito = req.query.mensajeExito || null;
-
-    res.render('internacion/lista', {
-      pacientes,
-      mensajeExito,
-      mainClass: ''
-    });
-  } catch (error) {
-    console.error('Error al cargar el panel de internación:', error);
-    res.status(500).send('Error al mostrar la internación');
-  }
-};
-
 // Carga los datos necesarios para renderizar el formulario de internación.
 const cargarDatosFormularioInternacion = async (id_admision, id_ala = null, nro_habitacion = null) => {
   const admision = await Admision.findByPk(id_admision, {
@@ -759,7 +731,6 @@ const mostrarHistorialEnfermeria = async (req, res) => {
 module.exports = {
   mostrarFormularioInternacion,
   crearInternacion,
-  mostrarPanelInternacion,
   mostrarListaInternacion,
   mostrarFormularioAlta,
   darAltaInternacion,

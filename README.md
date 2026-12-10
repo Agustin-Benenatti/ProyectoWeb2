@@ -206,6 +206,7 @@ El sistema redirige a cada usuario a su panel según el rol. Los usuarios creado
     - Antecedentes familiares.
   - Contacto de emergencia (visualización).
 - Las evaluaciones **no borran** los datos existentes: muestran lo registrado y permiten sumar datos nuevos.
+- **Aspecto general y observaciones** en la evaluación inicial.
 - **Editar** y **anular** evaluaciones (baja lógica con motivo y fecha).
 - Indicaciones médicas pendientes y realizadas.
 - Historial de evaluaciones con estado activa/anulada.
@@ -215,6 +216,7 @@ El sistema redirige a cada usuario a su panel según el rol. Los usuarios creado
 - Panel de pacientes pendientes de evaluación y en seguimiento.
 - Evoluciones médicas múltiples con diagnóstico y tratamiento.
 - **Estudios diagnósticos**: solicitud, resultado y estado.
+- **Anulación** de evoluciones, estudios e indicaciones cargadas por error.
 - Generación automática de indicaciones para enfermería.
 - Historial de la internación y del paciente.
 
@@ -249,6 +251,7 @@ El sistema redirige a cada usuario a su panel según el rol. Los usuarios creado
 - FKs de catálogos con `RESTRICT` y obra social con `SET NULL`, para no borrar historia clínica al eliminar un catálogo.
 - `paciente.fecha_nacimiento` como `DATE`.
 - `config/dbConstraints.js` aplica tipos, únicos, CHECKs y reglas de FK; `config/dbSync.js` lo ejecuta después del `sync`.
+- La tabla `historial_medico` se conserva como estructura reservada; el flujo principal usa `admision`, `internacion`, `evaluacion_enfermeria` y `parte_medico`.
 - Tablas catálogo: tipos de admisión, obras sociales, motivos, alas, cuidados, alergias, tipos de estudio, especializaciones.
 - Tablas intermedias para relaciones muchos-a-muchos:
   - `paciente_alergia`
@@ -426,6 +429,9 @@ ProyectoWeb2/
 | POST | `/personal-medico/evaluar/:id_internacion` | Guardar evolución |
 | POST | `/personal-medico/estudios/:id_internacion` | Solicitar estudio |
 | POST | `/personal-medico/estudios/:id_estudio/resultado` | Registrar resultado |
+| PATCH | `/personal-medico/estudios/:id/anular` | Anular estudio |
+| PATCH | `/personal-medico/partes/:id/anular` | Anular evolución médica |
+| PATCH | `/personal-medico/indicaciones/:id/anular` | Anular indicación |
 
 ### Habitaciones e historial
 
@@ -468,6 +474,7 @@ ProyectoWeb2/
 | La fecha de admisión siempre era hoy | Se hizo editable con fecha y hora, y las futuras se muestran como **Programadas**. |
 | Las alergias y antecedentes se volvían a pedir en cada internación | Se centralizaron en la ficha clínica del paciente; la evaluación ahora solo suma datos nuevos y no borra los existentes. |
 | No se podían editar ni anular evaluaciones | Se agregaron edición y baja lógica con motivo y fecha. |
+| No se podían corregir evoluciones, estudios o indicaciones | Se agregó anulación lógica; al anular un parte también se anulan sus indicaciones pendientes. |
 | Los botones Modificar/Eliminar de habitaciones no funcionaban | Se implementó el CRUD de habitaciones y camas solo para admin. |
 | El DNI con puntos no se encontraba en la búsqueda | Se normaliza con `REPLACE` y se valida el duplicado ignorando puntos. |
 | Un error de validación al editar paciente rompía la vista | Se corrigió el middleware y la vista devuelve 400 conservando el id. |
