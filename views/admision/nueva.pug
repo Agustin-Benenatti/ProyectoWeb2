@@ -159,24 +159,24 @@ block content
 
             button(type="submit") Guardar Admisión
       else
-        if dni
+        form(action="/admision/buscar-paciente" method="POST")
+          .form-group
+            label(for="dni") Buscar por DNI:
+            input#dni(type="text" name="dni" required placeholder="Ej: 30123456" value=dni title="El DNI debe tener entre 7 y 10 dígitos")
+          button(type="submit") Buscar Paciente
+
+        if ofrecerRegistro
           a.btn-success(href=`/pacientes/crear?dni=${dni}`) Cargar nuevo paciente
-        else
-          form(action="/admision/buscar-paciente" method="POST")
-            .form-group
-              label(for="dni") Buscar por DNI:
-              input#dni(type="text" name="dni" required placeholder="Ej: 30123456" title="El DNI debe tener entre 7 y 10 dígitos")
-            button(type="submit") Buscar Paciente
 
   script.
-    // Hace que el mensaje desaparezca a los 3 segundos
+    // Hace que los mensajes de éxito desaparezcan a los 3 segundos.
+    // Los mensajes de error/aviso quedan visibles para poder corregir.
     setTimeout(() => {
-      const alert = document.querySelector('.alert');
-      if (alert) {
-        alert.style.transition = 'opacity 0.5s ease-out';
-        alert.style.opacity = '0';
-        setTimeout(() => alert.remove(), 500);
-      }
+      document.querySelectorAll('.alert-success').forEach((alerta) => {
+        alerta.style.transition = 'opacity 0.5s ease-out';
+        alerta.style.opacity = '0';
+        setTimeout(() => alerta.remove(), 500);
+      });
     }, 3000);
 
     // Validación del campo DNI

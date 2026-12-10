@@ -53,7 +53,14 @@ const buscarPaciente = async (req, res) => {
     if (paciente) {
       if (paciente.estado !== true) {
         const mensaje = `El paciente existe pero está inactivo. No se puede generar una admisión.`;
-        return res.render('admision/nueva', { mainClass: '', mensaje, tiposAdmision, paciente });
+        return res.render('admision/nueva', {
+          mainClass: '',
+          mensaje,
+          tiposAdmision,
+          paciente,
+          dni: paciente.dni,
+          ofrecerRegistro: false,
+        });
       }
 
       const admisionEnUso = await admisionEnUsoDe(paciente.id_paciente);
@@ -62,14 +69,15 @@ const buscarPaciente = async (req, res) => {
           mainClass: '',
           mensaje: mensajeAdmisionEnUso(admisionEnUso),
           tiposAdmision,
-          dni,
+          dni: paciente.dni,
+          ofrecerRegistro: false,
         });
       }
 
       return res.render('admision/nueva', { mainClass: '', paciente, tiposAdmision });
     } else {
       const mensaje = `Paciente no encontrado. ¿Desea registrarlo?`;
-      res.render('admision/nueva', { mainClass: '', mensaje, tiposAdmision, dni });
+      res.render('admision/nueva', { mainClass: '', mensaje, tiposAdmision, dni, ofrecerRegistro: true });
     }
   } catch (error) {
     console.error('Error al buscar paciente:', error);
@@ -84,14 +92,15 @@ const crearAdmision = async (req, res) => {
     ? new Date(req.body.fecha_admision)
     : new Date();
 
-  const renderError = async (mensaje, paciente = null, status = 400) => {
+  const renderError = async (mensaje, paciente = null, status = 400, soloBuscar = false) => {
     const tiposAdmision = await TipoAdmision.findAll();
     return res.status(status).render('admision/nueva', {
       mainClass: '',
       tiposAdmision,
       mensaje,
-      paciente,
+      paciente: soloBuscar ? null : paciente,
       dni: paciente ? paciente.dni : req.body.dni,
+      ofrecerRegistro: false,
     });
   };
 
@@ -123,7 +132,7 @@ const crearAdmision = async (req, res) => {
     // El paciente no puede tener otra admisión en uso.
     const admisionEnUso = await admisionEnUsoDe(paciente.id_paciente);
     if (admisionEnUso) {
-      return renderError(mensajeAdmisionEnUso(admisionEnUso), paciente);
+      return renderError(mensajeAdmisionEnUso(admisionEnUso), paciente, 400, true);
     }
 
     // La admisión se crea activa. Si la fecha es futura, se muestra como "Programada".
