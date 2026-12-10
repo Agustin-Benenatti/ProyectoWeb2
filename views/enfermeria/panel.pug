@@ -172,6 +172,19 @@ block head
 
     .btn-realizar:hover { background-color: #218838; }
 
+    .btn-deshacer {
+      background-color: #ef6c00;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-deshacer:hover { background-color: #e65100; }
+
     .indicacion-texto { font-weight: 600; color: #2c3e50; }
 
     .sin-registros { text-align: center; color: #666; padding: 22px; background: #f9f9f9; border-radius: 8px; }
@@ -268,6 +281,7 @@ block content
                   th Médico
                   th Realizada por
                   th Fecha de realización
+                  th Acciones
               tbody
                 each indicacion in indicacionesRealizadas
                   - const internacion = indicacion.Internacion
@@ -285,6 +299,11 @@ block content
                     td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
                     td= enfermero ? `${enfermero.apellido}, ${enfermero.nombre}` : '—'
                     td= indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
+                    td
+                      if indicacion.estado === 'realizada'
+                        form(method='POST' action=`/enfermeria/indicaciones/${indicacion.id_indicacion}/deshacer` onsubmit="return confirm('¿Deshacer la realización de esta indicación?')")
+                          input(type='hidden' name='_method' value='PATCH')
+                          button.btn-deshacer(type='submit') Deshacer
           else
             .sin-registros No hay indicaciones realizadas registradas.
 

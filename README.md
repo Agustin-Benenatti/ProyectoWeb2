@@ -498,4 +498,4 @@ ProyectoWeb2/
 - En producción, `NODE_ENV=production` activa la cookie `Secure` y oculta las cuentas de prueba del login.
 - `config/dbConstraints.js` se ejecuta desde `config/dbSync.js` y también se puede correr solo con `node config/dbConstraints.js`.
 - El `backup.sql` incluido ya trae el esquema con CHECKs, tipos y reglas de FK, y el seed crea 60 camas (habitaciones de 1 y 2 camas).
-- `npm start` usa `node app.js` y `npm run dev` usa nodemon. El puerto se toma de `PORT` (por defecto 3000), así que queda listo para Render/Railway u otro hosting.
+- `npm start` usa `node app.js` y `npm run dev` usa nodemon. El puerto se toma de `PORT` (por defecto 3000). El proyecto está pensado para ejecutarse en local; no requiere despliegue.

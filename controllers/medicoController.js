@@ -8,6 +8,7 @@ const EvaluacionEnfermeria = require('../models/EvaluacionEnfermeriaModels');
 const CuidadoPaciente = require('../models/CuidadosPacienteModels');
 const ParteMedico = require('../models/ParteMedicoModels');
 const Medico = require('../models/MedicoModels');
+const Enfermero = require('../models/EnfermeroModels');
 const Especializacion = require('../models/EspecializacionModels');
 const Diagnostico = require('../models/DiagnosticoModels');
 const Tratamiento = require('../models/TratamientoModels');
@@ -88,84 +89,106 @@ const mostrarPanelMedico = async (req, res) => {
   }
 };
 
-const mostrarFormularioEvaluacion = async (req, res) => {
-  try {
-    const { id_internacion } = req.params;
+// Carga todo lo necesario para la pantalla de evaluación médica.
+const cargarDatosEvaluacionMedica = async (idInternacion, usuario) => {
+  const internacion = await Internacion.findByPk(idInternacion, {
+    include: [
+      { model: Admision, include: [{ model: Paciente }] },
+      { model: Habitacion, attributes: ['nro_habitacion'] },
+      {
+        model: AsignacionCama,
+        include: [{ model: Cama, attributes: ['numero_cama'] }],
+      },
+    ],
+  });
 
-    const internacion = await Internacion.findByPk(id_internacion, {
-      include: [
-        {
-          model: Admision,
-          include: [{ model: Paciente }],
-        },
-        { model: Habitacion, attributes: ['nro_habitacion'] },
-        {
-          model: AsignacionCama,
-          include: [{ model: Cama, attributes: ['numero_cama'] }],
-        },
-      ],
-    });
+  if (!internacion) return null;
 
-    if (!internacion) {
-      return res.status(404).send('Internación no encontrada');
-    }
+  const paciente = internacion.Admision ? internacion.Admision.Paciente : null;
+  const idPaciente = paciente ? paciente.id_paciente : null;
 
-    const evaluaciones = await EvaluacionEnfermeria.findAll({
-      where: { id_internacion, estado: 'activa' },
+  const [
+    evaluaciones,
+    medicos,
+    partes,
+    tiposEstudio,
+    estudios,
+    indicaciones,
+    alergiasPaciente,
+    antecedentesData,
+    medicoLogueado,
+  ] = await Promise.all([
+    EvaluacionEnfermeria.findAll({
+      where: { id_internacion: idInternacion, estado: 'activa' },
       include: [{ model: CuidadoPaciente, as: 'Cuidado' }],
       order: [['fecha_evaluacion', 'DESC']],
-    });
-
-    const medicos = await Medico.findAll({
+    }),
+    Medico.findAll({
       where: { estado: true },
       include: [{ model: Especializacion }],
       order: [['apellido', 'ASC']],
-    });
-
-    const partes = await ParteMedico.findAll({
-      where: { id_internacion },
+    }),
+    ParteMedico.findAll({
+      where: { id_internacion: idInternacion },
       include: [Medico, Diagnostico, Tratamiento],
       order: [['fecha', 'DESC']],
-    });
-
-    const alergiasPaciente = await obtenerAlergiasPaciente(
-      internacion.Admision.Paciente.id_paciente
-    );
-    const alergiasVerificadas = internacion.Admision.Paciente.alergias_verificadas;
-
-    const { antecedentes, medicamentos, familiares } = await obtenerAntecedentesPaciente(
-      internacion.Admision.Paciente.id_paciente
-    );
-    const antecedentesVerificados = internacion.Admision.Paciente.antecedentes_verificados;
-
-    const tiposEstudio = await TipoEstudio.findAll({
+    }),
+    TipoEstudio.findAll({
       where: { estado: true },
       order: [['nombre', 'ASC']],
-    });
-
-    const estudios = await Estudio.findAll({
-      where: { id_internacion },
+    }),
+    Estudio.findAll({
+      where: { id_internacion: idInternacion },
       include: [TipoEstudio, Medico],
       order: [['fecha_solicitud', 'DESC']],
-    });
+    }),
+    IndicacionEnfermeria.findAll({
+      where: { id_internacion: idInternacion },
+      include: [
+        Enfermero,
+        { model: ParteMedico, include: [Medico] },
+      ],
+      order: [['fecha_indicacion', 'DESC']],
+    }),
+    obtenerAlergiasPaciente(idPaciente),
+    obtenerAntecedentesPaciente(idPaciente),
+    usuario && usuario.id_medico
+      ? Medico.findByPk(usuario.id_medico, { include: [{ model: Especializacion }] })
+      : null,
+  ]);
+
+  return {
+    internacion,
+    evaluaciones,
+    medicos,
+    partes,
+    alergiasPaciente,
+    alergiasVerificadas: paciente ? paciente.alergias_verificadas : false,
+    ...antecedentesData,
+    antecedentesVerificados: paciente ? paciente.antecedentes_verificados : false,
+    tiposEstudio,
+    estudios,
+    indicaciones,
+    medicoLogueado,
+    esAdmin: !!usuario && usuario.rol === 'admin',
+    medicoSeleccionado: usuario && usuario.id_medico ? usuario.id_medico : null,
+  };
+};
+
+const mostrarFormularioEvaluacion = async (req, res) => {
+  try {
+    const { id_internacion } = req.params;
+    const datos = await cargarDatosEvaluacionMedica(id_internacion, req.usuario);
+
+    if (!datos) {
+      return res.status(404).send('Internación no encontrada');
+    }
 
     res.render('medico/evaluacion', {
       mainClass: '',
-      internacion,
-      evaluaciones,
-      medicos,
-      partes,
-      alergiasPaciente,
-      alergiasVerificadas,
-      antecedentes,
-      medicamentos,
-      familiares,
-      antecedentesVerificados,
-      tiposEstudio,
-      estudios,
+      ...datos,
       estudioExito: req.query.estudioExito === '1',
       estudioError: req.query.estudioError || null,
-      medicoSeleccionado: req.usuario && req.usuario.id_medico ? req.usuario.id_medico : null,
       error: null,
     });
   } catch (error) {
@@ -188,73 +211,33 @@ const guardarEvaluacionMedica = async (req, res) => {
       return res.status(400).send('No se puede registrar una evolución en una internación dada de alta.');
     }
 
-    if (!id_medico || !diagnostico || !diagnostico.trim() || !tratamiento || !tratamiento.trim()) {
-      const evaluaciones = await EvaluacionEnfermeria.findAll({
-        where: { id_internacion, estado: 'activa' },
-        include: [{ model: CuidadoPaciente, as: 'Cuidado' }],
-        order: [['fecha_evaluacion', 'DESC']],
-      });
-
-      const internacionCompleta = await Internacion.findByPk(id_internacion, {
-        include: [
-          { model: Admision, include: [{ model: Paciente }] },
-          { model: Habitacion, attributes: ['nro_habitacion'] },
-          { model: AsignacionCama, include: [{ model: Cama, attributes: ['numero_cama'] }] },
-        ],
-      });
-
-      const medicos = await Medico.findAll({
-        where: { estado: true },
-        include: [{ model: Especializacion }],
-        order: [['apellido', 'ASC']],
-      });
-
-      const partes = await ParteMedico.findAll({
-        where: { id_internacion },
-        include: [Medico, Diagnostico, Tratamiento],
-        order: [['fecha', 'DESC']],
-      });
-
-      const alergiasPaciente = await obtenerAlergiasPaciente(
-        internacionCompleta.Admision.Paciente.id_paciente
-      );
-      const alergiasVerificadas = internacionCompleta.Admision.Paciente.alergias_verificadas;
-
-      const { antecedentes, medicamentos, familiares } = await obtenerAntecedentesPaciente(
-        internacionCompleta.Admision.Paciente.id_paciente
-      );
-      const antecedentesVerificados = internacionCompleta.Admision.Paciente.antecedentes_verificados;
-
-      const tiposEstudio = await TipoEstudio.findAll({
-        where: { estado: true },
-        order: [['nombre', 'ASC']],
-      });
-
-      const estudios = await Estudio.findAll({
-        where: { id_internacion },
-        include: [TipoEstudio, Medico],
-        order: [['fecha_solicitud', 'DESC']],
-      });
-
+    const renderError = async (mensaje) => {
+      const datos = await cargarDatosEvaluacionMedica(id_internacion, req.usuario);
       return res.status(400).render('medico/evaluacion', {
         mainClass: '',
-        internacion: internacionCompleta,
-        evaluaciones,
-        medicos,
-        partes,
-        alergiasPaciente,
-        alergiasVerificadas,
-        antecedentes,
-        medicamentos,
-        familiares,
-        antecedentesVerificados,
-        tiposEstudio,
-        estudios,
+        ...datos,
         estudioExito: false,
         estudioError: null,
-        medicoSeleccionado: req.usuario && req.usuario.id_medico ? req.usuario.id_medico : null,
-        error: 'El médico, el diagnóstico y el tratamiento son obligatorios.',
+        error: mensaje,
       });
+    };
+
+    // El médico logueado es el responsable; el admin puede elegir uno.
+    const esAdmin = req.usuario && req.usuario.rol === 'admin';
+    const idMedicoSesion = req.usuario && req.usuario.id_medico ? req.usuario.id_medico : null;
+    const idMedicoFinal = idMedicoSesion || (esAdmin ? Number(id_medico) : null);
+
+    if (!idMedicoFinal) {
+      return renderError('Tu usuario no tiene un perfil de médico asociado.');
+    }
+
+    if (!diagnostico || !diagnostico.trim() || !tratamiento || !tratamiento.trim()) {
+      return renderError('El diagnóstico y el tratamiento son obligatorios.');
+    }
+
+    const medico = await Medico.findByPk(idMedicoFinal);
+    if (!medico) {
+      return renderError('El médico seleccionado no existe.');
     }
 
     const descripcionDiagnostico = diagnostico.trim();
@@ -275,10 +258,11 @@ const guardarEvaluacionMedica = async (req, res) => {
       const parte = await ParteMedico.create(
         {
           id_internacion,
-          id_medico,
+          id_medico: idMedicoFinal,
           id_diagnostico: diagnosticoRegistro.id_diagnostico,
           id_tratamiento: tratamientoRegistro.id_tratamiento,
           fecha: new Date(),
+          estado: 'activa',
         },
         { transaction }
       );
@@ -317,12 +301,27 @@ const crearEstudio = async (req, res) => {
       );
     }
 
-    const idMedico = req.usuario && req.usuario.id_medico ? req.usuario.id_medico : 1;
+    const idMedicoSesion = req.usuario && req.usuario.id_medico ? req.usuario.id_medico : null;
+    const esAdmin = req.usuario && req.usuario.rol === 'admin';
+    const idMedicoFinal = idMedicoSesion || (esAdmin ? Number(req.body.id_medico) : null);
+
+    if (!idMedicoFinal) {
+      return res.redirect(
+        `/personal-medico/evaluar/${id_internacion}?estudioError=${encodeURIComponent('Tu usuario no tiene un perfil de médico asociado.')}`
+      );
+    }
+
+    const medico = await Medico.findByPk(idMedicoFinal);
+    if (!medico) {
+      return res.redirect(
+        `/personal-medico/evaluar/${id_internacion}?estudioError=${encodeURIComponent('El médico seleccionado no existe.')}`
+      );
+    }
 
     await Estudio.create({
       id_internacion,
       id_tipo_estudio,
-      id_medico: idMedico,
+      id_medico: idMedicoFinal,
       descripcion: descripcion.trim(),
       estado: 'solicitado',
       fecha_solicitud: new Date(),

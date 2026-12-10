@@ -712,6 +712,28 @@ const marcarIndicacionRealizada = async (req, res) => {
   }
 };
 
+// Deshace la realización de una indicación marcada por error.
+const deshacerIndicacionRealizada = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const indicacion = await IndicacionEnfermeria.findByPk(id);
+    if (!indicacion) return res.status(404).send('Indicación no encontrada');
+
+    if (indicacion.estado === 'realizada') {
+      await indicacion.update({
+        estado: 'pendiente',
+        fecha_realizacion: null,
+        id_enfermero: null,
+      });
+    }
+
+    res.redirect('/enfermero?exito=1');
+  } catch (error) {
+    console.error('Error al deshacer la indicación:', error);
+    res.status(500).send('Error al deshacer la indicación');
+  }
+};
+
 module.exports = {
   mostrarPanelEnfermeria,
   mostrarFormularioEvaluacion,
@@ -720,4 +742,5 @@ module.exports = {
   actualizarEvaluacion,
   anularEvaluacion,
   marcarIndicacionRealizada,
+  deshacerIndicacionRealizada,
 };

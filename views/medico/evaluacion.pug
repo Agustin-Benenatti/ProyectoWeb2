@@ -1,273 +1,479 @@
 extends ../layout
 block head
   style.
-    .container-form { max-width: 900px; margin: 40px auto; background-color: #f9f9f9; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); }
-    h1 { text-align: center; margin-bottom: 10px; font-size: 24px; }
-    h2 { font-size: 18px; color: #1976d2; margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #1976d2; padding-bottom: 5px; }
-    h3 { font-size: 16px; margin-bottom: 10px; }
-    .info-paciente { background-color: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
-    .info-paciente p { margin: 5px 0; }
-    .evaluacion-card { background-color: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 18px; margin-bottom: 15px; }
-    .evaluacion-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
-    .evaluacion-fecha { font-weight: bold; color: #1976d2; }
-    .signos-vitales { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; background-color: #f5f5f5; padding: 12px; border-radius: 8px; margin: 12px 0; }
-    .signo-item { text-align: center; }
-    .signo-valor { font-size: 18px; font-weight: bold; color: #333; }
-    .signo-label { font-size: 12px; color: #666; }
-    .info-group { margin-bottom: 10px; }
-    .label { font-weight: bold; color: #555; }
-    .value { margin-left: 8px; color: #000; }
-    .form-group { margin-bottom: 18px; }
-    .form-control { width: 100%; padding: 10px; font-size: 15px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; }
-    .btn { padding: 10px 20px; font-size: 16px; border-radius: 5px; border: none; cursor: pointer; }
-    .btn-primary { background-color: #1976d2; color: white; }
-    .btn-primary:hover { background-color: #115293; }
-    .btn-secondary { background-color: #6c757d; color: white; text-decoration: none; display: inline-block; }
-    .alert { text-align: center; padding: 10px; margin-bottom: 20px; border-radius: 5px; font-weight: 600; }
-    .alert-danger { background-color: #ffcdd2; color: #c62828; }
-    .alert-info { background-color: #d1ecf1; color: #0c5460; }
-    .sin-evaluaciones { text-align: center; padding: 25px; color: #666; background: #fff; border: 1px dashed #ccc; border-radius: 8px; }
-    .estudios-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
-    .estudios-table th, .estudios-table td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; vertical-align: top; }
-    .estudios-table th { background: #f5f5f5; }
-    .estudio-estado { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; }
-    .estudio-solicitado { background: #fff4d6; color: #8a6400; }
-    .estudio-realizado { background: #e8f5e9; color: #256029; }
-
-    @media (max-width: 600px) {
-      .evaluacion-header { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .container-form {
+      max-width: 920px;
+      margin: 20px auto 50px;
+      padding: 0 15px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 26px;
+      color: #0d47a1;
+      margin-bottom: 6px;
+    }
+    .subtitulo {
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .section-card {
+      background: #fff;
+      border: 1px solid #e0e6ed;
+      border-radius: 10px;
+      padding: 20px 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    .section-card h2 {
+      margin: 0 0 4px;
+      font-size: 19px;
+      color: #0d47a1;
+      border-bottom: 2px solid #1976d2;
+      padding-bottom: 8px;
+    }
+    .section-desc {
+      color: #666;
+      font-size: 13px;
+      margin: 8px 0 16px;
+    }
+    .info-paciente {
+      background: #f5f8fb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .info-paciente p { margin: 4px 0; font-size: 14px; }
+    .alert {
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .alert-danger { background: #ffcdd2; color: #b71c1c; }
+    .alert-info { background: #e3f2fd; color: #0d47a1; }
+    .alert-warning { background: #fff3cd; color: #856404; }
+    .estudios-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px;
+    }
+    .estudios-table th,
+    .estudios-table td {
+      padding: 8px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+      font-size: 14px;
+      vertical-align: top;
+    }
+    .estudios-table th { background: #f5f8fb; }
+    .evaluacion-card {
+      background: #f8fbff;
+      border: 1px solid #d6e4f0;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .evaluacion-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: #0d47a1;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .signos-vitales {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 10px 0;
+    }
+    .signo-item {
+      background: #fff;
+      border: 1px solid #e0e6ed;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+    .signo-valor { font-size: 17px; font-weight: 700; color: #0d47a1; }
+    .signo-label { font-size: 11px; color: #666; }
+    .info-group { margin: 8px 0; font-size: 14px; }
+    .info-group .label { font-weight: 600; color: #444; display: block; }
+    .parte-card {
+      background: #f1f8e9;
+      border: 1px solid #c5e1a5;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .parte-card .info-group { margin: 5px 0; }
+    .medico-fijo {
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      color: #0d47a1;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    .form-group { margin-bottom: 14px; }
+    label {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+    textarea.form-control { resize: vertical; }
+    .btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary { background: #1976d2; color: #fff; }
+    .btn-primary:hover { background: #115293; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .btn-anular {
+      background: #d32f2f;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-anular:hover { background: #9a2222; }
+    .badge-estado {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-pendiente { background: #fff4d6; color: #8a6400; }
+    .badge-realizada { background: #e8f5e9; color: #256029; }
+    .badge-anulada { background: #ffebee; color: #b71c1c; }
+    h3 {
+      font-size: 16px;
+      color: #0d47a1;
+      margin: 20px 0 10px;
+    }
+    .link-historial { font-size: 13px; }
+    .indicacion-anulada { opacity: 0.65; }
+    @media (max-width: 700px) {
       .signos-vitales { grid-template-columns: repeat(2, 1fr); }
     }
-    .parte-card { background-color: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
 
 block content
+  - const paciente = internacion.Admision ? internacion.Admision.Paciente : null
+  - const ultimaEvaluacion = evaluaciones && evaluaciones.length > 0 ? evaluaciones[0] : null
+  - const puedeEvolucionar = !!(medicoLogueado || esAdmin)
   .container-form
-    h1 Evaluación Médica
+    h1 Evaluación médica
+    p.subtitulo Resumen de enfermería, evolución, indicaciones y estudios de la internación.
+
     if error
       .alert.alert-danger= error
 
-    .info-paciente
-      p: strong Paciente: #{internacion.Admision.Paciente.apellido}, #{internacion.Admision.Paciente.nombre}
-      p: strong DNI: #{internacion.Admision.Paciente.dni}
-      p: strong Internación N°: #{internacion.id_internacion}
-      p: strong Habitación: #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : 'No asignada'}
-        if internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 && internacion.AsignacionCamas[0].Cama
-          |  · Cama #{internacion.AsignacionCamas[0].Cama.numero_cama}
+    //- DATOS DEL PACIENTE
+    .section-card
+      h2 Datos del paciente
+      .info-paciente
+        p: strong Paciente: #{paciente ? paciente.apellido + ', ' + paciente.nombre : '—'}
+        p: strong DNI: #{paciente ? paciente.dni : '—'}
+        p: strong Internación N°: #{internacion.id_internacion}
+        p: strong Habitación: #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : 'No asignada'}
+          if internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 && internacion.AsignacionCamas[0].Cama
+            |  · Cama #{internacion.AsignacionCamas[0].Cama.numero_cama}
 
-    if alergiasPaciente && alergiasPaciente.length > 0
-      div(style="background:#ffebee; border:1px solid #ef9a9a; color:#b71c1c; padding:10px; border-radius:5px; margin:15px 0;")
-        strong Alergias:
-        |  #{alergiasPaciente.map(a => a.nombre).join(', ')}
-    else if alergiasVerificadas
-      div(style="background:#e8f5e9; border:1px solid #a5d6a7; color:#256029; padding:10px; border-radius:5px; margin:15px 0;")
-        strong Sin alergias conocidas.
-    else
-      div(style="background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:10px; border-radius:5px; margin:15px 0;")
-        strong Sin datos de alergias.
+      if alergiasPaciente && alergiasPaciente.length > 0
+        div(style="background:#ffebee; border:1px solid #ef9a9a; color:#b71c1c; padding:10px; border-radius:5px; margin:10px 0;")
+          strong Alergias:
+          |  #{alergiasPaciente.map(a => a.nombre).join(', ')}
+      else if alergiasVerificadas
+        div(style="background:#e8f5e9; border:1px solid #a5d6a7; color:#256029; padding:10px; border-radius:5px; margin:10px 0;")
+          strong Sin alergias conocidas.
+      else
+        div(style="background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:10px; border-radius:5px; margin:10px 0;")
+          strong Sin datos de alergias.
 
-    h2 Antecedentes de salud
-    if (antecedentes && antecedentes.length > 0) || (medicamentos && medicamentos.length > 0) || (familiares && familiares.length > 0)
-      if antecedentes && antecedentes.length > 0
-        h3(style="font-size:15px; margin:15px 0 8px; color:#444;") Enfermedades y cirugías
+    //- ANTECEDENTES
+    .section-card
+      h2 Antecedentes de salud
+      if (antecedentes && antecedentes.length > 0) || (medicamentos && medicamentos.length > 0) || (familiares && familiares.length > 0)
+        if antecedentes && antecedentes.length > 0
+          h3 Enfermedades y cirugías
+          div(style="overflow-x:auto;")
+            table.estudios-table
+              thead
+                tr
+                  th Tipo
+                  th Descripción
+                  th Fecha
+                  th Observaciones
+              tbody
+                each antecedente in antecedentes
+                  tr
+                    td= antecedente.tipo
+                    td= antecedente.descripcion
+                    td= antecedente.fecha ? new Date(antecedente.fecha).toLocaleDateString('es-AR') : '—'
+                    td= antecedente.observaciones || '—'
+
+        if medicamentos && medicamentos.length > 0
+          h3 Medicamentos actuales
+          div(style="overflow-x:auto;")
+            table.estudios-table
+              thead
+                tr
+                  th Nombre
+                  th Dosis
+                  th Frecuencia
+                  th Inicio
+              tbody
+                each medicamento in medicamentos
+                  tr
+                    td= medicamento.nombre
+                    td= medicamento.dosis || '—'
+                    td= medicamento.frecuencia || '—'
+                    td= medicamento.fecha_inicio ? new Date(medicamento.fecha_inicio).toLocaleDateString('es-AR') : '—'
+
+        if familiares && familiares.length > 0
+          h3 Antecedentes familiares
+          div(style="overflow-x:auto;")
+            table.estudios-table
+              thead
+                tr
+                  th Familiar
+                  th Enfermedad
+                  th Observaciones
+              tbody
+                each familiar in familiares
+                  tr
+                    td= familiar.familiar
+                    td= familiar.enfermedad
+                    td= familiar.observaciones || '—'
+      else if antecedentesVerificados
+        p(style="background:#e8f5e9; border:1px solid #a5d6a7; color:#256029; padding:10px; border-radius:5px;") Sin antecedentes registrados.
+      else
+        p(style="background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:10px; border-radius:5px;") Sin datos de antecedentes.
+
+    //- EVALUACION DE ENFERMERIA (ULTIMA)
+    .section-card
+      h2 Evaluación de enfermería
+      p.section-desc Última evaluación registrada por enfermería (solo lectura).
+      if ultimaEvaluacion
+        .evaluacion-card
+          .evaluacion-header
+            span #{new Date(ultimaEvaluacion.fecha_evaluacion).toLocaleString('es-AR')}
+            span Enfermería
+          .info-group
+            span.label Síntomas / motivo
+            span.value= ultimaEvaluacion.sintomas
+          .signos-vitales
+            .signo-item
+              .signo-valor #{ultimaEvaluacion.presion_arterial || 'N/A'}
+              .signo-label Presión arterial
+            .signo-item
+              .signo-valor #{ultimaEvaluacion.frecuencia_cardiaca || 'N/A'}
+              .signo-label Frec. cardíaca
+            .signo-item
+              .signo-valor #{ultimaEvaluacion.frecuencia_respiratoria || 'N/A'}
+              .signo-label Frec. respiratoria
+            .signo-item
+              .signo-valor #{ultimaEvaluacion.temperatura ? ultimaEvaluacion.temperatura + ' °C' : 'N/A'}
+              .signo-label Temperatura
+          .info-group
+            span.label Cuidado del catálogo
+            span.value #{ultimaEvaluacion.Cuidado ? ultimaEvaluacion.Cuidado.descripcion : 'No especificado'}
+          .info-group
+            span.label Plan de cuidados
+            span.value #{ultimaEvaluacion.plan_cuidados || 'Sin detalles.'}
+          .info-group
+            span.label Observaciones
+            span.value #{ultimaEvaluacion.observaciones || 'Sin observaciones.'}
+        a.link-historial(href=`/internacion/historial/${internacion.id_internacion}`) Ver historial completo de enfermería →
+      else
+        p(style="color:#777;") Todavía no hay evaluación de enfermería registrada.
+
+    //- EVOLUCION MEDICA
+    .section-card
+      h2 Evolución médica
+      p.section-desc Registrá el diagnóstico y el tratamiento. El tratamiento genera una indicación pendiente para enfermería.
+      if puedeEvolucionar
+        form(action=`/personal-medico/evaluar/${internacion.id_internacion}` method="POST")
+          if medicoLogueado
+            .medico-fijo
+              strong Médico responsable:
+              |  #{medicoLogueado.apellido}, #{medicoLogueado.nombre}
+              if medicoLogueado.Especializacion
+                |  (#{medicoLogueado.Especializacion.nombre_especializacion})
+              input(type="hidden" name="id_medico" value=medicoLogueado.id_medico)
+          else
+            .form-group
+              label(for="id_medico") Médico responsable
+              select#id_medico.form-control(name="id_medico" required)
+                option(value="" disabled selected) Seleccione un médico...
+                each medico in medicos
+                  option(value=medico.id_medico selected=(medicoSeleccionado === medico.id_medico))
+                    | #{medico.apellido}, #{medico.nombre}
+                    if medico.Especializacion
+                      |  (#{medico.Especializacion.nombre_especializacion})
+
+          .form-group
+            label(for="diagnostico") Diagnóstico
+            textarea#diagnostico.form-control(name="diagnostico" rows="3" required placeholder="Describa el diagnóstico del paciente...")
+
+          .form-group
+            label(for="tratamiento") Tratamiento / indicación para enfermería
+            textarea#tratamiento.form-control(name="tratamiento" rows="3" required placeholder="Indique el tratamiento o cuidado que debe realizar enfermería...")
+            small(style="color:#666;") Esto se envía al panel de enfermería como una indicación pendiente.
+
+          .form-group
+            button.btn.btn-primary(type="submit") Guardar evolución médica
+      else
+        .alert.alert-warning Tu usuario no tiene un perfil de médico asociado. Contactá al administrador.
+
+      if partes && partes.length > 0
+        h3 Evoluciones anteriores
+        each parte in partes
+          .parte-card(style=parte.estado === 'anulada' ? 'opacity:0.7;' : '')
+            .evaluacion-header
+              span #{new Date(parte.fecha).toLocaleString('es-AR')}
+              if parte.estado === 'anulada'
+                span.badge-estado.badge-anulada ANULADA
+              else if usuario && ['admin', 'medico'].includes(usuario.rol)
+                form(method='POST' action=`/personal-medico/partes/${parte.id_parte_medico}/anular` style='display:inline' onsubmit="return confirm('¿Anular este parte médico y sus indicaciones pendientes?')")
+                  input(type='hidden' name='_method' value='PATCH')
+                  button.btn-anular(type='submit') Anular
+            .info-group
+              span.label Médico
+              span.value #{parte.Medico ? parte.Medico.apellido + ', ' + parte.Medico.nombre : 'No registrado'}
+            .info-group
+              span.label Diagnóstico
+              span.value #{parte.Diagnostico ? parte.Diagnostico.descripcion : 'No registrado'}
+            .info-group
+              span.label Tratamiento
+              span.value #{parte.Tratamiento ? parte.Tratamiento.descripcion : 'No registrado'}
+
+    //- INDICACIONES A ENFERMERIA
+    .section-card
+      h2 Indicaciones a enfermería
+      p.section-desc Estado de las indicaciones generadas por las evoluciones médicas.
+      if indicaciones && indicaciones.length > 0
+        div(style="overflow-x:auto;")
+          table.estudios-table
+            thead
+              tr
+                th Indicación
+                th Estado
+                th Enfermero
+                th Fecha de realización
+                th Indicada
+            tbody
+              each indicacion in indicaciones
+                - const enfermero = indicacion.Enfermero
+                - const parte = indicacion.Parte_Medico
+                - const medico = parte ? parte.Medico : null
+                tr(class=indicacion.estado === 'anulada' ? 'indicacion-anulada' : '')
+                  td= indicacion.descripcion
+                  td
+                    if indicacion.estado === 'anulada'
+                      span.badge-estado.badge-anulada Anulada
+                    else if indicacion.estado === 'realizada'
+                      span.badge-estado.badge-realizada Realizada
+                    else
+                      span.badge-estado.badge-pendiente Pendiente
+                  td= enfermero ? `${enfermero.apellido}, ${enfermero.nombre}` : '—'
+                  td= indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
+                  td
+                    = new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
+                    if medico
+                      br
+                      small(style="color:#666;") Por #{medico.apellido}, #{medico.nombre}
+      else
+        p(style="color:#777;") Todavía no hay indicaciones para esta internación.
+
+    //- ESTUDIOS
+    .section-card
+      h2 Estudios diagnósticos
+      p.section-desc Solicitá un estudio y consultá los existentes.
+      if estudioExito
+        .alert.alert-info Estudio actualizado correctamente.
+      if estudioError
+        .alert.alert-danger= estudioError
+
+      h3 Solicitar nuevo estudio
+      form(method='POST' action=`/personal-medico/estudios/${internacion.id_internacion}`)
+        if esAdmin
+          .form-group
+            label(for='id_medico_estudio') Médico solicitante
+            select#id_medico_estudio.form-control(name='id_medico' required)
+              option(value='' disabled selected) Seleccione un médico...
+              each medico in medicos
+                option(value=medico.id_medico) #{medico.apellido}, #{medico.nombre}
+        .form-group
+          label(for='id_tipo_estudio') Tipo de estudio
+          select#id_tipo_estudio.form-control(name='id_tipo_estudio' required)
+            option(value='' disabled selected) Seleccione un tipo...
+            each tipo in tiposEstudio
+              option(value=tipo.id_tipo_estudio)= tipo.nombre
+        .form-group
+          label(for='descripcion_estudio') Descripción / indicación
+          textarea#descripcion_estudio.form-control(name='descripcion' rows='2' required placeholder='Ej: hemograma completo, radiografía de tórax...')
+        .form-group
+          button.btn.btn-primary(type='submit') Solicitar estudio
+
+      h3 Estudios de la internación
+      if estudios && estudios.length > 0
         div(style="overflow-x:auto;")
           table.estudios-table
             thead
               tr
                 th Tipo
                 th Descripción
+                th Estado
                 th Fecha
-                th Observaciones
+                th Resultado
             tbody
-              each antecedente in antecedentes
+              each estudio in estudios
                 tr
-                  td= antecedente.tipo
-                  td= antecedente.descripcion
-                  td= antecedente.fecha ? new Date(antecedente.fecha).toLocaleDateString('es-AR') : '—'
-                  td= antecedente.observaciones || '—'
-
-      if medicamentos && medicamentos.length > 0
-        h3(style="font-size:15px; margin:15px 0 8px; color:#444;") Medicamentos actuales
-        div(style="overflow-x:auto;")
-          table.estudios-table
-            thead
-              tr
-                th Nombre
-                th Dosis
-                th Frecuencia
-                th Inicio
-            tbody
-              each medicamento in medicamentos
-                tr
-                  td= medicamento.nombre
-                  td= medicamento.dosis || '—'
-                  td= medicamento.frecuencia || '—'
-                  td= medicamento.fecha_inicio ? new Date(medicamento.fecha_inicio).toLocaleDateString('es-AR') : '—'
-
-      if familiares && familiares.length > 0
-        h3(style="font-size:15px; margin:15px 0 8px; color:#444;") Antecedentes familiares
-        div(style="overflow-x:auto;")
-          table.estudios-table
-            thead
-              tr
-                th Familiar
-                th Enfermedad
-                th Observaciones
-            tbody
-              each familiar in familiares
-                tr
-                  td= familiar.familiar
-                  td= familiar.enfermedad
-                  td= familiar.observaciones || '—'
-    else if antecedentesVerificados
-      div(style="background:#e8f5e9; border:1px solid #a5d6a7; color:#256029; padding:10px; border-radius:5px; margin:15px 0;")
-        strong Sin antecedentes registrados.
-    else
-      div(style="background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:10px; border-radius:5px; margin:15px 0;")
-        strong Sin datos de antecedentes.
-
-    h2 Evaluación de Enfermería
-    if evaluaciones && evaluaciones.length > 0
-      each evaluacion in evaluaciones
-        .evaluacion-card
-          .evaluacion-header
-            span.evaluacion-fecha #{new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')}
-            span Enfermería
-          .info-group
-            span.label Síntomas / Motivo:
-            span.value= evaluacion.sintomas
-          .signos-vitales
-            .signo-item
-              .signo-valor #{evaluacion.presion_arterial || 'N/A'}
-              .signo-label Presión Arterial
-            .signo-item
-              .signo-valor #{evaluacion.frecuencia_cardiaca || 'N/A'}
-              .signo-label Frec. Cardíaca (lpm)
-            .signo-item
-              .signo-valor #{evaluacion.frecuencia_respiratoria || 'N/A'}
-              .signo-label Frec. Respiratoria (rpm)
-            .signo-item
-              .signo-valor #{evaluacion.temperatura ? evaluacion.temperatura + ' °C' : 'N/A'}
-              .signo-label Temperatura
-          .info-group
-            span.label Cuidado del catálogo:
-            span.value #{evaluacion.Cuidado ? evaluacion.Cuidado.descripcion : 'No especificado'}
-          .info-group
-            span.label Plan de cuidados:
-            span.value #{evaluacion.plan_cuidados || 'Sin detalles.'}
-          .info-group
-            span.label Observaciones:
-            span.value #{evaluacion.observaciones || 'Sin observaciones.'}
-    else
-      .sin-evaluaciones
-        p Este paciente todavía no tiene evaluación de enfermería registrada.
-
-    h2 Estudios
-    if estudioExito
-      .alert.alert-info Estudio actualizado correctamente.
-    if estudioError
-      .alert.alert-danger= estudioError
-
-    if estudios && estudios.length > 0
-      div(style="overflow-x:auto;")
-        table.estudios-table
-          thead
-            tr
-              th Tipo
-              th Descripción
-              th Estado
-              th Fecha
-              th Resultado
-          tbody
-            each estudio in estudios
-              tr
-                td= estudio.TipoEstudio ? estudio.TipoEstudio.nombre : '—'
-                td= estudio.descripcion
-                td
-                  if estudio.estado === 'anulado'
-                    span.estudio-estado(style="background:#ffebee; color:#b71c1c;") Anulado
-                  else if estudio.estado === 'realizado'
-                    span.estudio-estado.estudio-realizado Realizado
-                  else
-                    span.estudio-estado.estudio-solicitado Solicitado
-                td= new Date(estudio.fecha_solicitud).toLocaleString('es-AR')
-                td
-                  if estudio.estado === 'anulado'
-                    span(style="color:#b71c1c; font-weight:600;") Estudio anulado
-                  else
-                    if estudio.resultado
-                      = estudio.resultado
+                  td= estudio.TipoEstudio ? estudio.TipoEstudio.nombre : '—'
+                  td= estudio.descripcion
+                  td
+                    if estudio.estado === 'anulado'
+                      span.badge-estado.badge-anulada Anulado
+                    else if estudio.estado === 'realizado'
+                      span.badge-estado.badge-realizada Realizado
                     else
-                      form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/resultado`)
-                        textarea.form-control(name='resultado' rows='2' required placeholder='Resultado...' style='margin-bottom:6px;')
-                        button.btn.btn-primary(type='submit') Registrar resultado
-                    if usuario && ['admin', 'medico'].includes(usuario.rol)
-                      form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/anular` style='margin-top:6px;' onsubmit="return confirm('¿Anular este estudio?')")
-                        input(type='hidden' name='_method' value='PATCH')
-                        button(type='submit' style='background:#d32f2f; color:#fff; border:none; border-radius:4px; padding:5px 10px; font-size:12px; cursor:pointer;') Anular estudio
-    else
-      p(style="color:#777;") No hay estudios solicitados para esta internación.
-
-    h2 Solicitar estudio
-    form(method='POST' action=`/personal-medico/estudios/${internacion.id_internacion}`)
-      .form-group
-        label(for='id_tipo_estudio') Tipo de estudio
-        select#id_tipo_estudio.form-control(name='id_tipo_estudio' required)
-          option(value='' disabled selected) Seleccione un tipo...
-          each tipo in tiposEstudio
-            option(value=tipo.id_tipo_estudio)= tipo.nombre
-
-      .form-group
-        label(for='descripcion_estudio') Descripción / indicación
-        textarea#descripcion_estudio.form-control(name='descripcion' rows='2' required placeholder='Ej: hemograma completo, radiografía de tórax...')
-
-      .form-group
-        button.btn.btn-primary(type='submit') Solicitar estudio
-
-    if partes && partes.length > 0
-      h2 Evoluciones anteriores
-      each parte in partes
-        .parte-card(style=parte.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
-          if parte.estado === 'anulada'
-            div(style="color:#b71c1c; font-weight:700; margin-bottom:8px;") PARTE ANULADO
-          else if usuario && ['admin', 'medico'].includes(usuario.rol)
-            form(method='POST' action=`/personal-medico/partes/${parte.id_parte_medico}/anular` style='text-align:right; margin-bottom:8px;' onsubmit="return confirm('¿Anular este parte médico y sus indicaciones pendientes?')")
-              input(type='hidden' name='_method' value='PATCH')
-              button(type='submit' style='background:#d32f2f; color:#fff; border:none; border-radius:4px; padding:5px 10px; font-size:12px; cursor:pointer;') Anular parte
-          .info-group
-            span.label Fecha:
-            span.value= new Date(parte.fecha).toLocaleString('es-AR')
-          .info-group
-            span.label Médico:
-            span.value #{parte.Medico ? parte.Medico.apellido + ', ' + parte.Medico.nombre : 'No registrado'}
-          .info-group
-            span.label Diagnóstico:
-            span.value #{parte.Diagnostico ? parte.Diagnostico.descripcion : 'No registrado'}
-          .info-group
-            span.label Tratamiento:
-            span.value #{parte.Tratamiento ? parte.Tratamiento.descripcion : 'No registrado'}
-
-    h2 Nueva evolución médica
-    p(style="color:#666; font-size:14px; margin-bottom:15px;") Se guardará una nueva evolución y se generará una nueva indicación para enfermería.
-
-    form(action=`/personal-medico/evaluar/${internacion.id_internacion}` method="POST")
-      .form-group
-        label(for="id_medico") Médico responsable:
-        select#id_medico.form-control(name="id_medico" required)
-          option(value="" disabled selected) Seleccione un médico...
-          each medico in medicos
-            option(value=medico.id_medico selected=(medicoSeleccionado === medico.id_medico))
-              | #{medico.apellido}, #{medico.nombre}
-              if medico.Especializacion
-                |  (#{medico.Especializacion.nombre_especializacion})
-
-      .form-group
-        label(for="diagnostico") Diagnóstico:
-        textarea#diagnostico.form-control(name="diagnostico" rows="3" required placeholder="Describa el diagnóstico del paciente...")
-
-      .form-group
-        label(for="tratamiento") Tratamiento:
-        textarea#tratamiento.form-control(name="tratamiento" rows="3" required placeholder="Indique el tratamiento a seguir...")
-
-      .form-group
-        button.btn.btn-primary(type="submit") Guardar Evolución Médica
-        a.btn.btn-secondary(href="/medico" style="margin-left: 10px") Cancelar
+                      span.badge-estado.badge-pendiente Solicitado
+                  td= new Date(estudio.fecha_solicitud).toLocaleString('es-AR')
+                  td
+                    if estudio.estado === 'anulado'
+                      span(style="color:#b71c1c;") Estudio anulado
+                    else
+                      if estudio.resultado
+                        = estudio.resultado
+                      else
+                        form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/resultado`)
+                          textarea.form-control(name='resultado' rows='2' required placeholder='Resultado...' style='margin-bottom:6px;')
+                          button.btn.btn-primary(type='submit') Registrar resultado
+                      if usuario && ['admin', 'medico'].includes(usuario.rol)
+                        form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/anular` style='margin-top:6px;' onsubmit="return confirm('¿Anular este estudio?')")
+                          input(type='hidden' name='_method' value='PATCH')
+                          button.btn-anular(type='submit') Anular estudio
+      else
+        p(style="color:#777;") No hay estudios solicitados para esta internación.

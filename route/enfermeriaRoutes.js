@@ -18,5 +18,6 @@ router.patch('/evaluaciones/:id/anular', enfermeriaController.anularEvaluacion);
 
 // 4. Marcar una indicación médica como realizada
 router.post('/indicaciones/:id/realizar', enfermeriaController.marcarIndicacionRealizada);
+router.patch('/indicaciones/:id/deshacer', enfermeriaController.deshacerIndicacionRealizada);
 
 module.exports = router;
