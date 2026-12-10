@@ -8,7 +8,7 @@ const Recepcionista = require('../models/RecepcionistaModels');
 const dashboardAdmin = async (req, res) => {
   try {
     const [pacientes, admisiones, internaciones, camasLibres] = await Promise.all([
-      Paciente.count({ where: { estado: true } }),
+      Paciente.count({ where: { estado: true, pacientenn: false } }),
       Admision.count({ where: { estado: true } }),
       Internacion.count({ where: { estado: true } }),
       Cama.count({ where: { estado: true, higiene: true } }),
@@ -28,7 +28,7 @@ const dashboardRecepcionista = async (req, res) => {
   try {
     const [pacientes, admisionesActivas, nnPendientes, nnLista, ultimasAdmisiones] =
       await Promise.all([
-        Paciente.count({ where: { estado: true } }),
+        Paciente.count({ where: { estado: true, pacientenn: false } }),
         Admision.count({ where: { estado: true } }),
         Paciente.count({ where: { pacientenn: true, estado: true } }),
         Paciente.findAll({

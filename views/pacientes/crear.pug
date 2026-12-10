@@ -71,13 +71,71 @@ block head
       text-align: center;
     }
 
-block content 
-  div 
-    
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
 
-    if mensaje
+    .modal-overlay.abierto {
+      display: flex;
+    }
+
+    .modal-overlay .modal-content {
+      background: #fff;
+      border-radius: 10px;
+      padding: 25px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal-overlay h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      color: #b00020;
+    }
+
+    .modal-overlay p {
+      margin: 0 0 20px;
+      font-size: 15px;
+      color: #333;
+    }
+
+    .modal-overlay button {
+      padding: 9px 22px;
+      background-color: #1976d2;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .modal-overlay button:hover {
+      background-color: #115293;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+block content 
+  - const v = valores || paciente || {};
+  div 
+
+    if errores && errores.length > 0
       div.mensaje-error
-        | #{mensaje}
+        each error in errores
+          p= error.msg || error
 
     form(action="/pacientes/cargar", method="POST") 
       h1 Nuevo Paciente
@@ -85,51 +143,51 @@ block content
       .form-row
         .campo
           label(for="nombre") Nombre:
-          input(type="text" name="nombre" placeholder="Ej: Juancito" required pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ\s]{3,30}" title="Solo letras, entre 3 y 30 caracteres")
+          input(type="text" name="nombre" placeholder="Ej: Juancito" required pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ\s]{3,30}" title="Solo letras, entre 3 y 30 caracteres" value=(v.nombre || ''))
         .campo
           label(for="apellido") Apellido:
-          input(type="text" name="apellido" placeholder="Ej: Perez" required pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ\s]{3,30}" title="Solo letras, entre 3 y 30 caracteres")
+          input(type="text" name="apellido" placeholder="Ej: Perez" required pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ\s]{3,30}" title="Solo letras, entre 3 y 30 caracteres" value=(v.apellido || ''))
 
       .form-row
         .campo
           label(for="sexo") Sexo 
           select(name="sexo" required)
-            option(value="" disable selected) ----Seleccionar----
-            option(value="Masculino") Masculino
-            option(value="Femenino") Femenino
-            option(value="Otro") Otro
+            option(value="" disabled selected=(!v.sexo)) ----Seleccionar----
+            option(value="Masculino" selected=(v.sexo === 'Masculino')) Masculino
+            option(value="Femenino" selected=(v.sexo === 'Femenino')) Femenino
+            option(value="Otro" selected=(v.sexo === 'Otro')) Otro
         .campo
           label(for="dni") DNI: 
-          input(type="text" name="dni" placeholder='Ej: 44.123.789' required value=(dni || ''))
+          input(type="text" name="dni" placeholder='Ej: 44.123.789' required value=(v.dni || dni || ''))
 
       .form-row
         .campo
           label(for="peso") Peso: 
-          input(type="number" name="peso" placeholder="Ej: 80kg (opcional)"  min="0")
+          input(type="number" name="peso" placeholder="Ej: 80kg (opcional)"  min="0" value=(v.peso || ''))
         .campo
           label(for="altura") Altura: 
-          input(type="number" name="altura" placeholder="Ej: 1.80 (opcional)"  min="0" step="0.001")
+          input(type="number" name="altura" placeholder="Ej: 1.80 (opcional)"  min="0" step="0.001" value=(v.altura || ''))
 
       .form-row
         .campo
           label(for="Obra_Social") Obra Social
           select(name="id_obra_social")
-            option(value="" disable selected) ----Seleccionar----
-            option(value="") No tiene
+            option(value="" disabled) ----Seleccionar----
+            option(value="" selected=(!v.id_obra_social)) No tiene
             each obra in obrasSociales  
-              option(value=obra.id_obra_social)= obra.nombre
+              option(value=obra.id_obra_social selected=(String(v.id_obra_social || '') === String(obra.id_obra_social)))= obra.nombre
             
         .campo
           label(for="fechaNacimiento") Fecha de Nacimiento: 
-          input(type="date" name="fecha_nacimiento" required)
+          input(type="date" name="fecha_nacimiento" required value=(v.fecha_nacimiento ? String(v.fecha_nacimiento).slice(0, 10) : ''))
 
       .form-row
         .campo
           label(for="direccion") Dirección: 
-          input(type="text" name="direccion" placeholder="Ej: Calle falsa 123" required)
+          input(type="text" name="direccion" placeholder="Ej: Calle falsa 123" required value=(v.direccion || ''))
         .campo
           label(for="telefono") Teléfono: 
-          input(type="text" name="telefono" placeholder="Ej: 2664-020100" required)
+          input(type="text" name="telefono" placeholder="Ej: 2664-020100" required value=(v.telefono || ''))
 
       div(style="text-align: center; margin-top: 20px;")
         button(type="submit") Guardar Paciente
@@ -193,3 +251,25 @@ block content
               }
             });
           });
+
+  if mensaje
+    #modalDuplicado.modal-overlay
+      .modal-content
+        h2 Paciente ya registrado
+        p= mensaje
+        button(type="button" onclick="cerrarModalDuplicado()") Entendido
+
+  script.
+    (function () {
+      const modal = document.getElementById('modalDuplicado');
+      if (!modal) return;
+      modal.classList.add('abierto');
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) cerrarModalDuplicado();
+      });
+    })();
+
+    function cerrarModalDuplicado() {
+      const modal = document.getElementById('modalDuplicado');
+      if (modal) modal.classList.remove('abierto');
+    }

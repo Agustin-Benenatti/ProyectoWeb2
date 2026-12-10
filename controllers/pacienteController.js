@@ -6,10 +6,11 @@ const ContactoEmergencia = require('../models/ContactoEmergenciaModels');
 const sequelize = require('../config/db');
 const { where: sqlWhere, fn, col } = require('sequelize');
 
-// Mostrar todos los pacientes
+// Mostrar todos los pacientes (los NN solo aparecen en pendientes de identificación)
 const mostrarPacientes = async (req, res) => {
   try {
     const pacientes = await Paciente.findAll({
+      where: { pacientenn: false },
       include: { model: ObraSocial, attributes: ['nombre'] }
     });
     res.render('pacientes/lista', { mainClass: '', pacientes });
@@ -33,35 +34,72 @@ const mostrarFormularioCrear = async (req, res) => {
 
 // Crear paciente
 const crearPaciente = async (req, res) => {
+  const data = { ...req.body };
+
+  // Todo paciente nuevo se crea activo.
+  data.estado = true;
+
+  if (!data.id_obra_social || data.id_obra_social === '') {
+    data.id_obra_social = null;
+  }
+
+  // Manejar peso (opcional)
+  if (data.peso && data.peso.trim() !== '') {
+    data.peso = parseFloat(data.peso.replace(',', '.'));
+    if (isNaN(data.peso)) return res.status(400).send('Peso inválido');
+  } else {
+    data.peso = null;
+  }
+
+  // Manejar altura (opcional)
+  if (data.altura && data.altura.trim() !== '') {
+    data.altura = parseFloat(data.altura.replace(',', '.'));
+    if (isNaN(data.altura)) return res.status(400).send('Altura inválida');
+  } else {
+    data.altura = null;
+  }
+
+  const dniNormalizado = String(data.dni || '').replace(/\./g, '').trim();
+
+  // Busca un paciente con el mismo DNI ignorando los puntos.
+  const buscarPorDni = () => Paciente.findOne({
+    where: sqlWhere(fn('REPLACE', col('dni'), '.', ''), dniNormalizado),
+  });
+
+  // Vuelve a mostrar el formulario con el aviso de DNI duplicado.
+  const mostrarDuplicado = async (pacienteExistente) => {
+    const obrasSociales = await ObraSocial.findAll();
+    const nombre = [pacienteExistente.nombre, pacienteExistente.apellido]
+      .filter(Boolean)
+      .join(' ');
+    const estado = pacienteExistente.estado ? '' : ' (inactivo)';
+
+    return res.status(409).render('pacientes/crear', {
+      mainClass: '',
+      obrasSociales,
+      dni: data.dni,
+      valores: data,
+      mensaje: `El paciente ya está registrado con ese DNI: ${nombre}${estado}.`,
+    });
+  };
+
   try {
-    const data = req.body;
-
-    // Todo paciente nuevo se crea activo.
-    data.estado = true;
-
-    if (!data.id_obra_social || data.id_obra_social === '') {
-      data.id_obra_social = null;
-    }
-
-    // Manejar peso (opcional)
-    if (data.peso && data.peso.trim() !== '') {
-      data.peso = parseFloat(data.peso.replace(',', '.'));
-      if (isNaN(data.peso)) throw new Error('Peso inválido');
-    } else {
-      data.peso = null;
-    }
-
-    // Manejar altura (opcional)
-    if (data.altura && data.altura.trim() !== '') {
-      data.altura = parseFloat(data.altura.replace(',', '.'));
-      if (isNaN(data.altura)) throw new Error('Altura inválida');
-    } else {
-      data.altura = null;
+    const existente = await buscarPorDni();
+    if (existente) {
+      return mostrarDuplicado(existente);
     }
 
     await Paciente.create(data);
     res.redirect('/pacientes');
   } catch (error) {
+    // Respaldo por si el DNI se duplica entre la verificación y el insert.
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      const existente = await buscarPorDni();
+      if (existente) {
+        return mostrarDuplicado(existente);
+      }
+    }
+
     console.error('Error al crear paciente:', error);
     res.status(400).send(error.message);
   }
