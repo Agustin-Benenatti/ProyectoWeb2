@@ -1,12 +1,19 @@
 doctype html
 html
   head
+    meta(charset='utf-8')
+    meta(name='viewport', content='width=device-width, initial-scale=1')
     style.
+      *, *::before, *::after { box-sizing: border-box; }
+
       body {
         margin: 0;
         font-family: Arial, sans-serif;
         display: flex;
+        background-color: #f4f6f9;
       }
+
+      img { max-width: 100%; }
 
       .sidebar {
         width: 220px;
@@ -16,24 +23,88 @@ html
         padding-top: 20px;
         position: fixed;
         text-align: center;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        z-index: 1200;
       }
 
       .sidebar img {
         width: 120px;
-        margin-bottom: 20px;
+        margin-bottom: 15px;
+      }
+
+      .usuario-info {
+        background-color: #243442;
+        border-top: 1px solid #3a4f63;
+        border-bottom: 1px solid #3a4f63;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        text-align: left;
+      }
+
+      .usuario-info .user-name {
+        display: block;
+        font-size: 13px;
+        font-weight: bold;
+        color: #ecf0f1;
+        word-break: break-all;
+      }
+
+      .usuario-info .user-rol {
+        display: inline-block;
+        margin-top: 4px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #ecf0f1;
+        background-color: #1976d2;
+        padding: 2px 8px;
+        border-radius: 10px;
       }
 
       .sidebar a {
         display: block;
         color: white;
-        padding: 15px 20px;
+        padding: 13px 20px;
         text-decoration: none;
         transition: background-color 0.3s;
         text-align: left;
+        font-size: 14px;
       }
 
       .sidebar a:hover {
         background-color: #34495e;
+      }
+
+      .sidebar-notice {
+        display: block;
+        padding: 14px 20px;
+        font-size: 13px;
+        color: #ffd166;
+        text-align: left;
+        border-left: 3px solid #ffd166;
+      }
+
+      .logout-form {
+        margin-top: auto;
+        padding: 15px 12px;
+      }
+
+      .logout-btn {
+        width: 100%;
+        padding: 10px;
+        background-color: #c0392b;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 14px;
+      }
+
+      .logout-btn:hover {
+        background-color: #a93226;
       }
 
       .main-content {
@@ -41,6 +112,7 @@ html
         padding: 20px;
         flex-grow: 1;
         min-height: 100vh;
+        width: calc(100% - 220px);
       }
 
       .fondo-hospital {
@@ -51,19 +123,195 @@ html
         color: #fff;
       }
 
+      /* Barra superior y menú móvil */
+      .mobile-topbar {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 56px;
+        background-color: #2c3e50;
+        color: #fff;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        z-index: 1300;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+
+      .mobile-topbar img { width: 85px; }
+
+      .mobile-topbar .topbar-title {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        opacity: 0.85;
+      }
+
+      .menu-toggle {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        width: 38px;
+        height: 38px;
+        padding: 8px;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .menu-toggle span {
+        display: block;
+        width: 100%;
+        height: 2px;
+        background-color: #fff;
+        border-radius: 2px;
+      }
+
+      .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.45);
+        z-index: 1100;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s ease, visibility 0.2s ease;
+      }
+
+      @media (max-width: 900px) {
+        body { display: block; }
+
+        .mobile-topbar { display: flex; }
+
+        .sidebar {
+          transform: translateX(-100%);
+          transition: transform 0.25s ease;
+          width: 260px;
+          padding-top: 70px;
+          box-shadow: 4px 0 18px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar.open { transform: translateX(0); }
+
+        .sidebar-backdrop { display: block; }
+        .sidebar-backdrop.show { opacity: 1; visibility: visible; }
+
+        .main-content {
+          margin-left: 0;
+          width: 100%;
+          padding: 70px 14px 20px;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .main-content { padding-left: 10px; padding-right: 10px; }
+        h1 { font-size: 24px !important; }
+        .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .btn { white-space: normal; }
+        .card-body { padding: 0.75rem; }
+
+        .form-container,
+        .container-form,
+        .alta-card,
+        .pwd-container,
+        .panel,
+        .form-card {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 12px auto !important;
+          padding: 18px !important;
+        }
+      }
+
     block head
 
   body
+    .mobile-topbar
+      button.menu-toggle(type='button', aria-label='Abrir menú')
+        span
+        span
+        span
+      img(src='/images/his-logo.png', alt='HIS Logo')
+      span.topbar-title HIS
+
+    .sidebar-backdrop
+
     .sidebar
       img(src='/images/his-logo.png', alt='HIS Logo')
-      a(href='/') Inicio
-      a(href='/admision') Admisión 
-      a(href='/pacientes/') Pacientes
-      a(href='/internacion') Internación
-      a(href='/habitacion') Habitaciones
-      a(href='/personal-medico') Personal Médico
-      a(href='/personal-enfermeria') Personal de Enfermería
-      
+
+      if usuario
+        .usuario-info
+          span.user-name= usuario.email
+          span.user-rol= usuario.rol
+
+      if !usuario
+        a(href='/login') Iniciar sesión
+
+      else if usuario.debe_cambiar_password
+        span.sidebar-notice Debés cambiar tu contraseña
+
+      else if usuario.rol === 'admin'
+        a(href='/admin') Panel
+        a(href='/admision') Admisión
+        a(href='/pacientes/') Pacientes
+        a(href='/admin/personal') Personal
+        a(href='/internacion') Internación
+        a(href='/habitacion') Habitaciones
+        a(href='/medico') Panel Médico
+        a(href='/enfermero') Panel de Enfermería
+
+      else if usuario.rol === 'recepcionista'
+        a(href='/recepcionista') Mi Panel
+        a(href='/admision') Admisión
+        a(href='/pacientes/') Pacientes
+
+      else if usuario.rol === 'enfermero'
+        a(href='/enfermero') Mi Panel
+        a(href='/internacion') Internación
+        a(href='/habitacion') Habitaciones
+
+      else if usuario.rol === 'medico'
+        a(href='/medico') Mi Panel
+        a(href='/internacion') Internación
+
+      if usuario
+        form.logout-form(action='/logout' method='POST')
+          button.logout-btn(type='submit') Cerrar sesión
 
     .main-content(class=mainClass)
       block content
+
+    script.
+      (function () {
+        const sidebar = document.querySelector('.sidebar');
+        const toggle = document.querySelector('.menu-toggle');
+        const backdrop = document.querySelector('.sidebar-backdrop');
+
+        function closeMenu() {
+          if (!sidebar) return;
+          sidebar.classList.remove('open');
+          if (backdrop) backdrop.classList.remove('show');
+        }
+
+        if (toggle && sidebar) {
+          toggle.addEventListener('click', function () {
+            sidebar.classList.toggle('open');
+            if (backdrop) backdrop.classList.toggle('show');
+          });
+        }
+
+        if (backdrop) {
+          backdrop.addEventListener('click', closeMenu);
+        }
+
+        if (sidebar) {
+          sidebar.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', closeMenu);
+          });
+        }
+      })();

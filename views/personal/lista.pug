@@ -1,0 +1,88 @@
+extends ../layout
+
+block head
+  link(rel='stylesheet', href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css')
+  style.
+    body { font-family: Arial, sans-serif; }
+    h1 { font-size: 26px; }
+    .nav-tabs .nav-link { color: #495057; font-weight: 600; }
+    .nav-tabs .nav-link.active { color: #1976d2; }
+    .card { border: none; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
+    table th { background-color: #f8f9fa; }
+    .acciones-form { display: inline-block; margin-left: 4px; }
+
+block content
+  .container.py-4
+    h1.mb-1 Gestión de Personal
+    p.text-muted Administrá los médicos, enfermeros y recepcionistas del hospital.
+
+    if mensajeExito
+      .alert.alert-success= mensajeExito
+    if mensajeError
+      .alert.alert-danger= mensajeError
+
+    ul.nav.nav-tabs(role='tablist')
+      each seccion, idx in secciones
+        li.nav-item(role='presentation')
+          button.nav-link(
+            class=(idx === 0 ? 'active' : '')
+            id=`tab-${seccion.tipo}`
+            data-bs-toggle='tab'
+            data-bs-target=`#${seccion.tipo}`
+            type='button'
+            role='tab'
+            aria-controls=seccion.tipo
+            aria-selected=(idx === 0 ? 'true' : 'false')
+          )= seccion.plural
+
+    .tab-content.pt-3
+      each seccion, idx in secciones
+        .tab-pane.fade(
+          class=(idx === 0 ? 'show active' : '')
+          id=seccion.tipo
+          role='tabpanel'
+          aria-labelledby=`tab-${seccion.tipo}`
+        )
+          .d-flex.justify-content-between.align-items-center.mb-3
+            h2.mb-0(style='font-size: 20px;')= seccion.plural
+            a.btn.btn-primary(href=`/admin/personal/${seccion.tipo}/nuevo`) + Nuevo #{seccion.singular.toLowerCase()}
+
+          if seccion.filas.length > 0
+            .card
+              .table-responsive
+                table.table.table-hover.align-middle.mb-0
+                  thead.table-light
+                    tr
+                      each columna in seccion.columnas
+                        th= columna
+                      th Estado
+                      th.text-end Acciones
+                  tbody
+                    each fila in seccion.filas
+                      tr
+                        each valor in fila.valores
+                          td= valor
+                        td
+                          if fila.estado
+                            span.badge.bg-success Activo
+                          else
+                            span.badge.bg-secondary Inactivo
+                        td.text-end
+                          a.btn.btn-sm.btn-outline-primary(href=`/admin/personal/${seccion.tipo}/${fila.id}/editar`) Editar
+                          form.acciones-form(method='POST' action=`/admin/personal/${seccion.tipo}/${fila.id}/estado`)
+                            input(type='hidden' name='_method' value='PATCH')
+                            if fila.estado
+                              button.btn.btn-sm.btn-outline-danger(type='submit') Dar de baja
+                            else
+                              button.btn.btn-sm.btn-outline-success(type='submit') Reactivar
+          else
+            .alert.alert-info.mb-0 No hay #{seccion.plural.toLowerCase()} registrados.
+
+  script(src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js')
+  script.
+    (function () {
+      const hash = window.location.hash.replace('#', '');
+      if (!hash) return;
+      const trigger = document.querySelector('[data-bs-toggle="tab"][data-bs-target="#' + hash + '"]');
+      if (trigger) new bootstrap.Tab(trigger).show();
+    })();

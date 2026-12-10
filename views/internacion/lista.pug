@@ -1,5 +1,4 @@
-extends layout
-
+extends ../layout
 block head 
   style.
     th, td {
@@ -127,11 +126,9 @@ block content
                   
               td
                 a.btn-historial(href=`/internacion/historial/${internacion.id_internacion}`) Historial
-                if internacion.estado
-                  form(method='POST', action=`/internacion/${internacion.id_internacion}/alta`, style='display:inline')
-                    input(type='hidden', name='_method', value='PATCH')
-                    button(type='submit', class='btn-eliminar') Dar Alta
-                else
+                if internacion.estado && usuario && (usuario.rol === 'medico' || usuario.rol === 'admin')
+                  a(href=`/internacion/${internacion.id_internacion}/alta`, class='btn-eliminar', style='display:inline-block') Dar Alta
+                else if !internacion.estado
                   span.text-muted Ya fue dada de alta
              
        

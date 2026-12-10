@@ -19,6 +19,16 @@ const Enfermero = require('../models/EnfermeroModels');
 const EvaluacionEnfermeria = require('../models/EvaluacionEnfermeriaModels');
 const CuidadosPaciente = require('../models/CuidadosPacienteModels');
 const AsignacionCama = require("../models/AsignacionCamaModels");
+const Recepcionista = require("../models/RecepcionistaModels");
+const Usuario = require("../models/UsuarioModels");
+const IndicacionEnfermeria = require("../models/IndicacionEnfermeriaModels");
+const Alergia = require("../models/AlergiaModels");
+const PacienteAlergia = require("../models/PacienteAlergiaModels");
+const TipoEstudio = require("../models/TipoEstudioModels");
+const Estudio = require("../models/EstudioModels");
+const Antecedente = require("../models/AntecedenteModels");
+const MedicamentoPaciente = require("../models/MedicamentoPacienteModels");
+const AntecedenteFamiliar = require("../models/AntecedenteFamiliarModels");
 
 // Asociación MEDICO
 Medico.belongsTo(Especializacion, { foreignKey: 'id_especializacion' });
@@ -90,3 +100,69 @@ Enfermero.hasMany(EvaluacionEnfermeria, { foreignKey: 'id_enfermero' });
 
 EvaluacionEnfermeria.belongsTo(CuidadosPaciente, { foreignKey: 'id_cuidado_paciente', as: 'Cuidado' });
 CuidadosPaciente.hasMany(EvaluacionEnfermeria, { foreignKey: 'id_cuidado_paciente', as: 'Evaluaciones' });
+
+// Asociación USUARIO (sesiones)
+Usuario.belongsTo(Medico, { foreignKey: 'id_medico' });
+Medico.hasOne(Usuario, { foreignKey: 'id_medico' });
+
+Usuario.belongsTo(Enfermero, { foreignKey: 'id_enfermero' });
+Enfermero.hasOne(Usuario, { foreignKey: 'id_enfermero' });
+
+Usuario.belongsTo(Recepcionista, { foreignKey: 'id_recepcionista' });
+Recepcionista.hasOne(Usuario, { foreignKey: 'id_recepcionista' });
+
+// Asociación INDICACIONES DE ENFERMERÍA
+IndicacionEnfermeria.belongsTo(Internacion, { foreignKey: 'id_internacion' });
+Internacion.hasMany(IndicacionEnfermeria, { foreignKey: 'id_internacion' });
+
+IndicacionEnfermeria.belongsTo(ParteMedico, { foreignKey: 'id_parte_medico' });
+ParteMedico.hasMany(IndicacionEnfermeria, { foreignKey: 'id_parte_medico' });
+
+IndicacionEnfermeria.belongsTo(Enfermero, { foreignKey: 'id_enfermero' });
+Enfermero.hasMany(IndicacionEnfermeria, { foreignKey: 'id_enfermero' });
+
+// Asociación ALERGIAS
+Paciente.belongsToMany(Alergia, {
+  through: PacienteAlergia,
+  foreignKey: 'id_paciente',
+  otherKey: 'id_alergia',
+  as: 'Alergias',
+});
+Alergia.belongsToMany(Paciente, {
+  through: PacienteAlergia,
+  foreignKey: 'id_alergia',
+  otherKey: 'id_paciente',
+  as: 'Pacientes',
+});
+
+PacienteAlergia.belongsTo(Paciente, { foreignKey: 'id_paciente' });
+Paciente.hasMany(PacienteAlergia, { foreignKey: 'id_paciente' });
+
+PacienteAlergia.belongsTo(Alergia, { foreignKey: 'id_alergia', as: 'Alergia' });
+Alergia.hasMany(PacienteAlergia, { foreignKey: 'id_alergia' });
+
+PacienteAlergia.belongsTo(Enfermero, { foreignKey: 'id_enfermero' });
+Enfermero.hasMany(PacienteAlergia, { foreignKey: 'id_enfermero' });
+
+// Asociación ESTUDIOS
+Internacion.hasMany(Estudio, { foreignKey: 'id_internacion' });
+Estudio.belongsTo(Internacion, { foreignKey: 'id_internacion' });
+
+TipoEstudio.hasMany(Estudio, { foreignKey: 'id_tipo_estudio' });
+Estudio.belongsTo(TipoEstudio, { foreignKey: 'id_tipo_estudio' });
+
+Medico.hasMany(Estudio, { foreignKey: 'id_medico' });
+Estudio.belongsTo(Medico, { foreignKey: 'id_medico' });
+
+// Asociación ANTECEDENTES DE SALUD
+Paciente.hasMany(Antecedente, { foreignKey: 'id_paciente', as: 'Antecedentes' });
+Antecedente.belongsTo(Paciente, { foreignKey: 'id_paciente', as: 'Paciente' });
+Antecedente.belongsTo(Enfermero, { foreignKey: 'id_enfermero', as: 'Enfermero' });
+
+Paciente.hasMany(MedicamentoPaciente, { foreignKey: 'id_paciente', as: 'Medicamentos' });
+MedicamentoPaciente.belongsTo(Paciente, { foreignKey: 'id_paciente', as: 'Paciente' });
+MedicamentoPaciente.belongsTo(Enfermero, { foreignKey: 'id_enfermero', as: 'Enfermero' });
+
+Paciente.hasMany(AntecedenteFamiliar, { foreignKey: 'id_paciente', as: 'AntecedentesFamiliares' });
+AntecedenteFamiliar.belongsTo(Paciente, { foreignKey: 'id_paciente', as: 'Paciente' });
+AntecedenteFamiliar.belongsTo(Enfermero, { foreignKey: 'id_enfermero', as: 'Enfermero' });

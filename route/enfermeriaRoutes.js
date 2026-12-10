@@ -11,4 +11,7 @@ router.get('/evaluar/:id_internacion', enfermeriaController.mostrarFormularioEva
 // 3. RECIBIR y GUARDAR los datos del formulario (POST) <-- Esta es la que evita el error 404
 router.post('/evaluar/:id_internacion', enfermeriaController.guardarEvaluacion);
 
+// 4. Marcar una indicación médica como realizada
+router.post('/indicaciones/:id/realizar', enfermeriaController.marcarIndicacionRealizada);
+
 module.exports = router;

@@ -1,0 +1,60 @@
+extends ../layout
+
+block head
+  link(rel='stylesheet', href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css')
+  style.
+    body { font-family: Arial, sans-serif; }
+    h1 { font-size: 26px; }
+    .form-card { max-width: 640px; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
+    .form-control[readonly] { background-color: #e9ecef; cursor: not-allowed; }
+
+block content
+  .container.py-4
+    .form-card
+      h1.mb-1= (esEdicion ? 'Editar ' : 'Nuevo ') + singular.toLowerCase()
+      p.text-muted.mb-4 Completa los datos del registro.
+
+      if error
+        .alert.alert-danger= error
+
+      form(method='POST' action=(esEdicion ? `/admin/personal/${tipo}/${registroId}` : `/admin/personal/${tipo}`))
+        if esEdicion
+          input(type='hidden' name='_method' value='PUT')
+
+        each campo in campos
+          .mb-3
+            label.form-label(for=campo.name)= campo.label
+            if campo.type === 'select'
+              select.form-select(name=campo.name id=campo.name required=campo.required)
+                option(
+                  value=''
+                  disabled
+                  selected=(valores[campo.name] === undefined || valores[campo.name] === null || valores[campo.name] === '')
+                ) Seleccione una opción...
+                each opcion in campo.opciones
+                  option(
+                    value=opcion.value
+                    selected=(String(valores[campo.name]) === String(opcion.value))
+                  )= opcion.label
+            else if campo.soloCreacion && esEdicion
+              input.form-control(
+                type=campo.type
+                value=(valores[campo.name] !== undefined && valores[campo.name] !== null ? valores[campo.name] : '')
+                readonly
+              )
+              .form-text La matrícula no se puede modificar.
+            else
+              input.form-control(
+                type=campo.type
+                name=campo.name
+                id=campo.name
+                value=(campo.type === 'password' ? '' : (valores[campo.name] !== undefined && valores[campo.name] !== null ? valores[campo.name] : ''))
+                required=campo.required
+                autocomplete=(campo.type === 'password' ? 'new-password' : false)
+              )
+              if campo.type === 'password'
+                .form-text Mínimo 6 caracteres. El usuario deberá cambiarla en su primer ingreso.
+
+        .d-flex.gap-2.mt-4
+          button.btn.btn-primary(type='submit') Guardar
+          a.btn.btn-secondary(href='/admin/personal') Cancelar

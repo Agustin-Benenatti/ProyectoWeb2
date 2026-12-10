@@ -16,6 +16,7 @@ router.get('/generar-internacion/:id_admision', internacionController.mostrarFor
 router.post('/crear', internacionController.crearInternacion);
 
 //Ruta para la baja logica de internación
+router.get('/:id_internacion/alta', internacionController.mostrarFormularioAlta);
 router.patch('/:id_internacion/alta', internacionController.darAltaInternacion);
 
 router.get('/historial/:id_internacion', internacionController.mostrarHistorialEnfermeria);

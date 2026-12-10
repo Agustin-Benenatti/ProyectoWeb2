@@ -1,0 +1,126 @@
+extends ../layout
+block head
+  link(rel='stylesheet', href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css')
+  style.
+    body { font-family: Arial, sans-serif; }
+    th, td { vertical-align: middle !important; text-align: center !important; }
+    .table-container { margin-top: 40px; }
+    h1 { text-align: center; margin-bottom: 10px; font-weight: bold; font-size: 26px; }
+    h2 { font-size: 20px; color: #1976d2; margin-top: 40px; margin-bottom: 15px; border-bottom: 2px solid #1976d2; padding-bottom: 5px; }
+    table.dataTable thead th { background-color: #1976d2; color: white; }
+    table.display {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px auto 25px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    table.display td { padding: 8px; }
+    .alert { text-align: center; padding: 10px; margin-bottom: 20px; border-radius: 5px; font-weight: 600; }
+    .alert-success { background-color: #c8e6c9; color: #256029; }
+    .alert-danger { background-color: #ffcdd2; color: #c62828; }
+    .btn-accion { background-color: #1976d2; color: white; padding: 5px 12px; border-radius: 5px; text-decoration: none; font-weight: 600; display: inline-block; margin: 2px; }
+    .btn-accion:hover { background-color: #115293; color: white; }
+    .btn-secundario { background-color: #6c757d; }
+    .btn-secundario:hover { background-color: #565e64; }
+    .sin-registros { text-align: center; color: #666; padding: 25px; background: #f9f9f9; border-radius: 8px; }
+    .card-header.bg-primary { background-color: #1976d2 !important; }
+
+block content
+  .container.table-container
+    h1 Panel Médico
+    p.text-center Pacientes internados que ya tienen la evaluación de enfermería.
+
+    if mensajeExito
+      .alert.alert-success= mensajeExito
+    if mensajeError
+      .alert.alert-danger= mensajeError
+
+    link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
+
+    h2 Pendientes de evaluación médica
+    if pendientes && pendientes.length > 0
+      table#tablaPendientes.display
+        thead
+          tr
+            th Paciente
+            th DNI
+            th Habitación
+            th Cama
+            th Fecha de Ingreso
+            th Evaluación de Enfermería
+            th Acciones
+        tbody
+          each registro in pendientes
+            - const i = registro.internacion
+            - const paciente = i.Admision && i.Admision.Paciente
+            - const cama = i.AsignacionCamas && i.AsignacionCamas.length > 0 ? i.AsignacionCamas[0].Cama : null
+            - const ultimaEval = registro.evaluaciones[0]
+            tr
+              td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : 'Desconocido'
+              td= paciente ? paciente.dni : ''
+              td= i.Habitacion ? i.Habitacion.nro_habitacion : 'No asignada'
+              td= cama ? cama.numero_cama : 'No asignada'
+              td= i.fecha_ingreso ? new Date(i.fecha_ingreso).toLocaleDateString('es-AR') : ''
+              td
+                if ultimaEval
+                  = new Date(ultimaEval.fecha_evaluacion).toLocaleString('es-AR')
+                else
+                  | Sin evaluación
+              td
+                a.btn-accion(href=`/personal-medico/evaluar/${i.id_internacion}`) Evaluar
+                a.btn-accion.btn-secundario(href=`/internacion/historial/${i.id_internacion}`) Historial
+    else
+      .sin-registros
+        p No hay pacientes pendientes de evaluación médica.
+
+    h2 En seguimiento
+    if evaluados && evaluados.length > 0
+      .card.shadow-sm.mb-4
+        .card-header.bg-primary.text-white.d-flex.justify-content-between.align-items-center
+          span.fw-semibold Pacientes con evoluciones
+          span.badge.bg-light.text-primary= evaluados.length
+        .table-responsive
+          table.table.table-hover.align-middle.mb-0
+            thead.table-light
+              tr
+                th Paciente
+                th DNI
+                th Habitación
+                th Diagnóstico
+                th Tratamiento
+                th Médico
+                th Evoluciones
+                th Última evolución
+                th.text-end Acciones
+            tbody
+              each registro in evaluados
+                - const i = registro.internacion
+                - const paciente = i.Admision && i.Admision.Paciente
+                - const parte = registro.partes[0]
+                tr
+                  td.fw-semibold= paciente ? `${paciente.apellido}, ${paciente.nombre}` : 'Desconocido'
+                  td= paciente ? paciente.dni : ''
+                  td
+                    span.badge.bg-primary-subtle.text-primary-emphasis= i.Habitacion ? `Hab. ${i.Habitacion.nro_habitacion}` : 'Sin asignar'
+                  td= parte && parte.Diagnostico ? parte.Diagnostico.descripcion : '—'
+                  td= parte && parte.Tratamiento ? parte.Tratamiento.descripcion : '—'
+                  td= parte && parte.Medico ? `Dr/a. ${parte.Medico.apellido}, ${parte.Medico.nombre}` : '—'
+                  td
+                    span.badge.bg-secondary= registro.partes.length
+                  td= parte ? new Date(parte.fecha).toLocaleString('es-AR') : '—'
+                  td.text-end
+                    a.btn.btn-sm.btn-outline-primary.me-1(href=`/personal-medico/evaluar/${i.id_internacion}`) Nueva evolución
+                    a.btn.btn-sm.btn-outline-secondary(href=`/internacion/historial/${i.id_internacion}`) Historial
+    else
+      .sin-registros
+        p Todavía no hay evoluciones médicas registradas.
+
+  script(src='https://code.jquery.com/jquery-3.6.0.min.js')
+  script(src='https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js')
+  script.
+    $(document).ready(function () {
+      const idioma = { url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' };
+      if ($('#tablaPendientes').length) {
+        $('#tablaPendientes').DataTable({ responsive: true, language: idioma });
+      }
+    });

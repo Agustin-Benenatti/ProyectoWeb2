@@ -1,21 +1,30 @@
 const { validationResult } = require('express-validator');
 
-const ObraSocial = require('../models/ObraSocialModels'); 
+const ObraSocial = require('../models/ObraSocialModels');
+const TipoAdmision = require('../models/TipoAdmisionModels');
 
 const validarResultados = (vista) => {
   return async (req, res, next) => {
     const errores = validationResult(req);
+
     if (!errores.isEmpty()) {
-      const obrasSociales = await ObraSocial.findAll();
+      const [obrasSociales, tiposAdmision] = await Promise.all([
+        ObraSocial.findAll(),
+        TipoAdmision.findAll(),
+      ]);
 
       return res.render(vista, {
         errores: errores.array(),
         paciente: req.body,
+        dni: req.body.dni,
         obrasSociales,
-        mainClass: ''
+        tiposAdmision,
+        mainClass: '',
       });
     }
+
     next();
   };
 };
+
 module.exports = validarResultados;

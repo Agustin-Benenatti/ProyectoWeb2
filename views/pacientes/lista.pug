@@ -1,5 +1,4 @@
-extends layout
-
+extends ../layout
 block head 
   style.
     .btn-editar {
@@ -34,6 +33,57 @@ block head
 
     .btn-eliminar:hover {
       background-color: #9a2222; 
+    }
+
+    .btn-historial {
+      background-color: #0d47a1;
+      color: white;
+      padding: 5px 12px;
+      border-radius: 5px;
+      text-decoration: none;
+      margin-right: 8px;
+      font-weight: 600;
+      transition: background-color 0.3s ease;
+    }
+
+    .btn-historial:hover {
+      background-color: #08306b;
+      color: white;
+    }
+
+    .btn-identificar {
+      background-color: #e67e22;
+      color: white;
+      padding: 5px 12px;
+      border-radius: 5px;
+      text-decoration: none;
+      margin-right: 8px;
+      font-weight: 600;
+      transition: background-color 0.3s ease;
+    }
+
+    .btn-identificar:hover {
+      background-color: #b85f12;
+      color: white;
+    }
+
+    .badge-tipo {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-nn {
+      background-color: #ffe0b2;
+      color: #8a4b00;
+    }
+
+    .badge-registrado {
+      background-color: #e3f2fd;
+      color: #0d47a1;
     }
 
     th:last-child {
@@ -118,6 +168,7 @@ block content
         th Apellido
         th Sexo
         th DNI
+        th Tipo
         th Obra Social
         th Fecha de Nacimiento
         th Dirección
@@ -132,12 +183,21 @@ block content
           td= paciente.apellido
           td= paciente.sexo
           td= paciente.dni
+          td
+            if paciente.pacientenn
+              span.badge-tipo.badge-nn NN
+            else
+              span.badge-tipo.badge-registrado Registrado
           td= paciente.ObraSocial ? paciente.ObraSocial.nombre : 'No tiene'
           td= paciente.fecha_nacimiento.toISOString().split('T')[0]
           td= paciente.direccion
           td= paciente.telefono
           td= paciente.estado ? 'Activo' : 'Inactivo'
           td 
+            if paciente.pacientenn
+              a(href=`/pacientes/${paciente.id_paciente}/identificar`, class='btn-identificar') Identificar
+            a(href=`/historial/paciente/${paciente.id_paciente}`, class='btn-historial') Historial
+            a(href=`/pacientes/${paciente.id_paciente}/contactos`, class='btn-historial') Contactos
             a(href=`/pacientes/editar/${paciente.id_paciente}`, class='btn-editar') Modificar
             a(href="#", class='btn-eliminar', data-url=`/pacientes/baja/${paciente.id_paciente}`, onclick='abrirModal(this)')= paciente.estado ? 'Baja' : 'Activar'
 

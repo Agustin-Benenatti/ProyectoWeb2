@@ -1,5 +1,4 @@
-extends layout 
-
+extends ../layout
 block head
   style.
     form {
@@ -131,11 +130,6 @@ block content
         .campo
           label(for="telefono") Teléfono: 
           input(type="text" name="telefono" placeholder="Ej: 2664-020100" required)
-        .campo
-          label(for="estado") Estado 
-          select(name="estado" required)
-            option(value="true") Activo 
-            option(value="false") Inactivo
 
       div(style="text-align: center; margin-top: 20px;")
         button(type="submit") Guardar Paciente

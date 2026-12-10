@@ -1,5 +1,10 @@
 const Paciente = require('../models/PacienteModels');
 const ObraSocial = require('../models/ObraSocialModels');
+const Admision = require('../models/AdmisionModels');
+const HistorialMedico = require('../models/HistorialMedicoModels');
+const ContactoEmergencia = require('../models/ContactoEmergenciaModels');
+const sequelize = require('../config/db');
+const { where: sqlWhere, fn, col } = require('sequelize');
 
 // Mostrar todos los pacientes
 const mostrarPacientes = async (req, res) => {
@@ -7,7 +12,7 @@ const mostrarPacientes = async (req, res) => {
     const pacientes = await Paciente.findAll({
       include: { model: ObraSocial, attributes: ['nombre'] }
     });
-    res.render('Paciente', { mainClass: '', pacientes });
+    res.render('pacientes/lista', { mainClass: '', pacientes });
   } catch (error) {
     console.error('Error al obtener pacientes:', error);
     res.status(500).send('Error al obtener pacientes');
@@ -19,7 +24,7 @@ const mostrarFormularioCrear = async (req, res) => {
   try {
     const obrasSociales = await ObraSocial.findAll();
     const dni = req.query.dni || '';
-    res.render('crearPaciente', { mainClass: '', obrasSociales, dni});
+    res.render('pacientes/crear', { mainClass: '', obrasSociales, dni});
   } catch (error) {
     console.error('Error al cargar obras sociales:', error);
     res.status(500).send('Error al cargar formulario');
@@ -30,6 +35,9 @@ const mostrarFormularioCrear = async (req, res) => {
 const crearPaciente = async (req, res) => {
   try {
     const data = req.body;
+
+    // Todo paciente nuevo se crea activo.
+    data.estado = true;
 
     if (!data.id_obra_social || data.id_obra_social === '') {
       data.id_obra_social = null;
@@ -67,7 +75,7 @@ const mostrarFormularioEditar = async (req, res) => {
 
     if (!paciente) return res.status(404).send('Paciente no encontrado');
 
-    res.render('modificarPaciente', { mainClass: '', obrasSociales, paciente });
+    res.render('pacientes/editar', { mainClass: '', obrasSociales, paciente });
   } catch (error) {
     console.error('Error al cargar paciente:', error);
     res.status(500).send('Error al cargar paciente');
@@ -129,11 +137,273 @@ const bajaLogica = async (req, res) => {
   }
 };
 
+// Contactos de emergencia del paciente
+const mostrarContactos = async (req, res) => {
+  try {
+    const paciente = await Paciente.findByPk(req.params.id, {
+      include: [ContactoEmergencia],
+    });
+
+    if (!paciente) return res.status(404).send('Paciente no encontrado');
+
+    res.render('pacientes/contactos', {
+      mainClass: '',
+      paciente,
+      error: null,
+      valores: {},
+    });
+  } catch (error) {
+    console.error('Error al cargar los contactos de emergencia:', error);
+    res.status(500).send('Error al cargar los contactos de emergencia');
+  }
+};
+
+const crearContacto = async (req, res) => {
+  try {
+    const paciente = await Paciente.findByPk(req.params.id, {
+      include: [ContactoEmergencia],
+    });
+
+    if (!paciente) return res.status(404).send('Paciente no encontrado');
+
+    const { nombre_contacto, telefono, relacion } = req.body;
+
+    if (!nombre_contacto || !nombre_contacto.trim() ||
+        !telefono || !telefono.trim() ||
+        !relacion || !relacion.trim()) {
+      return res.status(400).render('pacientes/contactos', {
+        mainClass: '',
+        paciente,
+        error: 'El nombre, el teléfono y la relación son obligatorios.',
+        valores: req.body,
+      });
+    }
+
+    await ContactoEmergencia.create({
+      id_paciente: paciente.id_paciente,
+      nombre_contacto: nombre_contacto.trim(),
+      telefono: telefono.trim(),
+      relacion: relacion.trim(),
+    });
+
+    res.redirect(`/pacientes/${paciente.id_paciente}/contactos`);
+  } catch (error) {
+    console.error('Error al crear el contacto de emergencia:', error);
+    res.status(500).send('Error al crear el contacto de emergencia');
+  }
+};
+
+const eliminarContacto = async (req, res) => {
+  try {
+    const { id, idContacto } = req.params;
+
+    const contacto = await ContactoEmergencia.findByPk(idContacto);
+
+    if (contacto && Number(contacto.id_paciente) === Number(id)) {
+      await contacto.destroy();
+    }
+
+    res.redirect(`/pacientes/${id}/contactos`);
+  } catch (error) {
+    console.error('Error al eliminar el contacto de emergencia:', error);
+    res.status(500).send('Error al eliminar el contacto de emergencia');
+  }
+};
+
+// Normaliza el DNI quitando puntos y espacios.
+const normalizarDni = (dni) => String(dni || '').replace(/\./g, '').trim();
+
+const datosIdentificacion = async (paciente) => {
+  const obrasSociales = await ObraSocial.findAll();
+  const admisionesCount = await Admision.count({
+    where: { id_paciente: paciente.id_paciente },
+  });
+  return { obrasSociales, admisionesCount };
+};
+
+// Mueve todos los registros del paciente NN al paciente real y elimina el NN.
+const fusionarPacienteNN = async (idNn, idReal) => {
+  await sequelize.transaction(async (transaction) => {
+    await Admision.update(
+      { id_paciente: idReal },
+      { where: { id_paciente: idNn }, transaction }
+    );
+    await HistorialMedico.update(
+      { id_paciente: idReal },
+      { where: { id_paciente: idNn }, transaction }
+    );
+    await ContactoEmergencia.update(
+      { id_paciente: idReal },
+      { where: { id_paciente: idNn }, transaction }
+    );
+    await Paciente.destroy({
+      where: { id_paciente: idNn },
+      transaction,
+    });
+  });
+};
+
+const validarDatosIdentificacion = (body) => {
+  const nombre = (body.nombre || '').trim();
+  const apellido = (body.apellido || '').trim();
+  const sexo = (body.sexo || '').trim();
+  const fecha = body.fecha_nacimiento ? new Date(body.fecha_nacimiento) : null;
+  const direccion = (body.direccion || '').trim();
+  const telefono = (body.telefono || '').trim();
+
+  if (nombre.length < 3 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/.test(nombre)) {
+    return 'El nombre debe tener al menos 3 caracteres y solo letras.';
+  }
+  if (apellido.length < 3 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/.test(apellido)) {
+    return 'El apellido debe tener al menos 3 caracteres y solo letras.';
+  }
+  if (!['Femenino', 'Masculino', 'Otro', 'Sin especificar'].includes(sexo)) {
+    return 'Seleccioná el sexo del paciente.';
+  }
+  if (!fecha || Number.isNaN(fecha.getTime())) {
+    return 'La fecha de nacimiento es inválida.';
+  }
+  if (fecha > new Date()) {
+    return 'La fecha de nacimiento no puede ser posterior a hoy.';
+  }
+  if (!direccion) return 'La dirección es obligatoria.';
+  if (!telefono) return 'El teléfono es obligatorio.';
+
+  return null;
+};
+
+// Muestra el formulario para identificar a un paciente NN.
+const mostrarFormularioIdentificacion = async (req, res) => {
+  try {
+    const paciente = await Paciente.findByPk(req.params.id);
+    if (!paciente) return res.status(404).send('Paciente no encontrado');
+
+    if (!paciente.pacientenn) {
+      return res.redirect(`/historial/paciente/${paciente.id_paciente}`);
+    }
+
+    const { obrasSociales, admisionesCount } = await datosIdentificacion(paciente);
+
+    res.render('pacientes/identificar', {
+      mainClass: '',
+      paciente,
+      obrasSociales,
+      admisionesCount,
+      mostrarDatos: false,
+      valores: { dni: '' },
+      error: null,
+    });
+  } catch (error) {
+    console.error('Error al mostrar la identificación del paciente:', error);
+    res.status(500).send('Error al cargar la identificación');
+  }
+};
+
+// Identifica al paciente NN por DNI y fusiona (o completa) sus datos.
+const identificarPaciente = async (req, res) => {
+  try {
+    const nn = await Paciente.findByPk(req.params.id);
+    if (!nn) return res.status(404).send('Paciente no encontrado');
+
+    if (!nn.pacientenn) {
+      return res.redirect(`/historial/paciente/${nn.id_paciente}`);
+    }
+
+    const { obrasSociales, admisionesCount } = await datosIdentificacion(nn);
+    const dni = normalizarDni(req.body.dni);
+    const valores = { ...req.body, dni };
+
+    const render = (opciones = {}) => {
+      res.status(opciones.status || 200).render('pacientes/identificar', {
+        mainClass: '',
+        paciente: nn,
+        obrasSociales,
+        admisionesCount,
+        mostrarDatos: !!opciones.mostrarDatos,
+        valores: opciones.valores || valores,
+        error: opciones.error || null,
+      });
+    };
+
+    if (!/^\d{7,10}$/.test(dni)) {
+      return render({
+        error: 'El DNI debe tener entre 7 y 10 dígitos.',
+        status: 400,
+      });
+    }
+
+    // Buscamos comparando sin puntos, por si el paciente fue cargado con formato.
+    const pacienteExistente = await Paciente.findOne({
+      where: sqlWhere(fn('REPLACE', col('dni'), '.', ''), dni),
+    });
+
+    // Si el DNI ya existe, fusionamos los registros del NN con ese paciente.
+    if (pacienteExistente) {
+      if (pacienteExistente.id_paciente === nn.id_paciente) {
+        return render({ error: 'Ese DNI ya pertenece a este paciente.', status: 400 });
+      }
+      if (pacienteExistente.pacientenn) {
+        return render({
+          error: 'Ese DNI pertenece a otro paciente NN. Verificá los datos.',
+          status: 400,
+        });
+      }
+
+      await fusionarPacienteNN(nn.id_paciente, pacienteExistente.id_paciente);
+      return res.redirect(`/historial/paciente/${pacienteExistente.id_paciente}?fusion=1`);
+    }
+
+    // Si el DNI no existe, pedimos los datos para convertir al NN en paciente real.
+    if (req.body.paso !== 'datos') {
+      return render({ mostrarDatos: true, valores: { dni } });
+    }
+
+    const errorDatos = validarDatosIdentificacion(req.body);
+    if (errorDatos) {
+      return render({ mostrarDatos: true, error: errorDatos, status: 400 });
+    }
+
+    try {
+      await nn.update({
+        dni,
+        nombre: req.body.nombre.trim(),
+        apellido: req.body.apellido.trim(),
+        sexo: req.body.sexo.trim(),
+        fecha_nacimiento: req.body.fecha_nacimiento,
+        direccion: req.body.direccion.trim(),
+        telefono: req.body.telefono.trim(),
+        id_obra_social: req.body.id_obra_social ? Number(req.body.id_obra_social) : null,
+        pacientenn: false,
+        estado: true,
+      });
+    } catch (e) {
+      if (e.name === 'SequelizeUniqueConstraintError') {
+        return render({
+          mostrarDatos: true,
+          error: 'Ya existe un paciente con ese DNI.',
+          status: 400,
+        });
+      }
+      throw e;
+    }
+
+    return res.redirect(`/historial/paciente/${nn.id_paciente}?identificado=1`);
+  } catch (error) {
+    console.error('Error al identificar al paciente:', error);
+    res.status(500).send('Error al identificar al paciente');
+  }
+};
+
 module.exports = {
   mostrarPacientes,
   mostrarFormularioCrear,
   crearPaciente,
   mostrarFormularioEditar,
   editarPaciente,
-  bajaLogica
+  bajaLogica,
+  mostrarFormularioIdentificacion,
+  identificarPaciente,
+  mostrarContactos,
+  crearContacto,
+  eliminarContacto,
 };

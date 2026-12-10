@@ -11,13 +11,22 @@ router.get('/', pacienteController.mostrarPacientes);
 router.get('/crear', pacienteController.mostrarFormularioCrear);
 
 // Ruta que procesa la creacion
-router.post('/cargar', pacienteValidation(), validarResultados('admision/crearPaciente'), pacienteController.crearPaciente);
+router.post('/cargar', pacienteValidation(), validarResultados('pacientes/crear'), pacienteController.crearPaciente);
 
 // Ruta para mostrar formulario de edicion
 router.get('/editar/:id', pacienteController.mostrarFormularioEditar);
 
+// Identificación de un paciente NN por DNI
+router.get('/:id/identificar', pacienteController.mostrarFormularioIdentificacion);
+router.post('/:id/identificar', pacienteController.identificarPaciente);
+
+// Contactos de emergencia
+router.get('/:id/contactos', pacienteController.mostrarContactos);
+router.post('/:id/contactos', pacienteController.crearContacto);
+router.post('/:id/contactos/:idContacto/eliminar', pacienteController.eliminarContacto);
+
 // Ruta que procesa la informacion que se edito
-router.put('/editar/:id', pacienteValidation(), validarResultados('modificarPaciente'), pacienteController.editarPaciente);                                                                                                                        
+router.put('/editar/:id', pacienteValidation(), validarResultados('pacientes/editar'), pacienteController.editarPaciente);                                                                                                                        
 
 // Ruta para baja logica del paciente
 router.patch('/baja/:id', pacienteController.bajaLogica);

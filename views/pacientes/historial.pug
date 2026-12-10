@@ -1,0 +1,300 @@
+extends ../layout
+block head
+  link(rel='stylesheet', href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css')
+  style.
+    body { font-family: Arial, sans-serif; }
+    h1 { font-size: 26px; }
+    .paciente-card { background: #e3f2fd; border-radius: 10px; padding: 20px; margin-bottom: 25px; }
+    .paciente-card h2 { font-size: 22px; margin: 0 0 12px; color: #0d47a1; }
+    .dato { margin-bottom: 6px; font-size: 14px; }
+    .dato strong { color: #0d47a1; }
+    .registro-card { background: #fff; border: none; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); margin-bottom: 22px; overflow: hidden; }
+    .registro-header { background-color: #1976d2; color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .registro-header .titulo { font-weight: 700; }
+    .registro-body { padding: 18px; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .info-item { background: #f8f9fa; border-radius: 6px; padding: 10px; font-size: 14px; }
+    .info-item .label { display: block; font-size: 11px; text-transform: uppercase; color: #777; margin-bottom: 3px; }
+    .seccion { font-size: 16px; color: #1976d2; border-bottom: 2px solid #1976d2; padding-bottom: 4px; margin: 22px 0 12px; }
+    .eval-card { border: 1px solid #e3e3e3; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    .eval-fecha { font-weight: 700; color: #1976d2; margin-bottom: 8px; }
+    .signos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; background: #f5f5f5; border-radius: 6px; padding: 10px; margin: 10px 0; }
+    .signo { text-align: center; }
+    .signo .valor { font-size: 16px; font-weight: 700; }
+    .signo .nombre { font-size: 11px; color: #777; }
+    .sin-datos { color: #777; font-style: italic; }
+
+block content
+  .container.py-4
+    a.btn.btn-sm.btn-outline-secondary.mb-3(href='/pacientes') ← Volver a pacientes
+    h1.mb-4 Historial del paciente
+
+    if mensaje
+      .alert.alert-success= mensaje
+
+    .paciente-card
+      h2 #{paciente.apellido}, #{paciente.nombre}
+      .row
+        .col-md-4
+          .dato
+            strong DNI:
+            |  #{paciente.dni}
+        .col-md-4
+          .dato
+            strong Sexo:
+            |  #{paciente.sexo}
+        .col-md-4
+          .dato
+            strong Nacimiento:
+            |  #{new Date(paciente.fecha_nacimiento).toLocaleDateString('es-AR')}
+        .col-md-4
+          .dato
+            strong Obra social:
+            |  #{paciente.ObraSocial ? paciente.ObraSocial.nombre : 'No tiene'}
+        .col-md-4
+          .dato
+            strong Teléfono:
+            |  #{paciente.telefono}
+        .col-md-4
+          .dato
+            strong Estado:
+            |  #{paciente.estado ? 'Activo' : 'Inactivo'} #{paciente.pacientenn ? ' · NN sin identificar' : ''}
+        .col-12
+          .dato
+            strong Dirección:
+            |  #{paciente.direccion}
+        .col-12
+          .dato
+            if alergiasPaciente && alergiasPaciente.length > 0
+              strong Alergias:
+              |  #{alergiasPaciente.map(a => a.nombre).join(', ')}
+            else if paciente.alergias_verificadas
+              strong Alergias:
+              |  Sin alergias conocidas
+            else
+              strong Alergias:
+              |  Sin datos
+        if paciente.ContactoEmergencia && paciente.ContactoEmergencia.length > 0
+          .col-12
+            .dato
+              strong Contactos de emergencia:
+              each contacto, index in paciente.ContactoEmergencia
+                |  #{contacto.nombre_contacto} (#{contacto.relacion}) #{contacto.telefono}#{index < paciente.ContactoEmergencia.length - 1 ? ' · ' : ''}
+
+    .card.mb-4
+      .card-body
+        h2(style="font-size:20px; margin-bottom:15px; color:#0d47a1;") Antecedentes de salud
+        if (antecedentes && antecedentes.length > 0) || (medicamentos && medicamentos.length > 0) || (familiares && familiares.length > 0)
+          if antecedentes && antecedentes.length > 0
+            h3(style="font-size:15px; margin:12px 0 8px;") Enfermedades y cirugías
+            .table-responsive
+              table.table.table-sm.table-hover.align-middle.mb-3
+                thead.table-light
+                  tr
+                    th Tipo
+                    th Descripción
+                    th Fecha
+                    th Observaciones
+                tbody
+                  each antecedente in antecedentes
+                    tr
+                      td= antecedente.tipo
+                      td= antecedente.descripcion
+                      td= antecedente.fecha ? new Date(antecedente.fecha).toLocaleDateString('es-AR') : '—'
+                      td= antecedente.observaciones || '—'
+          if medicamentos && medicamentos.length > 0
+            h3(style="font-size:15px; margin:12px 0 8px;") Medicamentos actuales
+            .table-responsive
+              table.table.table-sm.table-hover.align-middle.mb-3
+                thead.table-light
+                  tr
+                    th Nombre
+                    th Dosis
+                    th Frecuencia
+                    th Inicio
+                tbody
+                  each medicamento in medicamentos
+                    tr
+                      td= medicamento.nombre
+                      td= medicamento.dosis || '—'
+                      td= medicamento.frecuencia || '—'
+                      td= medicamento.fecha_inicio ? new Date(medicamento.fecha_inicio).toLocaleDateString('es-AR') : '—'
+          if familiares && familiares.length > 0
+            h3(style="font-size:15px; margin:12px 0 8px;") Antecedentes familiares
+            .table-responsive
+              table.table.table-sm.table-hover.align-middle.mb-0
+                thead.table-light
+                  tr
+                    th Familiar
+                    th Enfermedad
+                    th Observaciones
+                tbody
+                  each familiar in familiares
+                    tr
+                      td= familiar.familiar
+                      td= familiar.enfermedad
+                      td= familiar.observaciones || '—'
+        else if paciente.antecedentes_verificados
+          p.text-muted.mb-0 Sin antecedentes registrados.
+        else
+          p.text-muted.mb-0 Sin datos de antecedentes.
+
+    if registros && registros.length > 0
+      each registro in registros
+        - const admision = registro.admision
+        - const internacion = registro.internacion
+        - const cama = internacion && internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+        .registro-card
+          .registro-header
+            span.titulo Admisión del #{new Date(admision.fecha_admision).toLocaleDateString('es-AR')}
+            span
+              | #{admision.TipoAdmision ? admision.TipoAdmision.nombre : 'Sin tipo'}
+              |  · #{admision.estado ? 'Admitido' : 'Cancelado'}
+
+          .registro-body
+            if internacion
+              .info-grid
+                .info-item
+                  span.label Habitación
+                  | #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : 'No asignada'}
+                .info-item
+                  span.label Cama
+                  | #{cama ? cama.numero_cama : 'No asignada'}
+                .info-item
+                  span.label Motivo
+                  | #{internacion.MotivoInternacion ? internacion.MotivoInternacion.nombre_motivo : 'Sin motivo'}
+                .info-item
+                  span.label Fecha de ingreso
+                  | #{new Date(internacion.fecha_ingreso).toLocaleDateString('es-AR')}
+                .info-item
+                  span.label Estado
+                  | #{internacion.estado ? 'Internación activa' : 'Alta'}
+
+              if !internacion.estado
+                h3.seccion Alta médica
+                .info-grid
+                  .info-item
+                    span.label Fecha de salida
+                    | #{internacion.fecha_salida ? new Date(internacion.fecha_salida).toLocaleString('es-AR') : '—'}
+                  if internacion.indicaciones_alta
+                    .info-item
+                      span.label Indicaciones
+                      | #{internacion.indicaciones_alta}
+                  if internacion.receta_alta
+                    .info-item
+                      span.label Receta
+                      | #{internacion.receta_alta}
+                  if internacion.seguimiento_alta
+                    .info-item
+                      span.label Seguimiento
+                      | #{internacion.seguimiento_alta}
+
+              h3.seccion Evaluaciones de Enfermería
+              if registro.evaluaciones && registro.evaluaciones.length > 0
+                each evaluacion in registro.evaluaciones
+                  .eval-card
+                    .eval-fecha= new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')
+                    div
+                      strong Síntomas:
+                      |  #{evaluacion.sintomas}
+                    .signos
+                      .signo
+                        .valor= evaluacion.presion_arterial || 'N/A'
+                        .nombre Presión arterial
+                      .signo
+                        .valor= evaluacion.frecuencia_cardiaca || 'N/A'
+                        .nombre Frec. cardíaca
+                      .signo
+                        .valor= evaluacion.frecuencia_respiratoria || 'N/A'
+                        .nombre Frec. respiratoria
+                      .signo
+                        .valor= evaluacion.temperatura ? evaluacion.temperatura + ' °C' : 'N/A'
+                        .nombre Temperatura
+                    div
+                      strong Cuidado:
+                      |  #{evaluacion.Cuidado ? evaluacion.Cuidado.descripcion : 'No especificado'}
+                    div
+                      strong Plan:
+                      |  #{evaluacion.plan_cuidados || 'Sin detalles'}
+              else
+                p.sin-datos Sin evaluaciones de enfermería.
+
+              h3.seccion Evaluaciones Médicas
+              if registro.partes && registro.partes.length > 0
+                .table-responsive
+                  table.table.table-sm.table-hover.align-middle.mb-0
+                    thead.table-light
+                      tr
+                        th Fecha
+                        th Médico
+                        th Diagnóstico
+                        th Tratamiento
+                    tbody
+                      each parte in registro.partes
+                        tr
+                          td= new Date(parte.fecha).toLocaleString('es-AR')
+                          td= parte.Medico ? `${parte.Medico.apellido}, ${parte.Medico.nombre}` : '—'
+                          td= parte.Diagnostico ? parte.Diagnostico.descripcion : '—'
+                          td= parte.Tratamiento ? parte.Tratamiento.descripcion : '—'
+              else
+                p.sin-datos Sin evaluaciones médicas.
+
+              h3.seccion Indicaciones de enfermería
+              if registro.indicaciones && registro.indicaciones.length > 0
+                .table-responsive
+                  table.table.table-sm.table-hover.align-middle.mb-0
+                    thead.table-light
+                      tr
+                        th Indicación
+                        th Estado
+                        th Médico
+                        th Realizada por
+                        th Fecha indicación
+                        th Fecha realización
+                    tbody
+                      each indicacion in registro.indicaciones
+                        tr
+                          td= indicacion.descripcion
+                          td
+                            if indicacion.estado === 'realizada'
+                              span.badge.bg-success Realizada
+                            else
+                              span.badge.bg-warning.text-dark Pendiente
+                          td= indicacion.Parte_Medico && indicacion.Parte_Medico.Medico ? `${indicacion.Parte_Medico.Medico.apellido}, ${indicacion.Parte_Medico.Medico.nombre}` : '—'
+                          td= indicacion.Enfermero ? `${indicacion.Enfermero.apellido}, ${indicacion.Enfermero.nombre}` : '—'
+                          td= new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
+                          td= indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
+              else
+                p.sin-datos Sin indicaciones de enfermería.
+
+              h3.seccion Estudios
+              if registro.estudios && registro.estudios.length > 0
+                .table-responsive
+                  table.table.table-sm.table-hover.align-middle.mb-0
+                    thead.table-light
+                      tr
+                        th Tipo
+                        th Descripción
+                        th Estado
+                        th Fecha
+                        th Resultado
+                    tbody
+                      each estudio in registro.estudios
+                        tr
+                          td= estudio.TipoEstudio ? estudio.TipoEstudio.nombre : '—'
+                          td= estudio.descripcion
+                          td
+                            if estudio.estado === 'realizado'
+                              span.badge.bg-success Realizado
+                            else
+                              span.badge.bg-warning.text-dark Solicitado
+                          td= new Date(estudio.fecha_solicitud).toLocaleDateString('es-AR')
+                          td= estudio.resultado || '—'
+              else
+                p.sin-datos Sin estudios solicitados.
+
+              a.btn.btn-sm.btn-outline-primary.mt-3(href=`/internacion/historial/${internacion.id_internacion}`) Ver historial de la internación
+            else
+              p.sin-datos Admisión sin internación registrada.
+    else
+      .alert.alert-info No hay admisiones ni registros clínicos para este paciente.

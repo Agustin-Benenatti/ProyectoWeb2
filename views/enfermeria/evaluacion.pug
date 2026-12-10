@@ -1,0 +1,313 @@
+extends ../layout
+block head
+  style.
+    .container {
+      max-width: 600px;
+      margin: 50px auto;
+      background-color: #f9f9f9;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+    h1 { text-align: center; margin-bottom: 30px; font-size: 24px; }
+    .form-group { margin-bottom: 20px; }
+    label { font-weight: bold; display: block; margin-bottom: 5px; }
+    .form-control { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; }
+    .checkbox-label { display: flex; align-items: center; gap: 8px; font-weight: normal; }
+    .checkbox-label input { width: auto; }
+    .btn { padding: 10px 20px; font-size: 16px; border-radius: 5px; margin-right: 10px; }
+    .btn-primary { background-color: #007bff; border: none; color: white; }
+    .btn-secondary { background-color: #6c757d; border: none; color: white; }
+    .alert-success {
+      background-color: #c8e6c9;
+      color: #256029;
+      padding: 10px;
+      margin-bottom: 20px;
+      border-radius: 5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .subtitulo-antecedente {
+      font-size: 14px;
+      font-weight: bold;
+      margin: 14px 0 6px;
+      color: #444;
+    }
+
+    .tabla-antecedentes {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+    }
+
+    .tabla-antecedentes th,
+    .tabla-antecedentes td {
+      padding: 4px;
+      text-align: left;
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    .tabla-antecedentes th {
+      color: #555;
+      font-weight: 600;
+    }
+
+    .tabla-antecedentes input,
+    .tabla-antecedentes select {
+      width: 100%;
+      padding: 6px;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+
+    .btn-mini {
+      padding: 4px 8px;
+      font-size: 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-add { background-color: #1976d2; color: #fff; }
+    .btn-remove { background-color: #d32f2f; color: #fff; }
+
+    @media (max-width: 600px) {
+      .container { margin: 12px auto; padding: 18px; }
+      h1 { font-size: 20px; }
+    }
+
+block content
+  .container
+    h1 Evaluación de Enfermería
+    if mensajeExito
+      .alert.alert-success= mensajeExito
+    p.text-center Paciente: 
+      strong #{internacion.Admision.Paciente.nombre} #{internacion.Admision.Paciente.apellido}
+
+    h4(style="margin-top: 15px; margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 4px;") Contacto de emergencia
+    if contactosEmergencia && contactosEmergencia.length > 0
+      each contacto in contactosEmergencia
+        p.text-center(style="margin: 2px 0; font-size: 14px;")
+          strong #{contacto.nombre_contacto}:
+          |  #{contacto.telefono} (#{contacto.relacion})
+    else
+      p.text-center(style="color: #856404; font-size: 13px;") Sin contacto de emergencia registrado.
+
+    form(action=`/enfermeria/evaluar/${internacion.id_internacion}` method="POST")
+      
+      .form-group
+        label(for="sintomas") Motivo de Internación y Síntomas:
+        textarea#sintomas.form-control(name="sintomas" rows="3" required placeholder="Describa los síntomas principales...")
+
+      h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Signos Vitales
+      
+      .form-group
+        label(for="presion_arterial") Presión Arterial (ej. 120/80):
+        input#presion_arterial.form-control(type="text" name="presion_arterial" placeholder="120/80")
+      
+      .form-group
+        label(for="frecuencia_cardiaca") Frecuencia Cardíaca (lpm):
+        input#frecuencia_cardiaca.form-control(type="number" name="frecuencia_cardiaca")
+      
+      .form-group
+        label(for="frecuencia_respiratoria") Frec. Respiratoria (rpm):
+        input#frecuencia_respiratoria.form-control(type="number" name="frecuencia_respiratoria")
+      
+      .form-group
+        label(for="temperatura") Temperatura (°C):
+        input#temperatura.form-control(type="number" step="0.1" name="temperatura" placeholder="36.5")
+
+      h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Alergias
+
+      .form-group
+        label.checkbox-label(for="sin_alergias")
+          input#sin_alergias(type="checkbox" name="sin_alergias" checked=sinAlergias)
+          span Paciente sin alergias conocidas
+
+      .form-group#grupoAlergias
+        label(for="alergias") Alergias del paciente:
+        select#alergias.form-control(name="alergias" multiple size="6")
+          each alergia in alergiasCatalogo
+            option(
+              value=alergia.id_alergia
+              selected=(alergiasSeleccionadas && alergiasSeleccionadas.includes(alergia.id_alergia))
+            ) #{alergia.nombre} (#{alergia.tipo})
+        .form-text Mantené Ctrl (Windows) para seleccionar varias.
+
+      h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Antecedentes de salud
+
+      .form-group
+        label.checkbox-label(for="sin_antecedentes")
+          input#sin_antecedentes(type="checkbox" name="sin_antecedentes" checked=sinAntecedentes)
+          span Paciente sin antecedentes registrados
+
+      #grupoAntecedentes
+        .subtitulo-antecedente Enfermedades y cirugías
+        table.tabla-antecedentes
+          thead
+            tr
+              th Tipo
+              th Descripción
+              th Fecha
+              th Observaciones
+              th
+          tbody#antecedentes-body
+            each antecedente in antecedentes
+              tr
+                td
+                  select(name="antecedente_tipo")
+                    each tipo in ['Enfermedad', 'Cirugía', 'Otro']
+                      option(value=tipo selected=(antecedente.tipo === tipo))= tipo
+                td
+                  input(type="text" name="antecedente_descripcion" value=antecedente.descripcion)
+                td
+                  input(type="date" name="antecedente_fecha" value=(antecedente.fecha ? new Date(antecedente.fecha).toISOString().split('T')[0] : ''))
+                td
+                  input(type="text" name="antecedente_observaciones" value=(antecedente.observaciones || ''))
+                td
+                  button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
+        button.btn-mini.btn-add(type="button" onclick="agregarAntecedente()") + Agregar
+
+        .subtitulo-antecedente Medicamentos actuales
+        table.tabla-antecedentes
+          thead
+            tr
+              th Nombre
+              th Dosis
+              th Frecuencia
+              th Inicio
+              th
+          tbody#medicamentos-body
+            each medicamento in medicamentos
+              tr
+                td
+                  input(type="text" name="medicamento_nombre" value=medicamento.nombre)
+                td
+                  input(type="text" name="medicamento_dosis" value=(medicamento.dosis || ''))
+                td
+                  input(type="text" name="medicamento_frecuencia" value=(medicamento.frecuencia || ''))
+                td
+                  input(type="date" name="medicamento_fecha_inicio" value=(medicamento.fecha_inicio ? new Date(medicamento.fecha_inicio).toISOString().split('T')[0] : ''))
+                td
+                  button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
+        button.btn-mini.btn-add(type="button" onclick="agregarMedicamento()") + Agregar
+
+        .subtitulo-antecedente Antecedentes familiares
+        table.tabla-antecedentes
+          thead
+            tr
+              th Familiar
+              th Enfermedad
+              th Observaciones
+              th
+          tbody#familiares-body
+            each familiar in familiares
+              tr
+                td
+                  input(type="text" name="familiar_parentesco" value=familiar.familiar)
+                td
+                  input(type="text" name="familiar_enfermedad" value=familiar.enfermedad)
+                td
+                  input(type="text" name="familiar_observaciones" value=(familiar.observaciones || ''))
+                td
+                  button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
+        button.btn-mini.btn-add(type="button" onclick="agregarFamiliar()") + Agregar
+
+      h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Plan de Cuidados
+      
+      .form-group
+        label(for="id_cuidado_paciente") Selección del Catálogo:
+        select#id_cuidado_paciente.form-control(name="id_cuidado_paciente" required)
+          option(value="" disabled selected) Seleccione un cuidado del catálogo...
+          each cuidado in listaCuidados
+            option(value=cuidado.id_cuidado_paciente) #{cuidado.descripcion}
+
+      .form-group
+        label(for="plan_cuidados") Detalles adicionales (Opcional):
+        textarea#plan_cuidados.form-control(name="plan_cuidados" rows="3" placeholder="Escriba aquí notas, dosificación o detalles específicos...")
+
+      .form-group(style="margin-top: 30px;")
+        button.btn.btn-primary(type="submit") Guardar Evaluación
+        a.btn.btn-secondary(href=`/internacion/historial/${internacion.id_internacion}`) Cancelar
+
+  script.
+    (function () {
+      const checkbox = document.getElementById('sin_alergias');
+      const select = document.getElementById('alergias');
+      const grupo = document.getElementById('grupoAlergias');
+
+      function actualizar() {
+        if (!checkbox || !select || !grupo) return;
+        const sinAlergias = checkbox.checked;
+        select.disabled = sinAlergias;
+        grupo.style.opacity = sinAlergias ? '0.5' : '1';
+      }
+
+      if (checkbox) {
+        checkbox.addEventListener('change', actualizar);
+        actualizar();
+      }
+    })();
+
+  script.
+    (function () {
+      const sinAntecedentes = document.getElementById('sin_antecedentes');
+      const grupo = document.getElementById('grupoAntecedentes');
+
+      function actualizarAntecedentes() {
+        if (!sinAntecedentes || !grupo) return;
+        const sin = sinAntecedentes.checked;
+        grupo.querySelectorAll('input, select, button').forEach(function (el) {
+          el.disabled = sin;
+        });
+        grupo.style.opacity = sin ? '0.5' : '1';
+      }
+
+      if (sinAntecedentes) {
+        sinAntecedentes.addEventListener('change', actualizarAntecedentes);
+        actualizarAntecedentes();
+      }
+
+      window.eliminarFila = function (boton) {
+        const fila = boton.closest('tr');
+        if (fila) fila.remove();
+      };
+
+      window.agregarAntecedente = function () {
+        const tbody = document.getElementById('antecedentes-body');
+        if (!tbody) return;
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td><select name="antecedente_tipo"><option>Enfermedad</option><option>Cirugía</option><option>Otro</option></select></td>' +
+          '<td><input type="text" name="antecedente_descripcion" placeholder="Ej: Asma"></td>' +
+          '<td><input type="date" name="antecedente_fecha"></td>' +
+          '<td><input type="text" name="antecedente_observaciones"></td>' +
+          '<td><button class="btn-mini btn-remove" type="button" onclick="eliminarFila(this)">X</button></td>';
+        tbody.appendChild(tr);
+      };
+
+      window.agregarMedicamento = function () {
+        const tbody = document.getElementById('medicamentos-body');
+        if (!tbody) return;
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td><input type="text" name="medicamento_nombre" placeholder="Ej: Enalapril"></td>' +
+          '<td><input type="text" name="medicamento_dosis" placeholder="10 mg"></td>' +
+          '<td><input type="text" name="medicamento_frecuencia" placeholder="Cada 12 hs"></td>' +
+          '<td><input type="date" name="medicamento_fecha_inicio"></td>' +
+          '<td><button class="btn-mini btn-remove" type="button" onclick="eliminarFila(this)">X</button></td>';
+        tbody.appendChild(tr);
+      };
+
+      window.agregarFamiliar = function () {
+        const tbody = document.getElementById('familiares-body');
+        if (!tbody) return;
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td><input type="text" name="familiar_parentesco" placeholder="Madre"></td>' +
+          '<td><input type="text" name="familiar_enfermedad" placeholder="Hipertensión"></td>' +
+          '<td><input type="text" name="familiar_observaciones"></td>' +
+          '<td><button class="btn-mini btn-remove" type="button" onclick="eliminarFila(this)">X</button></td>';
+        tbody.appendChild(tr);
+      };
+    })();

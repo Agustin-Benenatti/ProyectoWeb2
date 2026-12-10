@@ -48,6 +48,18 @@ Internacion.init (
             type: DataTypes.DATE,
             allowNull: true,
         },
+        indicaciones_alta: {
+            type: DataTypes.TEXT,
+            allowNull: true,
+        },
+        receta_alta: {
+            type: DataTypes.TEXT,
+            allowNull: true,
+        },
+        seguimiento_alta: {
+            type: DataTypes.TEXT,
+            allowNull: true,
+        },
         estado: {
             type: DataTypes.BOOLEAN,
             allowNull: false,

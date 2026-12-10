@@ -73,6 +73,24 @@ Paciente.init(
             allowNull: false,
             defaultValue: false,
         },
+        alergias_verificadas: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false,
+        },
+        fecha_verificacion_alergias: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
+        antecedentes_verificados: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false,
+        },
+        fecha_verificacion_antecedentes: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
 
 
     },

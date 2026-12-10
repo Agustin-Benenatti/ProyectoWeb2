@@ -10,6 +10,17 @@ const AsignacionCama = require('../models/AsignacionCamaModels');
 const Ala = require('../models/AlaModels');
 const EvaluacionEnfermeria = require('../models/EvaluacionEnfermeriaModels');
 const CuidadoPaciente = require('../models/CuidadosPacienteModels');
+const ParteMedico = require('../models/ParteMedicoModels');
+const Medico = require('../models/MedicoModels');
+const Diagnostico = require('../models/DiagnosticoModels');
+const Tratamiento = require('../models/TratamientoModels');
+const IndicacionEnfermeria = require('../models/IndicacionEnfermeriaModels');
+const Enfermero = require('../models/EnfermeroModels');
+const TipoEstudio = require('../models/TipoEstudioModels');
+const Estudio = require('../models/EstudioModels');
+const { obtenerAlergiasPaciente } = require('../utils/alergias');
+const { obtenerAntecedentesPaciente } = require('../utils/antecedentes');
+const sequelize = require('../config/db');
 
 const mostrarPanelInternacion = async (req, res) => {
   try {
@@ -28,7 +39,7 @@ const mostrarPanelInternacion = async (req, res) => {
 
     const mensajeExito = req.query.mensajeExito || null;
 
-    res.render('internacion', {
+    res.render('internacion/lista', {
       pacientes,
       mensajeExito,
       mainClass: ''
@@ -39,98 +50,97 @@ const mostrarPanelInternacion = async (req, res) => {
   }
 };
 
+// Carga los datos necesarios para renderizar el formulario de internación.
+const cargarDatosFormularioInternacion = async (id_admision, id_ala = null, nro_habitacion = null) => {
+  const admision = await Admision.findByPk(id_admision, {
+    include: [
+      { model: Paciente, include: [ObraSocial] },
+      TipoAdmision,
+    ],
+  });
+
+  if (!admision || !admision.Paciente) return null;
+
+  const internacionActiva = await Internacion.findOne({
+    where: { id_admision, estado: true },
+  });
+
+  const habitacionWhere = { estado: true };
+  if (id_ala) habitacionWhere.id_ala = id_ala;
+  if (nro_habitacion) habitacionWhere.nro_habitacion = nro_habitacion;
+
+  const habitaciones = await Habitacion.findAll({
+    include: [
+      {
+        model: Cama,
+        as: 'Camas',
+        where: { estado: true, higiene: true },
+        required: true,
+        attributes: ['id_cama', 'numero_cama', 'estado', 'higiene'],
+      },
+      {
+        model: Ala,
+        as: 'Ala',
+        attributes: ['id_ala', 'nombre_ala'],
+      },
+      {
+        model: Internacion,
+        required: false,
+        where: { estado: true },
+        include: [{
+          model: Admision,
+          include: [{ model: Paciente, attributes: ['sexo'] }],
+        }],
+      },
+    ],
+    where: habitacionWhere,
+    order: [
+      [{ model: Ala, as: 'Ala' }, 'nombre_ala', 'ASC'],
+      ['nro_habitacion', 'ASC'],
+    ],
+    distinct: true,
+  });
+
+  const motivos = await MotivoInternacion.findAll({
+    attributes: ['id_motivo_internacion', 'nombre_motivo'],
+  });
+
+  const alas = await Ala.findAll({
+    attributes: ['id_ala', 'nombre_ala'],
+    order: [['nombre_ala', 'ASC']],
+  });
+
+  const alergiasPaciente = await obtenerAlergiasPaciente(admision.Paciente.id_paciente);
+
+  return {
+    admision,
+    habitaciones,
+    motivos,
+    alas,
+    sexoPacienteActual: admision.Paciente.sexo,
+    internacionActiva: !!internacionActiva,
+    alergiasPaciente,
+    alergiasVerificadas: admision.Paciente.alergias_verificadas,
+  };
+};
+
 const mostrarFormularioInternacion = async (req, res) => {
   try {
     const { id_admision } = req.params;
     const id_ala = req.query.id_ala ? parseInt(req.query.id_ala) : null;
     const nro_habitacion = req.query.nro_habitacion ? parseInt(req.query.nro_habitacion) : null;
 
-    const admision = await Admision.findByPk(id_admision, {
-      include: [
-        {
-          model: Paciente,
-          include: [ObraSocial]
-        },
-        TipoAdmision
-      ]
-    });
-
-    if (!admision || !admision.Paciente) {
+    const datos = await cargarDatosFormularioInternacion(id_admision, id_ala, nro_habitacion);
+    if (!datos) {
       return res.status(404).send('Admisión o paciente no encontrado');
     }
 
-    const sexoPacienteActual = admision.Paciente.sexo;
-
-    const internacionActiva = await Internacion.findOne({
-      where: {
-        id_admision,
-        estado: true
-      }
+    res.render('internacion/generar', {
+      ...datos,
+      mainClass: '',
+      error: null,
+      yaInternado: datos.internacionActiva,
     });
-
-    let habitacionWhere = { estado: true };
-    if (id_ala) habitacionWhere.id_ala = id_ala;
-    if (nro_habitacion) habitacionWhere.nro_habitacion = nro_habitacion;
-
-    const habitaciones = await Habitacion.findAll({
-      include: [
-        {
-          model: Cama,
-          as: 'Camas',
-          where: 
-          { estado: true, 
-            higiene: true
-          },
-          required: true,
-          attributes: ['id_cama', 'numero_cama', 'estado', 'higiene']
-        },
-        {
-          model: Ala,
-          as: 'Ala',
-          attributes: ['id_ala', 'nombre_ala']
-        },
-        {
-          model: Internacion,
-          required: false,
-          where: { estado: true },
-          include: [{
-            model: Admision,
-            include: [{
-              model: Paciente,
-              attributes: ['sexo']
-            }]
-          }]
-        }
-      ],
-      where: habitacionWhere,
-      order: [
-        [{ model: Ala, as: 'Ala' }, 'nombre_ala', 'ASC'],
-        ['nro_habitacion', 'ASC']
-      ],
-      distinct: true,
-    });
-
-    const motivos = await MotivoInternacion.findAll({
-      attributes: ['id_motivo_internacion', 'nombre_motivo']
-    });
-
-    const alas = await Ala.findAll({
-      attributes: ['id_ala', 'nombre_ala'],
-      order: [['nombre_ala', 'ASC']]
-    });
-
-    res.render('generarInternacion', {
-    admision,
-    habitaciones,
-    motivos,
-    alas,
-    sexoPacienteActual,
-    mainClass: '',
-    error: null,
-    internacionActiva: !!internacionActiva,
-    yaInternado: !!internacionActiva  
-  });
-
   } catch (error) {
     console.error('Error al mostrar el formulario de internación:', error);
     res.status(500).send('Error al cargar el formulario de internación');
@@ -149,57 +159,14 @@ const crearInternacion = async (req, res) => {
     } = req.body;
 
     if (!id_admision || !id_habitacion || !id_motivo_internacion || !fecha_ingreso || !id_cama) {
-      const admision = await Admision.findByPk(id_admision, {
-        include: [
-          {
-            model: Paciente,
-            include: [ObraSocial]
-          },
-          TipoAdmision
-        ]
-      });
+      const datos = await cargarDatosFormularioInternacion(id_admision);
+      if (!datos) return res.status(404).send('Admisión no encontrada');
 
-      const habitaciones = await Habitacion.findAll({
-        include: [
-          {
-            model: Cama,
-            as: 'Camas',
-            where: { estado: true },
-            required: true,
-            attributes: ['id_cama', 'numero_cama', 'estado']
-          },
-          {
-            model: Ala,
-            as: 'Ala',
-            attributes: ['id_ala', 'nombre_ala']
-          }
-        ],
-        where: { estado: true },
-        order: [
-          [{ model: Ala, as: 'Ala' }, 'nombre_ala', 'ASC'],
-          ['nro_habitacion', 'ASC']
-        ],
-        distinct: true,
-      });
-
-      const motivos = await MotivoInternacion.findAll({
-        attributes: ['id_motivo_internacion', 'nombre_motivo']
-      });
-
-      const alas = await Ala.findAll({
-        attributes: ['id_ala', 'nombre_ala'],
-        order: [['nombre_ala', 'ASC']]
-      });
-
-      return res.status(400).render('generarInternacion', {
-        admision,
-        habitaciones,
-        motivos,
-        alas,
-        sexoPacienteActual: admision.Paciente.sexo,
+      return res.status(400).render('internacion/generar', {
+        ...datos,
         mainClass: '',
         error: 'Todos los campos son obligatorios.',
-        internacionActiva: false
+        yaInternado: datos.internacionActiva,
       });
     }
 
@@ -210,152 +177,119 @@ const crearInternacion = async (req, res) => {
     fechaActual.setHours(0, 0, 0, 0);
 
     if (fechaIngresada > fechaActual) {
-      const admision = await Admision.findByPk(id_admision, {
-        include: [
-          {
-            model: Paciente,
-            include: [ObraSocial]
-          },
-          TipoAdmision
-        ]
-      });
+      const datos = await cargarDatosFormularioInternacion(id_admision);
 
-      const habitaciones = await Habitacion.findAll({
-        include: [
-          {
-            model: Cama,
-            as: 'Camas',
-            where: { estado: true },
-            required: true,
-            attributes: ['id_cama', 'numero_cama', 'estado']
-          },
-          {
-            model: Ala,
-            as: 'Ala',
-            attributes: ['id_ala', 'nombre_ala']
-          }
-        ],
-        where: { estado: true },
-        order: [
-          [{ model: Ala, as: 'Ala' }, 'nombre_ala', 'ASC'],
-          ['nro_habitacion', 'ASC']
-        ],
-        distinct: true,
-      });
-
-      const motivos = await MotivoInternacion.findAll({
-        attributes: ['id_motivo_internacion', 'nombre_motivo']
-      });
-
-      const alas = await Ala.findAll({
-        attributes: ['id_ala', 'nombre_ala'],
-        order: [['nombre_ala', 'ASC']]
-      });
-
-      return res.status(400).render('generarInternacion', {
-        admision,
-        habitaciones,
-        motivos,
-        alas,
-        sexoPacienteActual: admision.Paciente.sexo,
+      return res.status(400).render('internacion/generar', {
+        ...datos,
         mainClass: '',
         error: 'La fecha de ingreso no puede ser posterior a la fecha actual.',
-        internacionActiva: false
+        yaInternado: datos.internacionActiva,
       });
     }
 
-      // Verificamos si ya existe una internación activa para esta admisión
-  
-      const admisionActual = await Admision.findByPk(id_admision);
-      if (!admisionActual) {
-        return res.status(404).send('Admisión no encontrada');
-      }
-      const id_paciente = admisionActual.id_paciente;
+    // Verificamos si ya existe una internación activa para esa admisión.
+    const admisionActual = await Admision.findByPk(id_admision, {
+      include: [{ model: Paciente, attributes: ['id_paciente', 'sexo'] }],
+    });
+    if (!admisionActual || !admisionActual.Paciente) {
+      return res.status(404).send('Admisión no encontrada');
+    }
+    const id_paciente = admisionActual.id_paciente;
+    const sexoPaciente = admisionActual.Paciente.sexo;
 
-      // Verificamos si ya existe una internación activa para ese paciente
-      const internacionExistente = await Internacion.findOne({
-        where: { estado: true },
-        include: {
+    const internacionExistente = await Internacion.findOne({
+      where: { estado: true },
+      include: { model: Admision, where: { id_paciente } },
+    });
+
+    if (internacionExistente) {
+      const datos = await cargarDatosFormularioInternacion(id_admision);
+
+      return res.status(400).render('internacion/generar', {
+        ...datos,
+        mainClass: '',
+        error: 'El paciente ya posee una internación activa.',
+        yaInternado: true,
+      });
+    }
+
+    // Revalidamos cama, habitación y compatibilidad de sexo en el servidor.
+    let errorAsignacion = null;
+    const habitacionSeleccionada = await Habitacion.findByPk(id_habitacion);
+    const camaSeleccionada = await Cama.findByPk(id_cama);
+
+    if (!habitacionSeleccionada || !habitacionSeleccionada.estado) {
+      errorAsignacion = 'La habitación seleccionada no está disponible.';
+    } else if (!camaSeleccionada || Number(camaSeleccionada.id_habitacion) !== Number(id_habitacion)) {
+      errorAsignacion = 'La cama seleccionada no pertenece a la habitación indicada.';
+    } else if (!camaSeleccionada.estado) {
+      errorAsignacion = 'La cama seleccionada está ocupada.';
+    } else if (!camaSeleccionada.higiene) {
+      errorAsignacion = 'La cama seleccionada no está higienizada.';
+    } else {
+      const ocupacionActiva = await AsignacionCama.findOne({
+        where: { id_cama },
+        include: [{ model: Internacion, where: { estado: true }, required: true }],
+      });
+      if (ocupacionActiva) {
+        errorAsignacion = 'La cama ya está ocupada por una internación activa.';
+      }
+    }
+
+    if (!errorAsignacion) {
+      const internacionesHabitacion = await Internacion.findAll({
+        where: { id_habitacion, estado: true },
+        include: [{
           model: Admision,
-          where: { id_paciente }
-        }
+          include: [{ model: Paciente, attributes: ['sexo'] }],
+        }],
       });
 
-      if (internacionExistente) {
-        const admision = await Admision.findByPk(id_admision, {
-          include: [
-            {
-              model: Paciente,
-              include: [ObraSocial]
-            },
-            TipoAdmision
-          ]
-        });
+      const haySexoOpuesto = internacionesHabitacion.some(
+        (i) => i.Admision && i.Admision.Paciente && i.Admision.Paciente.sexo !== sexoPaciente
+      );
 
-        const habitaciones = await Habitacion.findAll({
-          include: [
-            {
-              model: Cama,
-              as: 'Camas',
-              where: { estado: true },
-              required: true,
-              attributes: ['id_cama', 'numero_cama', 'estado']
-            },
-            {
-              model: Ala,
-              as: 'Ala',
-              attributes: ['id_ala', 'nombre_ala']
-            }
-          ],
-          where: { estado: true },
-          order: [
-            [{ model: Ala, as: 'Ala' }, 'nombre_ala', 'ASC'],
-            ['nro_habitacion', 'ASC']
-          ],
-          distinct: true,
-        });
-
-        const motivos = await MotivoInternacion.findAll({
-          attributes: ['id_motivo_internacion', 'nombre_motivo']
-        });
-
-        const alas = await Ala.findAll({
-          attributes: ['id_ala', 'nombre_ala'],
-          order: [['nombre_ala', 'ASC']]
-        });
-
-        return res.status(400).render('generarInternacion', {
-          admision,
-          habitaciones,
-          motivos,
-          alas,
-          sexoPacienteActual: admision.Paciente.sexo,
-          mainClass: '',
-          error: 'El paciente ya posee una internación activa.',
-          internacionActiva: true
-        });
+      if (haySexoOpuesto) {
+        errorAsignacion = 'La habitación ya está ocupada por un paciente de sexo diferente.';
       }
+    }
 
-    // creo la internacion
-    const nuevaInternacion = await Internacion.create({
-      id_admision,
-      id_habitacion,
-      id_motivo_internacion,
-      fecha_ingreso,
-      estado
+    if (errorAsignacion) {
+      const datos = await cargarDatosFormularioInternacion(id_admision);
+
+      return res.status(400).render('internacion/generar', {
+        ...datos,
+        mainClass: '',
+        error: errorAsignacion,
+        yaInternado: datos.internacionActiva,
+      });
+    }
+
+    // Creamos la internación, la asignación de cama y la ocupación en una transacción.
+    const nuevaInternacion = await sequelize.transaction(async (transaction) => {
+      const creada = await Internacion.create(
+        {
+          id_admision,
+          id_habitacion,
+          id_motivo_internacion,
+          fecha_ingreso,
+          estado,
+        },
+        { transaction }
+      );
+
+      await AsignacionCama.create(
+        {
+          id_internacion: creada.id_internacion,
+          id_cama,
+        },
+        { transaction }
+      );
+
+      await Cama.update({ estado: false }, { where: { id_cama }, transaction });
+
+      return creada;
     });
-
-    //creo la asignacion de la cama 
-    await AsignacionCama.create({
-      id_internacion: nuevaInternacion.id_internacion,
-      id_cama
-    });
-
-    //actualizo el estado de la cama a false("ocupado")
-    await Cama.update(
-      { estado: false },
-      { where: { id_cama } }
-    );
 
     const mensajeExito = encodeURIComponent('La internación se creó correctamente.');
     res.redirect(`/enfermeria/evaluar/${nuevaInternacion.id_internacion}?mensajeExito=${mensajeExito}`);
@@ -402,7 +336,7 @@ const mostrarListaInternacion = async (req, res) => {
       ]
     });
 
-    res.render('internacion', {
+    res.render('internacion/lista', {
       internaciones,
       mainClass: '',
       mensajeExito: req.query.mensajeExito || null
@@ -414,9 +348,47 @@ const mostrarListaInternacion = async (req, res) => {
   }
 };
 
+const mostrarFormularioAlta = async (req, res) => {
+  try {
+    if (!req.usuario || !['medico', 'admin'].includes(req.usuario.rol)) {
+      return res.status(403).render('errores/403', { mainClass: '' });
+    }
+
+    const { id_internacion } = req.params;
+
+    const internacion = await Internacion.findByPk(id_internacion, {
+      include: [
+        { model: Admision, include: [{ model: Paciente }] },
+        { model: Habitacion, attributes: ['nro_habitacion'] },
+        {
+          model: AsignacionCama,
+          include: [{ model: Cama, attributes: ['numero_cama'] }],
+        },
+      ],
+    });
+
+    if (!internacion) return res.status(404).send('Internación no encontrada');
+
+    if (!internacion.estado) {
+      return res.redirect('/internacion?mensajeError=La internación ya fue dada de alta');
+    }
+
+    res.render('internacion/alta', { mainClass: '', internacion });
+  } catch (error) {
+    console.error('Error al mostrar el formulario de alta:', error);
+    res.status(500).send('Error al cargar el formulario de alta');
+  }
+};
+
 const darAltaInternacion = async (req, res) => {
   try {
+    // El alta es una decisión médica: solo médico o admin.
+    if (!req.usuario || !['medico', 'admin'].includes(req.usuario.rol)) {
+      return res.status(403).render('errores/403', { mainClass: '' });
+    }
+
     const { id_internacion } = req.params;
+    const { indicaciones_alta, receta_alta, seguimiento_alta } = req.body;
 
     const internacion = await Internacion.findByPk(id_internacion);
 
@@ -424,9 +396,12 @@ const darAltaInternacion = async (req, res) => {
       return res.redirect('/internacion?mensajeError=La internación ya fue dada de alta o no existe');
     }
 
-    // Actualizar internación (fecha de salida y estado)
+    // Actualizar internación (fecha de salida, estado e indicaciones de alta)
     internacion.estado = false;
     internacion.fecha_salida = new Date();
+    internacion.indicaciones_alta = indicaciones_alta ? indicaciones_alta.trim() : null;
+    internacion.receta_alta = receta_alta ? receta_alta.trim() : null;
+    internacion.seguimiento_alta = seguimiento_alta ? seguimiento_alta.trim() : null;
     await internacion.save();
 
     // Buscar y liberar cama asociada
@@ -456,7 +431,7 @@ const mostrarHistorialEnfermeria = async (req, res) => {
       include: [
         {
           model: Admision,
-          include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni'] }]
+          include: [{ model: Paciente, attributes: ['id_paciente', 'nombre', 'apellido', 'dni', 'alergias_verificadas'] }]
         }
       ]
     });
@@ -464,6 +439,24 @@ const mostrarHistorialEnfermeria = async (req, res) => {
     if (!internacion) {
       return res.status(404).send('Internación no encontrada');
     }
+
+    const alergiasPaciente = await obtenerAlergiasPaciente(
+      internacion.Admision && internacion.Admision.Paciente
+        ? internacion.Admision.Paciente.id_paciente
+        : null
+    );
+    const alergiasVerificadas = internacion.Admision && internacion.Admision.Paciente
+      ? internacion.Admision.Paciente.alergias_verificadas
+      : false;
+
+    const { antecedentes, medicamentos, familiares } = await obtenerAntecedentesPaciente(
+      internacion.Admision && internacion.Admision.Paciente
+        ? internacion.Admision.Paciente.id_paciente
+        : null
+    );
+    const antecedentesVerificados = internacion.Admision && internacion.Admision.Paciente
+      ? internacion.Admision.Paciente.antecedentes_verificados
+      : false;
 
     const evaluaciones = await EvaluacionEnfermeria.findAll({
       where: { id_internacion },
@@ -474,9 +467,36 @@ const mostrarHistorialEnfermeria = async (req, res) => {
       order: [['fecha_evaluacion', 'DESC']]
     });
 
-    res.render('historialEnfermeria', {
+    const partesMedicos = await ParteMedico.findAll({
+      where: { id_internacion },
+      include: [Medico, Diagnostico, Tratamiento],
+      order: [['fecha', 'DESC']]
+    });
+
+    const indicaciones = await IndicacionEnfermeria.findAll({
+      where: { id_internacion },
+      include: [Enfermero, { model: ParteMedico, include: [Medico] }],
+      order: [['fecha_indicacion', 'DESC']]
+    });
+
+    const estudios = await Estudio.findAll({
+      where: { id_internacion },
+      include: [TipoEstudio, Medico],
+      order: [['fecha_solicitud', 'DESC']],
+    });
+
+    res.render('internacion/historial', {
       internacion,
       evaluaciones,
+      partesMedicos,
+      indicaciones,
+      estudios,
+      alergiasPaciente,
+      alergiasVerificadas,
+      antecedentes,
+      medicamentos,
+      familiares,
+      antecedentesVerificados,
       mainClass: ''
     });
   } catch (error) {
@@ -490,6 +510,7 @@ module.exports = {
   crearInternacion,
   mostrarPanelInternacion,
   mostrarListaInternacion,
+  mostrarFormularioAlta,
   darAltaInternacion,
   mostrarHistorialEnfermeria,
 };

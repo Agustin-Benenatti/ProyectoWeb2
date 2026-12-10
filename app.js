@@ -2,12 +2,23 @@ const express = require('express');
 const pug = require('pug');
 const app = express();
 const sequelize = require('./config/db');
+const methodOverride = require('method-override');
+const cookieParser = require('cookie-parser');
+
 const pacienteRoutes = require('./route/pacienteRoutes');
 const admisionRoutes = require('./route/admisionRoutes');
 const habitacionRoutes = require('./route/habitacionRoutes');
 const internacionRoutes = require('./route/internacionRoutes');
 const enfermeriaRoutes = require('./route/enfermeriaRoutes');
-const methodOverride = require('method-override');
+const medicoRoutes = require('./route/medicoRoutes');
+const adminPersonalRoutes = require('./route/adminPersonalRoutes');
+const historialRoutes = require('./route/historialRoutes');
+
+const authController = require('./controllers/authController');
+const dashboardController = require('./controllers/dashboardController');
+const medicoController = require('./controllers/medicoController');
+const enfermeriaController = require('./controllers/enfermeriaController');
+const { autenticado, soloRol, redirigirPorRol } = require('./middlewares/auth');
 
 require('./config/asociaciones');
 
@@ -16,6 +27,7 @@ app.set('views','./views');
 
 app.use(express.static('public'));
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 //Middleware para soportar PUT y DELETE en formularios
 app.use(methodOverride((req, res) => {
@@ -23,49 +35,49 @@ app.use(methodOverride((req, res) => {
   const allowed = ['PATCH', 'PUT'];
   if (method && allowed.includes(method.toUpperCase())) {
     return method;
-  }})
-)
-//app.use(methodOverride('_method')); este no me funciona 
+  }}))
 
-app.use('/pacientes', pacienteRoutes);
+// ---------------------------------------------------------------------------
+// Rutas públicas (login)
+// ---------------------------------------------------------------------------
+app.get('/login', authController.mostrarLogin);
+app.post('/login', authController.login);
+app.post('/logout', authController.logout);
 
-app.get('/',(req,res) => {
-    
-    res.render('index',{mainClass: 'fondo-hospital'});
-});
+// ---------------------------------------------------------------------------
+// A partir de acá todas las rutas requieren sesión (JWT en cookie)
+// ---------------------------------------------------------------------------
+app.use(autenticado);
 
-app.use('/admision', admisionRoutes);
+// Cambio de contraseña (obligatorio en el primer ingreso)
+app.get('/cambiar-password', authController.mostrarCambiarPassword);
+app.post('/cambiar-password', authController.cambiarPassword);
 
+// Inicio: redirige al dashboard del rol logueado
+app.get('/', redirigirPorRol);
 
-app.get('/personal-medico',(req, res) => {
+// Dashboards por rol
+app.get('/admin', soloRol('admin'), dashboardController.dashboardAdmin);
+app.get('/medico', soloRol('medico', 'admin'), medicoController.mostrarPanelMedico);
+app.get('/enfermero', soloRol('enfermero', 'admin'), enfermeriaController.mostrarPanelEnfermeria);
+app.get('/recepcionista', soloRol('recepcionista', 'admin'), dashboardController.dashboardRecepcionista);
+app.use('/admin/personal', soloRol('admin'), adminPersonalRoutes);
 
-    res.render('personal-medico', {mainClass: ''})
-});
-
-app.use('/personal-enfermeria', enfermeriaRoutes);
-
-app.use('/internacion',internacionRoutes);
-
-app.use('/habitacion',habitacionRoutes)
- 
-app.use('/enfermeria',enfermeriaRoutes);
+// Módulos protegidos por rol
+app.use('/pacientes', soloRol('admin', 'recepcionista'), pacienteRoutes);
+app.use('/historial', historialRoutes);
+app.use('/admision', soloRol('admin', 'recepcionista'), admisionRoutes);
+app.use('/personal-medico', soloRol('admin', 'medico'), medicoRoutes);
+app.use('/personal-enfermeria', soloRol('admin', 'enfermero'), enfermeriaRoutes);
+app.use('/internacion', soloRol('admin', 'medico', 'enfermero'), internacionRoutes);
+app.use('/habitacion', soloRol('admin', 'medico', 'enfermero', 'recepcionista'), habitacionRoutes);
+app.use('/enfermeria', soloRol('admin', 'enfermero'), enfermeriaRoutes);
 
 app.use((req, res) => {
-  res.status(404).render('error404');
+  res.status(404).render('errores/404');
 });
 
 
 app.listen(3000, () => {
     console.log('Servidor iniciado en el puerto 3000');
 });
-
-/*sequelize.sync({ alter: true })
-  .then(() => {
-    console.log('Base de datos sincronizada y actualizada correctamente.');
-    app.listen(3000, () => {
-        console.log('Servidor iniciado en el puerto 3000');
-    });
-  })
-  .catch((error) => {
-    console.error('Error al sincronizar la base de datos:', error);
-  });*/

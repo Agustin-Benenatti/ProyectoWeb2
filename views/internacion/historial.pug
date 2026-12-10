@@ -1,0 +1,210 @@
+extends ../layout
+block head
+  style.
+    .container { max-width: 900px; margin: 50px auto; background-color: #f9f9f9; padding: 30px; border-radius: 10px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); }
+    h1 { text-align: center; margin-bottom: 10px; font-size: 24px; color: #333; }
+    h2 { text-align: center; margin-bottom: 25px; font-size: 18px; color: #666; }
+    h3 { margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #007bff; padding-bottom: 5px; color: #007bff; }
+    .info-paciente { background-color: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 25px; }
+    .info-paciente p { margin: 5px 0; }
+    .evaluacion-card { background-color: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .evaluacion-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    .evaluacion-fecha { font-weight: bold; color: #007bff; font-size: 16px; }
+    .evaluacion-numero { background-color: #007bff; color: white; padding: 3px 10px; border-radius: 15px; font-size: 14px; }
+    .info-group { margin-bottom: 10px; }
+    .label { font-weight: bold; color: #555; }
+    .value { margin-left: 10px; color: #000; }
+    .signos-vitales { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; background-color: #f5f5f5; padding: 15px; border-radius: 8px; margin: 15px 0; }
+    .signo-item { text-align: center; }
+    .signo-valor { font-size: 20px; font-weight: bold; color: #333; }
+    .signo-label { font-size: 12px; color: #666; }
+    .btn-nueva-evaluacion { background-color: #28a745; border: none; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; display: inline-block; font-size: 16px; font-weight: bold; margin-top: 20px; }
+    .btn-nueva-evaluacion:hover { background-color: #218838; color: white; }
+    .btn-secondary { background-color: #6c757d; border: none; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block; margin-top: 20px; }
+    .btn-secondary:hover { background-color: #5a6268; color: white; }
+    .sin-evaluaciones { text-align: center; padding: 40px; color: #666; font-size: 18px; }
+    .botones-accion { text-align: center; margin-top: 25px; }
+    .parte-card { background-color: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .parte-card .evaluacion-fecha { color: #2e7d32; }
+    .indicacion-card { background-color: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .badge-estado { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+    .badge-realizada { background-color: #e8f5e9; color: #256029; }
+    .badge-pendiente { background-color: #fff4d6; color: #8a6400; }
+
+    @media (max-width: 600px) {
+      .container { margin: 12px auto; padding: 18px; }
+      .evaluacion-header { flex-direction: column; align-items: flex-start; gap: 6px; }
+      .signos-vitales { grid-template-columns: repeat(2, 1fr); }
+    }
+
+block content
+  .container
+    h1 Historial de Evaluaciones de Enfermería
+    
+    .info-paciente
+      p: strong Paciente: #{internacion.Admision.Paciente.nombre} #{internacion.Admision.Paciente.apellido}
+      p: strong DNI: #{internacion.Admision.Paciente.dni}
+      p: strong Internación N°: #{internacion.id_internacion}
+
+    if alergiasPaciente && alergiasPaciente.length > 0
+      div(style="background:#ffebee; border:1px solid #ef9a9a; color:#b71c1c; padding:10px; border-radius:5px; margin-bottom:20px;")
+        strong Alergias:
+        |  #{alergiasPaciente.map(a => a.nombre).join(', ')}
+    else if alergiasVerificadas
+      div(style="background:#e8f5e9; border:1px solid #a5d6a7; color:#256029; padding:10px; border-radius:5px; margin-bottom:20px;")
+        strong Sin alergias conocidas.
+    else
+      div(style="background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:10px; border-radius:5px; margin-bottom:20px;")
+        strong Sin datos de alergias.
+
+    if (antecedentes && antecedentes.length > 0) || (medicamentos && medicamentos.length > 0) || (familiares && familiares.length > 0)
+      h3(style="border-bottom-color:#0d47a2; color:#0d47a2;") Antecedentes de salud
+      .indicacion-card
+        if antecedentes && antecedentes.length > 0
+          h4(style="font-size:14px; margin:8px 0;") Enfermedades y cirugías
+          each antecedente in antecedentes
+            .info-group
+              span.label #{antecedente.tipo}:
+              span.value #{antecedente.descripcion}#{antecedente.fecha ? ' · ' + new Date(antecedente.fecha).toLocaleDateString('es-AR') : ''}#{antecedente.observaciones ? ' · ' + antecedente.observaciones : ''}
+        if medicamentos && medicamentos.length > 0
+          h4(style="font-size:14px; margin:12px 0 8px;") Medicamentos actuales
+          each medicamento in medicamentos
+            .info-group
+              span.label Medicamento:
+              span.value #{medicamento.nombre}#{medicamento.dosis ? ' · ' + medicamento.dosis : ''}#{medicamento.frecuencia ? ' · ' + medicamento.frecuencia : ''}
+        if familiares && familiares.length > 0
+          h4(style="font-size:14px; margin:12px 0 8px;") Antecedentes familiares
+          each familiar in familiares
+            .info-group
+              span.label #{familiar.familiar}:
+              span.value #{familiar.enfermedad}#{familiar.observaciones ? ' · ' + familiar.observaciones : ''}
+    else if antecedentesVerificados
+      div(style="background:#e8f5e9; border:1px solid #a5d6a7; color:#256029; padding:10px; border-radius:5px; margin-bottom:20px;")
+        strong Sin antecedentes registrados.
+    else
+      div(style="background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:10px; border-radius:5px; margin-bottom:20px;")
+        strong Sin datos de antecedentes.
+
+    if !internacion.estado
+      h3(style="border-bottom-color:#6c757d; color:#495057;") Alta médica
+      .indicacion-card
+        .info-group
+          span.label Fecha de salida:
+          span.value= internacion.fecha_salida ? new Date(internacion.fecha_salida).toLocaleString('es-AR') : '—'
+        if internacion.indicaciones_alta
+          .info-group
+            span.label Indicaciones:
+            p.value= internacion.indicaciones_alta
+        if internacion.receta_alta
+          .info-group
+            span.label Receta:
+            p.value= internacion.receta_alta
+        if internacion.seguimiento_alta
+          .info-group
+            span.label Seguimiento:
+            p.value= internacion.seguimiento_alta
+
+    if evaluaciones && evaluaciones.length > 0
+      h3 Evaluaciones Registradas (#{evaluaciones.length})
+      
+      each evaluacion, index in evaluaciones
+        .evaluacion-card
+          .evaluacion-header
+            span.evaluacion-fecha #{new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')}
+            span.evaluacion-numero Evaluación #{evaluaciones.length - index}
+          
+          .info-group
+            span.label Motivo de Internación / Síntomas:
+            p.value #{evaluacion.sintomas}
+          
+          h4 Signos Vitales
+          .signos-vitales
+            .signo-item
+              .signo-valor #{evaluacion.presion_arterial || 'N/A'}
+              .signo-label Presión Arterial
+            .signo-item
+              .signo-valor #{evaluacion.frecuencia_cardiaca || 'N/A'}
+              .signo-label Frec. Cardíaca (lpm)
+            .signo-item
+              .signo-valor #{evaluacion.frecuencia_respiratoria || 'N/A'}
+              .signo-label Frec. Respiratoria (rpm)
+            .signo-item
+              .signo-valor #{evaluacion.temperatura ? evaluacion.temperatura + ' °C' : 'N/A'}
+              .signo-label Temperatura
+          
+          .info-group
+            span.label Cuidado del Catálogo:
+            span.value #{evaluacion.Cuidado ? evaluacion.Cuidado.descripcion : 'No especificado'}
+          
+          .info-group
+            span.label Plan de Cuidados / Detalles:
+            p.value #{evaluacion.plan_cuidados || 'Sin detalles adicionales.'}
+          
+          .info-group
+            span.label Observaciones:
+            p.value #{evaluacion.observaciones || 'Sin observaciones.'}
+    
+    else
+      .sin-evaluaciones
+        p No hay evaluaciones registradas para esta internación.
+        p Presione el botón "Nueva Evaluación" para registrar la primera evaluación.
+
+    if partesMedicos && partesMedicos.length > 0
+      h3(style="border-bottom-color: #2e7d32; color: #2e7d32;") Evaluaciones Médicas
+      each parte, index in partesMedicos
+        .parte-card
+          .evaluacion-header
+            span.evaluacion-fecha #{new Date(parte.fecha).toLocaleString('es-AR')}
+            span.evaluacion-numero(style="background-color: #2e7d32;") Parte #{partesMedicos.length - index}
+          .info-group
+            span.label Médico:
+            span.value #{parte.Medico ? parte.Medico.apellido + ', ' + parte.Medico.nombre : 'No registrado'}
+          .info-group
+            span.label Diagnóstico:
+            p.value #{parte.Diagnostico ? parte.Diagnostico.descripcion : 'No registrado'}
+          .info-group
+            span.label Tratamiento:
+            p.value #{parte.Tratamiento ? parte.Tratamiento.descripcion : 'No registrado'}
+
+    if indicaciones && indicaciones.length > 0
+      h3(style="border-bottom-color: #6c757d; color: #495057;") Indicaciones de Enfermería
+      each indicacion in indicaciones
+        .indicacion-card
+          .evaluacion-header
+            span.evaluacion-fecha(style="color: #495057;")= new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
+            span.badge-estado(class=(indicacion.estado === 'realizada' ? 'badge-realizada' : 'badge-pendiente'))= indicacion.estado === 'realizada' ? 'Realizada' : 'Pendiente'
+          .info-group
+            span.label Indicación:
+            p.value= indicacion.descripcion
+          .info-group
+            span.label Médico:
+            span.value #{indicacion.Parte_Medico && indicacion.Parte_Medico.Medico ? indicacion.Parte_Medico.Medico.apellido + ', ' + indicacion.Parte_Medico.Medico.nombre : 'No registrado'}
+          .info-group
+            span.label Realizada por:
+            span.value #{indicacion.Enfermero ? indicacion.Enfermero.apellido + ', ' + indicacion.Enfermero.nombre : '—'}
+          if indicacion.fecha_realizacion
+            .info-group
+              span.label Fecha de realización:
+              span.value= new Date(indicacion.fecha_realizacion).toLocaleString('es-AR')
+
+    if estudios && estudios.length > 0
+      h3(style="border-bottom-color: #6c757d; color: #495057;") Estudios
+      each estudio in estudios
+        .indicacion-card
+          .evaluacion-header
+            span.evaluacion-fecha(style="color: #495057;")= new Date(estudio.fecha_solicitud).toLocaleString('es-AR')
+            span.badge-estado(class=(estudio.estado === 'realizado' ? 'badge-realizada' : 'badge-pendiente'))= estudio.estado === 'realizado' ? 'Realizado' : 'Solicitado'
+          .info-group
+            span.label Tipo:
+            span.value= estudio.TipoEstudio ? estudio.TipoEstudio.nombre : '—'
+          .info-group
+            span.label Descripción:
+            p.value= estudio.descripcion
+          if estudio.resultado
+            .info-group
+              span.label Resultado:
+              p.value= estudio.resultado
+
+    .botones-accion
+      a.btn-nueva-evaluacion(href=`/enfermeria/evaluar/${internacion.id_internacion}`) + Nueva Evaluación
+      a.btn-secondary(href="/internacion") Volver al Panel

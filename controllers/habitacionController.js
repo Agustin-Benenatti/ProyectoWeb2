@@ -20,7 +20,7 @@ const obtenerHabitaciones = async (req, res) => {
             order: [['id_habitacion', 'ASC']]
         });
 
-        res.render('habitacion', {Mainclass: '' ,habitaciones, mensajeExito: req.query.mensajeExito || null });
+        res.render('habitacion/lista', {Mainclass: '' ,habitaciones, mensajeExito: req.query.mensajeExito || null });
     } catch (error) {
         console.error(error);
         res.status(500).send('Error al obtener las habitaciones');

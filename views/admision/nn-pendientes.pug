@@ -1,0 +1,51 @@
+extends ../layout
+block head
+  link(rel='stylesheet', href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css')
+  style.
+    body { font-family: Arial, sans-serif; }
+    h1 { font-size: 26px; }
+    .card { border: none; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
+    table th { background-color: #f8f9fa; }
+
+block content
+  .container.py-4
+    a.btn.btn-sm.btn-outline-secondary.mb-3(href='/admision') ← Volver al panel de admisión
+    h1.mb-1 Pacientes NN pendientes de identificación
+    p.text-muted.mb-4 Estos pacientes fueron admitidos sin identificarse. Ingresá su DNI para unificar su historial.
+
+    if pacientes && pacientes.length > 0
+      .card
+        .table-responsive
+          table.table.table-hover.align-middle.mb-0
+            thead.table-light
+              tr
+                th DNI provisorio
+                th Admisiones
+                th Última admisión
+                th Tipo de admisión
+                th Estado
+                th.text-end Acciones
+            tbody
+              each paciente in pacientes
+                - const admisiones = paciente.Admisions || []
+                - const ultima = admisiones.length > 0 ? admisiones[admisiones.length - 1] : null
+                tr
+                  td.fw-semibold= paciente.dni
+                  td
+                    span.badge.bg-warning.text-dark= admisiones.length
+                  td
+                    if ultima
+                      = new Date(ultima.fecha_admision).toLocaleDateString('es-AR')
+                    else
+                      | Sin admisión
+                  td
+                    if ultima && ultima.TipoAdmision
+                      = ultima.TipoAdmision.nombre
+                    else
+                      | —
+                  td
+                    span.badge.bg-success Activo
+                  td.text-end
+                    a.btn.btn-sm.btn-warning.text-dark(href=`/pacientes/${paciente.id_paciente}/identificar`) Identificar
+    else
+      .alert.alert-success No hay pacientes NN pendientes de identificación.

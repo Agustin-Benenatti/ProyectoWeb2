@@ -1,0 +1,33 @@
+extends ../layout
+block head
+  style.
+    h1 { margin-bottom: 5px; }
+    .subtitulo { color: #666; margin-bottom: 25px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-top: 25px; }
+    .card { display: block; background: #fff; border-radius: 10px; padding: 24px 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); text-align: center; border-top: 4px solid #1976d2; text-decoration: none; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.12); }
+    .card .num { font-size: 36px; font-weight: bold; color: #1976d2; line-height: 1.1; }
+    .card .lbl { color: #666; font-size: 13px; margin-top: 6px; }
+    .card.naranja { border-top-color: #e67e22; }
+    .card.naranja .num { color: #e67e22; }
+    .card.verde { border-top-color: #28a745; }
+    .card.verde .num { color: #28a745; }
+
+block content
+  .container
+    h1 Panel de Administración
+    p.subtitulo Resumen general del sistema hospitalario.
+
+    .cards
+      a.card(href='/pacientes/')
+        .num= stats.pacientes
+        .lbl Pacientes activos
+      a.card.naranja(href='/admision/listaAdmisiones')
+        .num= stats.admisiones
+        .lbl Admisiones activas
+      a.card.verde(href='/internacion')
+        .num= stats.internaciones
+        .lbl Internaciones activas
+      a.card.verde(href='/habitacion')
+        .num= stats.camasLibres
+        .lbl Camas libres

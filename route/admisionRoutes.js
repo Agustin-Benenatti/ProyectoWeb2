@@ -12,7 +12,7 @@ router.get('/', admisionController.mostrarPanel);
 router.get('/nueva', admisionController.mostrarFormulario);
 
 // Buscar paciente por DNI
-router.post('/buscar-paciente',validarDniBusqueda,validarResultados('generarAdmision') ,admisionController.buscarPaciente);
+router.post('/buscar-paciente',validarDniBusqueda,validarResultados('admision/nueva') ,admisionController.buscarPaciente);
 
 // Crear nueva admision
 router.post('/crear', admisionController.crearAdmision);
@@ -27,5 +27,8 @@ router.get('/baja/:id', admisionController.darDeBajaAdmision);
 router.get('/nn', admisionController.mostrarFormularioNN);
 
 router.post('/nn', admisionController.crearAdmisionNN);
+
+// Listado de NN pendientes de identificación
+router.get('/nn-pendientes', admisionController.mostrarNNPendientes);
 
 module.exports = router;

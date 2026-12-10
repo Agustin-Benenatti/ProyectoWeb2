@@ -20,6 +20,16 @@ require("../models/TipoAdmisionModels");
 require("../models/TratamientoModels");
 require("../models/AlaModels");
 require("../models/AsignacionCamaModels");
+require("../models/RecepcionistaModels");
+require("../models/UsuarioModels");
+require("../models/IndicacionEnfermeriaModels");
+require("../models/AlergiaModels");
+require("../models/PacienteAlergiaModels");
+require("../models/TipoEstudioModels");
+require("../models/EstudioModels");
+require("../models/AntecedenteModels");
+require("../models/MedicamentoPacienteModels");
+require("../models/AntecedenteFamiliarModels");
 
 
 
