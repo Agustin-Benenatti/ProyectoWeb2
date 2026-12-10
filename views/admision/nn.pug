@@ -91,12 +91,18 @@ block content
             each tipo in tiposAdmision
               option(value=tipo.id_tipo_admision)= tipo.nombre
 
+        .form-group
+          label(for="sexo") Sexo del paciente:
+          select#sexo(name="sexo" required)
+            option(value="" disabled selected) -- Seleccionar sexo --
+            option(value="Masculino") Masculino
+            option(value="Femenino") Femenino
+
         .info-nn
           h3 Datos del paciente NN:
           p Nombre: NN
           p Apellido: NN
           p DNI: se asigna automáticamente al confirmar
-          p Sexo: Sin especificar
           p Fecha de registro: 
             span#fechaNacimientoNN
           p Dirección: Desconocida

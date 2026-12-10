@@ -246,12 +246,22 @@ const crearAdmisionNN = async (req, res) => {
       });
     }
 
+    // El sexo es obligatorio para respetar la separación por sexo en habitaciones.
+    const sexo = req.body.sexo;
+    if (!['Masculino', 'Femenino'].includes(sexo)) {
+      return res.status(400).render('admision/nn', {
+        tiposAdmision,
+        mensajeExito: null,
+        error: 'Seleccioná el sexo del paciente.',
+      });
+    }
+
     await sequelize.transaction(async (transaction) => {
       // Crear un paciente NN con datos genéricos.
       const pacienteNN = await Paciente.create({
         nombre: 'NN',
         apellido: 'NN',
-        sexo: 'Sin especificar',
+        sexo,
         dni: 'NN-' + Date.now(), // único
         fecha_nacimiento: new Date(),
         direccion: 'Desconocida',

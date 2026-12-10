@@ -55,6 +55,20 @@ block head
       justify-content: center;
       align-items: center;
     }
+    .btn-evaluar {
+      background-color: #28a745;
+      color: white;
+      padding: 5px 12px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-block;
+      transition: background-color 0.3s ease;
+    }
+    .btn-evaluar:hover {
+      background-color: #218838;
+      color: white;
+    }
     .btn-historial {
       background-color: #007bff; 
       color: white;
@@ -147,6 +161,10 @@ block content
               td
                 .acciones-internacion
                   a.btn-historial(href=`/internacion/historial/${internacion.id_internacion}`) Historial
+                  if internacion.estado && usuario && ['admin', 'enfermero'].includes(usuario.rol)
+                    a.btn-evaluar(href=`/enfermeria/evaluar/${internacion.id_internacion}`) Nueva evaluación
+                  if internacion.estado && usuario && usuario.rol === 'medico'
+                    a.btn-evaluar(href=`/personal-medico/evaluar/${internacion.id_internacion}`) Nueva evolución
                   if internacion.estado
                     a.btn-editar(href=`/internacion/${internacion.id_internacion}/trasladar`) Trasladar
                     if usuario && ['admin', 'medico'].includes(usuario.rol)

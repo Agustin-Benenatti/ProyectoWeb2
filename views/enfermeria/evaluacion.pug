@@ -35,6 +35,59 @@ block head
       color: #444;
     }
 
+    .bloque-agregar {
+      margin: 12px 0 18px;
+      border: 1px dashed #b0bec5;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: #fafbfc;
+    }
+
+    .bloque-agregar summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: #0d47a1;
+    }
+
+    .fila-agregar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0 6px;
+    }
+
+    .fila-agregar select {
+      flex: 1;
+    }
+
+    .chips {
+      margin-top: 6px;
+    }
+
+    .chip-alergia {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+      border-radius: 12px;
+      padding: 3px 10px;
+      margin: 2px;
+      font-size: 13px;
+    }
+
+    .chip-alergia button {
+      border: none;
+      background: transparent;
+      color: #b71c1c;
+      cursor: pointer;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0;
+    }
+
     .tabla-antecedentes {
       width: 100%;
       border-collapse: collapse;
@@ -60,6 +113,55 @@ block head
       padding: 6px;
       font-size: 13px;
       box-sizing: border-box;
+    }
+
+    .bloque-agregar {
+      margin: 12px 0 18px;
+      border: 1px dashed #b0bec5;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: #fafbfc;
+    }
+
+    .bloque-agregar summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: #0d47a1;
+    }
+
+    .fila-agregar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0 4px;
+    }
+
+    .fila-agregar select { flex: 1; }
+
+    .chips { margin-top: 8px; }
+
+    .chip-alergia {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+      border-radius: 12px;
+      padding: 3px 10px;
+      margin: 2px;
+      font-size: 13px;
+    }
+
+    .chip-alergia button {
+      border: none;
+      background: transparent;
+      color: #b71c1c;
+      cursor: pointer;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0;
     }
 
     .btn-mini {
@@ -130,29 +232,32 @@ block content
 
       if alergiasPaciente && alergiasPaciente.length > 0
         .form-group
-          label Alergias registradas:
+          label Alergias registradas en la ficha clínica:
           div
             each alergia in alergiasPaciente
               span(style="display:inline-block; background:#ffebee; color:#b71c1c; border:1px solid #ef9a9a; border-radius:12px; padding:3px 10px; margin:2px; font-size:13px;") #{alergia.nombre}
-          p(style="font-size:12px; color:#666; margin-top:6px;") Para quitar o corregir una alergia, usá la ficha clínica del paciente.
       else
         .form-group
           label.checkbox-label(for="sin_alergias")
             input#sin_alergias(type="checkbox" name="sin_alergias" checked=sinAlergias)
             span Paciente sin alergias conocidas
 
-      .form-group#grupoAlergias
-        label(for="alergias") #{alergiasPaciente && alergiasPaciente.length > 0 ? 'Agregar una alergia nueva' : 'Alergias del paciente'}:
-        select#alergias.form-control(name="alergias" multiple size="6")
-          each alergia in alergiasCatalogo
-            option(value=alergia.id_alergia) #{alergia.nombre} (#{alergia.tipo})
-        .form-text Mantené Ctrl (Windows) para seleccionar varias. Las alergias ya registradas no se modifican desde acá.
+      details.bloque-agregar
+        summary ¿Tiene alguna alergia más?
+        #grupoAlergias
+          .fila-agregar
+            select#alergiaNueva.form-control
+              option(value="") -- Seleccionar alergia --
+              each alergia in alergiasCatalogo
+                option(value=alergia.id_alergia) #{alergia.nombre} (#{alergia.tipo})
+            button.btn-mini.btn-add(type="button" onclick="agregarAlergia()") + Agregar
+          #alergiasSeleccionadas.chips
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Antecedentes de salud
 
       if (antecedentes && antecedentes.length > 0) || (medicamentos && medicamentos.length > 0) || (familiares && familiares.length > 0)
         .form-group
-          label Antecedentes registrados:
+          label Antecedentes registrados en la ficha clínica:
           if antecedentes && antecedentes.length > 0
             .subtitulo-antecedente Enfermedades y cirugías
             table.tabla-antecedentes
@@ -201,49 +306,49 @@ block content
                     td= familiar.familiar
                     td= familiar.enfermedad
                     td= familiar.observaciones || '—'
-
-          p(style="font-size:12px; color:#666; margin-top:6px;") Para quitar un registro, usá la ficha clínica del paciente.
       else
         .form-group
           label.checkbox-label(for="sin_antecedentes")
             input#sin_antecedentes(type="checkbox" name="sin_antecedentes" checked=sinAntecedentes)
             span Paciente sin antecedentes registrados
 
-      #grupoAntecedentes
-        .subtitulo-antecedente Agregar enfermedad o cirugía
-        table.tabla-antecedentes
-          thead
-            tr
-              th Tipo
-              th Descripción
-              th Fecha
-              th Observaciones
-              th
-          tbody#antecedentes-body
-        button.btn-mini.btn-add(type="button" onclick="agregarAntecedente()") + Agregar
+      details.bloque-agregar
+        summary ¿Tiene algún antecedente de salud más?
+        #grupoAntecedentes
+          .subtitulo-antecedente Agregar enfermedad o cirugía
+          table.tabla-antecedentes
+            thead
+              tr
+                th Tipo
+                th Descripción
+                th Fecha
+                th Observaciones
+                th
+            tbody#antecedentes-body
+          button.btn-mini.btn-add(type="button" onclick="agregarAntecedente()") + Agregar
 
-        .subtitulo-antecedente Agregar medicamento
-        table.tabla-antecedentes
-          thead
-            tr
-              th Nombre
-              th Dosis
-              th Frecuencia
-              th Inicio
-              th
-          tbody#medicamentos-body
-        button.btn-mini.btn-add(type="button" onclick="agregarMedicamento()") + Agregar
+          .subtitulo-antecedente Agregar medicamento
+          table.tabla-antecedentes
+            thead
+              tr
+                th Nombre
+                th Dosis
+                th Frecuencia
+                th Inicio
+                th
+            tbody#medicamentos-body
+          button.btn-mini.btn-add(type="button" onclick="agregarMedicamento()") + Agregar
 
-        .subtitulo-antecedente Agregar antecedente familiar
-        table.tabla-antecedentes
-          thead
-            tr
-              th Familiar
-              th Enfermedad
-              th Observaciones
-              th
-          tbody#familiares-body
-        button.btn-mini.btn-add(type="button" onclick="agregarFamiliar()") + Agregar
+          .subtitulo-antecedente Agregar antecedente familiar
+          table.tabla-antecedentes
+            thead
+              tr
+                th Familiar
+                th Enfermedad
+                th Observaciones
+                th
+            tbody#familiares-body
+          button.btn-mini.btn-add(type="button" onclick="agregarFamiliar()") + Agregar
 
       h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Plan de Cuidados
       
@@ -265,13 +370,19 @@ block content
   script.
     (function () {
       const checkbox = document.getElementById('sin_alergias');
-      const select = document.getElementById('alergias');
+      const select = document.getElementById('alergiaNueva');
+      const boton = document.querySelector('#grupoAlergias .btn-add');
       const grupo = document.getElementById('grupoAlergias');
 
       function actualizar() {
-        if (!checkbox || !select || !grupo) return;
+        if (!checkbox || !grupo) return;
         const sinAlergias = checkbox.checked;
-        select.disabled = sinAlergias;
+        if (select) select.disabled = sinAlergias;
+        if (boton) boton.disabled = sinAlergias;
+        if (sinAlergias) {
+          const cont = document.getElementById('alergiasSeleccionadas');
+          if (cont) cont.innerHTML = '';
+        }
         grupo.style.opacity = sinAlergias ? '0.5' : '1';
       }
 
@@ -279,6 +390,42 @@ block content
         checkbox.addEventListener('change', actualizar);
         actualizar();
       }
+
+      // Agrega la alergia elegida como una etiqueta, de a una por vez.
+      window.agregarAlergia = function () {
+        const cont = document.getElementById('alergiasSeleccionadas');
+        if (!select || !cont || !select.value) return;
+
+        const repetida = cont.querySelector('input[name="alergias"][value="' + select.value + '"]');
+        if (repetida) {
+          select.value = '';
+          return;
+        }
+
+        const texto = select.options[select.selectedIndex].text;
+
+        const chip = document.createElement('span');
+        chip.className = 'chip-alergia';
+
+        const etiqueta = document.createElement('span');
+        etiqueta.textContent = texto;
+
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'alergias';
+        hidden.value = select.value;
+
+        const quitar = document.createElement('button');
+        quitar.type = 'button';
+        quitar.textContent = '×';
+        quitar.addEventListener('click', function () { chip.remove(); });
+
+        chip.appendChild(etiqueta);
+        chip.appendChild(quitar);
+        chip.appendChild(hidden);
+        cont.appendChild(chip);
+        select.value = '';
+      };
     })();
 
   script.
