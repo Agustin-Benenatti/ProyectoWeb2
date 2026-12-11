@@ -149,29 +149,70 @@ block head
 
     .fila-agregar select { flex: 1; }
 
-    .chips { margin-top: 8px; }
-
-    .chip-alergia {
+    .btn-ficha-completa {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: #ffebee;
-      color: #b71c1c;
-      border: 1px solid #ef9a9a;
-      border-radius: 12px;
-      padding: 3px 10px;
-      margin: 2px;
+      gap: 5px;
+      padding: 5px 14px;
       font-size: 13px;
+      font-weight: 600;
+      color: #0d47a1;
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      border-radius: 999px;
+      text-decoration: none;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
-    .chip-alergia button {
-      border: none;
-      background: transparent;
-      color: #b71c1c;
-      cursor: pointer;
-      font-weight: 700;
-      line-height: 1;
-      padding: 0;
+    .btn-ficha-completa:hover {
+      background: #1976d2;
+      border-color: #1976d2;
+      color: #fff;
+    }
+
+    .btn-ficha-completa svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    .contacto-emergencia {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 8px 0 16px;
+    }
+
+    .contacto-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 0;
+    }
+
+    .contacto-item svg {
+      width: 18px;
+      height: 18px;
+      fill: #b26a00;
+      flex-shrink: 0;
+    }
+
+    .contacto-item strong {
+      display: block;
+      font-size: 14px;
+      color: #5d4037;
+    }
+
+    .contacto-item span {
+      font-size: 13px;
+      color: #795548;
+    }
+
+    .contacto-vacio {
+      color: #8d6e63;
+      font-size: 13px;
+      margin: 4px 0;
     }
 
     .btn-mini {
@@ -201,16 +242,24 @@ block content
     p.text-center Paciente: 
       strong #{internacion.Admision.Paciente.nombre} #{internacion.Admision.Paciente.apellido}
     p.text-center(style="margin: 0 0 8px;")
-      a(href=`/ficha/paciente/${internacion.Admision.Paciente.id_paciente}` style="font-size:13px;") Ver ficha clínica completa
+      a.btn-ficha-completa(href=`/ficha/paciente/${internacion.Admision.Paciente.id_paciente}`)
+        svg(xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' aria-hidden='true')
+          path(d='M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm4 1H4a2 2 0 0 0-2 2v1h12v-1a2 2 0 0 0-2-2Z')
+        span Ver ficha clínica completa
 
     h4(style="margin-top: 15px; margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 4px;") Contacto de emergencia
     if contactosEmergencia && contactosEmergencia.length > 0
-      each contacto in contactosEmergencia
-        p.text-center(style="margin: 2px 0; font-size: 14px;")
-          strong #{contacto.nombre_contacto}:
-          |  #{contacto.telefono} (#{contacto.relacion})
+      .contacto-emergencia
+        each contacto in contactosEmergencia
+          .contacto-item
+            svg(viewBox='0 0 24 24' aria-hidden='true')
+              path(d='M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z')
+            .contacto-datos
+              strong #{contacto.nombre_contacto}
+              span #{contacto.telefono} · #{contacto.relacion}
     else
-      p.text-center(style="color: #856404; font-size: 13px;") Sin contacto de emergencia registrado.
+      .contacto-emergencia
+        p.contacto-vacio Sin contacto de emergencia registrado.
 
     form(action=`/enfermeria/evaluar/${internacion.id_internacion}` method="POST")
       
