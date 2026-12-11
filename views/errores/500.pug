@@ -51,5 +51,8 @@ block content
   .error-container
     h1 500
     h2 Error interno del servidor
-    p Ocurrió un error inesperado al procesar la solicitud. Intentá nuevamente en unos minutos.
+    if mensaje
+      p= mensaje
+    else
+      p Ocurrió un error inesperado al procesar la solicitud. Intentá nuevamente en unos minutos.
     a.btn(href="/") Volver al inicio

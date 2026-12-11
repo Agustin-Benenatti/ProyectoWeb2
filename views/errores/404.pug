@@ -56,5 +56,8 @@ block content
   .error-container
     h1 404
     h2 Página no encontrada
-    p La página que estás buscando no existe o fue movida.
+    if mensaje
+      p= mensaje
+    else
+      p La página que estás buscando no existe o fue movida.
     a.btn(href="/") Volver al inicio

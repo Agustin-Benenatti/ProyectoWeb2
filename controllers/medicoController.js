@@ -93,7 +93,7 @@ const mostrarPanelMedico = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al cargar el panel médico:', error);
-    res.status(500).send('Error al cargar el panel médico');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el panel médico' });
   }
 };
 
@@ -189,13 +189,15 @@ const mostrarFormularioEvaluacion = async (req, res) => {
     const datos = await cargarDatosEvaluacionMedica(id_internacion, req.usuario);
 
     if (!datos) {
-      return res.status(404).send('Internación no encontrada');
+      return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
     }
 
     // Las internaciones dadas de alta o canceladas quedan selladas:
     // no se permiten nuevas evoluciones, estudios ni resultados.
     if (!datos.internacion.estado) {
-      return res.status(400).send('No se puede registrar una evolución en una internación dada de alta o cancelada.');
+      return res.redirect(
+        `/internacion/historial/${id_internacion}?mensajeError=${encodeURIComponent('No se puede registrar una evolución en una internación dada de alta o cancelada.')}`
+      );
     }
 
     res.render('medico/evaluacion', {
@@ -207,7 +209,7 @@ const mostrarFormularioEvaluacion = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al mostrar el formulario de evaluación médica:', error);
-    res.status(500).send('Error al cargar el formulario de evaluación médica');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el formulario de evaluación médica' });
   }
 };
 
@@ -218,11 +220,13 @@ const guardarEvaluacionMedica = async (req, res) => {
 
     const internacion = await Internacion.findByPk(id_internacion);
     if (!internacion) {
-      return res.status(404).send('Internación no encontrada');
+      return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
     }
 
     if (!internacion.estado) {
-      return res.status(400).send('No se puede registrar una evolución en una internación dada de alta.');
+      return res.redirect(
+        `/internacion/historial/${id_internacion}?mensajeError=${encodeURIComponent('No se puede registrar una evolución en una internación dada de alta.')}`
+      );
     }
 
     const renderError = async (mensaje) => {
@@ -310,7 +314,7 @@ const guardarEvaluacionMedica = async (req, res) => {
     res.redirect('/medico?exito=1');
   } catch (error) {
     console.error('Error al guardar la evaluación médica:', error);
-    res.status(500).send('Error al guardar la evaluación médica');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al guardar la evaluación médica' });
   }
 };
 
@@ -321,10 +325,12 @@ const crearEstudio = async (req, res) => {
     const { id_tipo_estudio, descripcion } = req.body;
 
     const internacion = await Internacion.findByPk(id_internacion);
-    if (!internacion) return res.status(404).send('Internación no encontrada');
+    if (!internacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!internacion.estado) {
-      return res.status(400).send('No se puede solicitar un estudio en una internación dada de alta o cancelada.');
+      return res.redirect(
+        `/internacion/historial/${id_internacion}?mensajeError=${encodeURIComponent('No se puede solicitar un estudio en una internación dada de alta o cancelada.')}`
+      );
     }
 
     const descripcionEstudio = normalizarTexto(descripcion);
@@ -384,7 +390,7 @@ const crearEstudio = async (req, res) => {
     res.redirect(`/personal-medico/evaluar/${id_internacion}?estudioExito=1`);
   } catch (error) {
     console.error('Error al solicitar el estudio:', error);
-    res.status(500).send('Error al solicitar el estudio');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al solicitar el estudio' });
   }
 };
 
@@ -395,13 +401,15 @@ const registrarResultadoEstudio = async (req, res) => {
     const { resultado } = req.body;
 
     const estudio = await Estudio.findByPk(id_estudio);
-    if (!estudio) return res.status(404).send('Estudio no encontrado');
+    if (!estudio) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Estudio no encontrado' });
 
     const internacion = await Internacion.findByPk(estudio.id_internacion);
-    if (!internacion) return res.status(404).send('Internación no encontrada');
+    if (!internacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!internacion.estado) {
-      return res.status(400).send('No se puede registrar el resultado de un estudio en una internación dada de alta o cancelada.');
+      return res.redirect(
+        `/internacion/historial/${estudio.id_internacion}?mensajeError=${encodeURIComponent('No se puede registrar el resultado de un estudio en una internación dada de alta o cancelada.')}`
+      );
     }
 
     // Máquina de estados: el resultado solo se registra sobre un estudio 'solicitado'.
@@ -428,7 +436,7 @@ const registrarResultadoEstudio = async (req, res) => {
     res.redirect(`/personal-medico/evaluar/${estudio.id_internacion}?estudioExito=1`);
   } catch (error) {
     console.error('Error al registrar el resultado del estudio:', error);
-    res.status(500).send('Error al registrar el resultado del estudio');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al registrar el resultado del estudio' });
   }
 };
 
@@ -440,7 +448,7 @@ const anularParte = async (req, res) => {
     }
 
     const parte = await ParteMedico.findByPk(req.params.id);
-    if (!parte) return res.status(404).send('Parte médico no encontrado');
+    if (!parte) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Parte médico no encontrado' });
 
     const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
     if (!motivo) {
@@ -450,10 +458,12 @@ const anularParte = async (req, res) => {
     }
 
     const internacion = await Internacion.findByPk(parte.id_internacion);
-    if (!internacion) return res.status(404).send('Internación no encontrada');
+    if (!internacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!internacion.estado) {
-      return res.status(400).send('No se puede anular un parte médico de una internación dada de alta o cancelada.');
+      return res.redirect(
+        `/internacion/historial/${internacion.id_internacion}?mensajeError=${encodeURIComponent('No se puede anular un parte médico de una internación dada de alta o cancelada.')}`
+      );
     }
 
     if (parte.estado !== 'anulada') {
@@ -483,7 +493,7 @@ const anularParte = async (req, res) => {
     res.redirect(`/internacion/historial/${parte.id_internacion}?mensajeExito=${encodeURIComponent('Parte médico anulado.')}`);
   } catch (error) {
     console.error('Error al anular el parte médico:', error);
-    res.status(500).send('Error al anular el parte médico');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al anular el parte médico' });
   }
 };
 
@@ -495,7 +505,7 @@ const anularEstudio = async (req, res) => {
     }
 
     const estudio = await Estudio.findByPk(req.params.id);
-    if (!estudio) return res.status(404).send('Estudio no encontrado');
+    if (!estudio) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Estudio no encontrado' });
 
     const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
     if (!motivo) {
@@ -505,10 +515,12 @@ const anularEstudio = async (req, res) => {
     }
 
     const internacion = await Internacion.findByPk(estudio.id_internacion);
-    if (!internacion) return res.status(404).send('Internación no encontrada');
+    if (!internacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!internacion.estado) {
-      return res.status(400).send('No se puede anular un estudio de una internación dada de alta o cancelada.');
+      return res.redirect(
+        `/internacion/historial/${internacion.id_internacion}?mensajeError=${encodeURIComponent('No se puede anular un estudio de una internación dada de alta o cancelada.')}`
+      );
     }
 
     if (estudio.estado !== 'anulado') {
@@ -524,7 +536,7 @@ const anularEstudio = async (req, res) => {
     res.redirect(`/personal-medico/evaluar/${estudio.id_internacion}?estudioExito=1`);
   } catch (error) {
     console.error('Error al anular el estudio:', error);
-    res.status(500).send('Error al anular el estudio');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al anular el estudio' });
   }
 };
 
@@ -536,7 +548,7 @@ const anularIndicacion = async (req, res) => {
     }
 
     const indicacion = await IndicacionEnfermeria.findByPk(req.params.id);
-    if (!indicacion) return res.status(404).send('Indicación no encontrada');
+    if (!indicacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Indicación no encontrada' });
 
     const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
     if (!motivo) {
@@ -546,10 +558,12 @@ const anularIndicacion = async (req, res) => {
     }
 
     const internacion = await Internacion.findByPk(indicacion.id_internacion);
-    if (!internacion) return res.status(404).send('Internación no encontrada');
+    if (!internacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!internacion.estado) {
-      return res.status(400).send('No se puede anular una indicación de una internación dada de alta o cancelada.');
+      return res.redirect(
+        `/internacion/historial/${internacion.id_internacion}?mensajeError=${encodeURIComponent('No se puede anular una indicación de una internación dada de alta o cancelada.')}`
+      );
     }
 
     if (indicacion.estado !== 'anulada') {
@@ -565,7 +579,7 @@ const anularIndicacion = async (req, res) => {
     res.redirect(`/internacion/historial/${indicacion.id_internacion}?mensajeExito=${encodeURIComponent('Indicación anulada.')}`);
   } catch (error) {
     console.error('Error al anular la indicación:', error);
-    res.status(500).send('Error al anular la indicación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al anular la indicación' });
   }
 };
 

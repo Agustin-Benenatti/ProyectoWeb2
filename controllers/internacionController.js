@@ -112,7 +112,7 @@ const mostrarFormularioInternacion = async (req, res) => {
 
     const datos = await cargarDatosFormularioInternacion(id_admision, id_ala, nro_habitacion);
     if (!datos) {
-      return res.status(404).send('Admisión o paciente no encontrado');
+      return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Admisión o paciente no encontrado' });
     }
 
     res.render('internacion/generar', {
@@ -123,7 +123,7 @@ const mostrarFormularioInternacion = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al mostrar el formulario de internación:', error);
-    res.status(500).send('Error al cargar el formulario de internación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el formulario de internación' });
   }
 };
 
@@ -140,7 +140,7 @@ const crearInternacion = async (req, res) => {
     // El estado nunca se toma del formulario: toda internación nueva se crea activa.
     const renderErrorCrear = async (mensaje, opciones = {}) => {
       const datos = await cargarDatosFormularioInternacion(id_admision);
-      if (!datos) return res.status(404).send('Admisión o paciente no encontrado');
+      if (!datos) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Admisión o paciente no encontrado' });
 
       return res.status(opciones.status || 400).render('internacion/generar', {
         ...datos,
@@ -190,7 +190,7 @@ const crearInternacion = async (req, res) => {
       include: [{ model: Paciente, attributes: ['id_paciente', 'sexo'] }],
     });
     if (!admisionActual || !admisionActual.Paciente) {
-      return res.status(404).send('Admisión no encontrada');
+      return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Admisión no encontrada' });
     }
 
     if (!admisionActual.estado) {
@@ -353,7 +353,7 @@ const crearInternacion = async (req, res) => {
 
   } catch (error) {
     console.error('Error al crear la internación:', error);
-    res.status(500).send('Error interno del servidor');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error interno del servidor' });
   }
 };
 
@@ -402,7 +402,7 @@ const mostrarListaInternacion = async (req, res) => {
 
   } catch (error) {
     console.error('Error al cargar la lista de internaciones:', error.message);
-    res.status(500).send('Error al cargar las internaciones');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar las internaciones' });
   }
 };
 
@@ -448,7 +448,7 @@ const cargarDatosTraslado = async (idInternacion) => {
 const mostrarFormularioTraslado = async (req, res) => {
   try {
     const datos = await cargarDatosTraslado(req.params.id_internacion);
-    if (!datos) return res.status(404).send('Internación no encontrada');
+    if (!datos) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!datos.internacion.estado) {
       return res.redirect(`/internacion?mensajeError=${encodeURIComponent('La internación no está activa.')}`);
@@ -461,14 +461,14 @@ const mostrarFormularioTraslado = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al mostrar el traslado:', error);
-    res.status(500).send('Error al mostrar el traslado');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al mostrar el traslado' });
   }
 };
 
 const trasladarInternacion = async (req, res) => {
   try {
     const datos = await cargarDatosTraslado(req.params.id_internacion);
-    if (!datos) return res.status(404).send('Internación no encontrada');
+    if (!datos) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     const { internacion } = datos;
     if (!internacion.estado) {
@@ -484,6 +484,14 @@ const trasladarInternacion = async (req, res) => {
 
     const idCama = parseInt(req.body.id_cama, 10);
     const cama = await Cama.findByPk(idCama);
+
+    // Trasladar a la misma cama no tiene sentido: mensaje propio y claro.
+    const asignacionActual = await AsignacionCama.findOne({
+      where: { id_internacion: req.params.id_internacion },
+    });
+    if (asignacionActual && Number(asignacionActual.id_cama) === idCama) {
+      return renderError('El paciente ya está en esa cama: elegí otra cama para el traslado.');
+    }
 
     if (!cama || !cama.estado || !cama.higiene) {
       return renderError('La cama seleccionada no está libre y higienizada.');
@@ -593,7 +601,7 @@ const trasladarInternacion = async (req, res) => {
     res.redirect(`/internacion/historial/${internacion.id_internacion}?mensajeExito=${encodeURIComponent('Paciente trasladado correctamente.')}`);
   } catch (error) {
     console.error('Error al trasladar la internación:', error);
-    res.status(500).send('Error al trasladar la internación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al trasladar la internación' });
   }
 };
 
@@ -637,7 +645,7 @@ const mostrarFormularioCancelacion = async (req, res) => {
     }
 
     const datos = await cargarDatosCancelacion(req.params.id_internacion);
-    if (!datos) return res.status(404).send('Internación no encontrada');
+    if (!datos) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!datos.internacion.estado) {
       return res.redirect(`/internacion?mensajeError=${encodeURIComponent('La internación no está activa.')}`);
@@ -650,7 +658,7 @@ const mostrarFormularioCancelacion = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al mostrar la cancelación:', error);
-    res.status(500).send('Error al mostrar la cancelación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al mostrar la cancelación' });
   }
 };
 
@@ -661,7 +669,7 @@ const cancelarInternacion = async (req, res) => {
     }
 
     const datos = await cargarDatosCancelacion(req.params.id_internacion);
-    if (!datos) return res.status(404).send('Internación no encontrada');
+    if (!datos) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     const { internacion, registros } = datos;
 
@@ -705,7 +713,7 @@ const cancelarInternacion = async (req, res) => {
     res.redirect(`/internacion?mensajeExito=${encodeURIComponent('Internación cancelada correctamente.')}`);
   } catch (error) {
     console.error('Error al cancelar la internación:', error);
-    res.status(500).send('Error al cancelar la internación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cancelar la internación' });
   }
 };
 
@@ -727,7 +735,7 @@ const mostrarFormularioAlta = async (req, res) => {  try {
       ],
     });
 
-    if (!internacion) return res.status(404).send('Internación no encontrada');
+    if (!internacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!internacion.estado) {
       return res.redirect('/internacion?mensajeError=La internación ya fue dada de alta');
@@ -750,7 +758,7 @@ const mostrarFormularioAlta = async (req, res) => {  try {
     });
   } catch (error) {
     console.error('Error al mostrar el formulario de alta:', error);
-    res.status(500).send('Error al cargar el formulario de alta');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el formulario de alta' });
   }
 };
 
@@ -785,15 +793,32 @@ const darAltaInternacion = async (req, res) => {
       return res.redirect(`/internacion/${id_internacion}/alta?mensajeError=${mensajeError}`);
     }
 
+    // El egreso no puede quedar en blanco: el paciente se va con indicaciones escritas.
+    const indicacionesTexto = (indicaciones_alta || '').trim();
+    const recetaTexto = (receta_alta || '').trim();
+    const seguimientoTexto = (seguimiento_alta || '').trim();
+
+    if (!indicacionesTexto) {
+      return res.redirect(
+        `/internacion/${id_internacion}/alta?mensajeError=${encodeURIComponent('Las indicaciones de egreso son obligatorias: el paciente debe irse con indicaciones escritas.')}`
+      );
+    }
+
+    if ([indicacionesTexto, recetaTexto, seguimientoTexto].some((texto) => texto.length > 255)) {
+      return res.redirect(
+        `/internacion/${id_internacion}/alta?mensajeError=${encodeURIComponent('Los datos de egreso no pueden superar los 255 caracteres cada uno.')}`
+      );
+    }
+
     // Alta atómica: internación, liberación de cama e historial en una sola transacción.
     await sequelize.transaction(async (transaction) => {
       const [filasActualizadas] = await Internacion.update(
         {
           estado: false,
           fecha_salida: new Date(),
-          indicaciones_alta: indicaciones_alta ? indicaciones_alta.trim() : null,
-          receta_alta: receta_alta ? receta_alta.trim() : null,
-          seguimiento_alta: seguimiento_alta ? seguimiento_alta.trim() : null,
+          indicaciones_alta: indicacionesTexto,
+          receta_alta: recetaTexto || null,
+          seguimiento_alta: seguimientoTexto || null,
         },
         { where: { id_internacion, estado: true }, transaction }
       );
@@ -826,7 +851,7 @@ const darAltaInternacion = async (req, res) => {
       return res.redirect(`/internacion?mensajeError=${encodeURIComponent(error.message)}`);
     }
     console.error('Error al dar de alta la internación:', error);
-    res.status(500).send('Error interno al dar de alta la internación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error interno al dar de alta la internación' });
   }
 };
 
@@ -844,7 +869,7 @@ const mostrarHistorialEnfermeria = async (req, res) => {
     });
 
     if (!internacion) {
-      return res.status(404).send('Internación no encontrada');
+      return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
     }
 
     const alergiasPaciente = await obtenerAlergiasPaciente(
@@ -907,7 +932,7 @@ const mostrarHistorialEnfermeria = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al cargar el historial de enfermería:', error);
-    res.status(500).send('Error interno del servidor');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error interno del servidor' });
   }
 };
 

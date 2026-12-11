@@ -53,7 +53,7 @@ const mostrarPacientes = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al obtener pacientes:', error);
-    res.status(500).send('Error al obtener pacientes');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al obtener pacientes' });
   }
 };
 
@@ -65,7 +65,7 @@ const mostrarFormularioCrear = async (req, res) => {
     res.render('pacientes/crear', { mainClass: '', obrasSociales, dni});
   } catch (error) {
     console.error('Error al cargar obras sociales:', error);
-    res.status(500).send('Error al cargar formulario');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar formulario' });
   }
 };
 
@@ -93,6 +93,11 @@ const crearPaciente = async (req, res) => {
   // Todo paciente nuevo se crea activo y como paciente identificado.
   data.estado = true;
   data.pacientenn = false;
+
+  // El teléfono es opcional: si no vino, se guarda vacío (la columna es NOT NULL).
+  if (data.telefono === undefined) {
+    data.telefono = '';
+  }
 
   if (!data.id_obra_social || data.id_obra_social === '') {
     data.id_obra_social = null;
@@ -168,12 +173,12 @@ const mostrarFormularioEditar = async (req, res) => {
     const paciente = await Paciente.findByPk(req.params.id);
     const obrasSociales = await ObraSocial.findAll();
 
-    if (!paciente) return res.status(404).send('Paciente no encontrado');
+    if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
 
     res.render('pacientes/editar', { mainClass: '', obrasSociales, paciente });
   } catch (error) {
     console.error('Error al cargar paciente:', error);
-    res.status(500).send('Error al cargar paciente');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar paciente' });
   }
 };
 
@@ -199,7 +204,7 @@ const editarPaciente = async (req, res) => {
 
   try {
     paciente = await Paciente.findByPk(req.params.id);
-    if (!paciente) return res.status(404).send('Paciente no encontrado');
+    if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
 
     const data = construirDatosPaciente(req.body);
 
@@ -269,7 +274,7 @@ const internacionActivaDe = async (idPaciente) => Internacion.findOne({
 const bajaLogica = async (req, res) => {
   try {
     const paciente = await Paciente.findByPk(req.params.id);
-    if (!paciente) return res.status(404).send('Paciente no encontrado');
+    if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
 
     // Solo se bloquea la baja (pasar a inactivo), no la reactivación.
     if (paciente.estado) {
@@ -294,7 +299,7 @@ const bajaLogica = async (req, res) => {
     res.redirect('/pacientes');
   } catch (error) {
     console.error('Error al cambiar estado del paciente:', error);
-    res.status(500).send('Error al cambiar estado');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cambiar estado' });
   }
 };
 
@@ -305,7 +310,7 @@ const mostrarContactos = async (req, res) => {
       include: [ContactoEmergencia],
     });
 
-    if (!paciente) return res.status(404).send('Paciente no encontrado');
+    if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
 
     res.render('pacientes/contactos', {
       mainClass: '',
@@ -315,7 +320,7 @@ const mostrarContactos = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al cargar los contactos de emergencia:', error);
-    res.status(500).send('Error al cargar los contactos de emergencia');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar los contactos de emergencia' });
   }
 };
 
@@ -348,7 +353,7 @@ const crearContacto = async (req, res) => {
       include: [ContactoEmergencia],
     });
 
-    if (!paciente) return res.status(404).send('Paciente no encontrado');
+    if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
 
     const { nombre_contacto, telefono, relacion } = req.body;
 
@@ -527,11 +532,11 @@ const validarDatosIdentificacion = (body) => {
   const direccion = (body.direccion || '').trim();
   const telefono = (body.telefono || '').trim();
 
-  if (nombre.length < 3 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/.test(nombre)) {
-    return 'El nombre debe tener al menos 3 caracteres y solo letras.';
+  if (nombre.length < 2 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/.test(nombre)) {
+    return 'El nombre debe tener al menos 2 caracteres y solo letras.';
   }
-  if (apellido.length < 3 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/.test(apellido)) {
-    return 'El apellido debe tener al menos 3 caracteres y solo letras.';
+  if (apellido.length < 2 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/.test(apellido)) {
+    return 'El apellido debe tener al menos 2 caracteres y solo letras.';
   }
   if (!['Femenino', 'Masculino'].includes(sexo)) {
     return 'Seleccioná el sexo del paciente.';
@@ -543,7 +548,9 @@ const validarDatosIdentificacion = (body) => {
     return 'La fecha de nacimiento no puede ser posterior a hoy.';
   }
   if (!direccion) return 'La dirección es obligatoria.';
-  if (!telefono) return 'El teléfono es obligatorio.';
+  if (telefono && !/^\d[\d\s-]{5,14}$/.test(telefono)) {
+    return 'El teléfono debe tener entre 6 y 15 caracteres y solo puede contener números, espacios o guiones.';
+  }
 
   return null;
 };
@@ -552,7 +559,7 @@ const validarDatosIdentificacion = (body) => {
 const mostrarFormularioIdentificacion = async (req, res) => {
   try {
     const paciente = await Paciente.findByPk(req.params.id);
-    if (!paciente) return res.status(404).send('Paciente no encontrado');
+    if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
 
     if (!paciente.pacientenn) {
       return res.redirect(`/historial/paciente/${paciente.id_paciente}`);
@@ -571,7 +578,7 @@ const mostrarFormularioIdentificacion = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al mostrar la identificación del paciente:', error);
-    res.status(500).send('Error al cargar la identificación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar la identificación' });
   }
 };
 
@@ -579,7 +586,7 @@ const mostrarFormularioIdentificacion = async (req, res) => {
 const identificarPaciente = async (req, res) => {
   try {
     const nn = await Paciente.findByPk(req.params.id);
-    if (!nn) return res.status(404).send('Paciente no encontrado');
+    if (!nn) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
 
     if (!nn.pacientenn) {
       return res.redirect(`/historial/paciente/${nn.id_paciente}`);
@@ -677,7 +684,7 @@ const identificarPaciente = async (req, res) => {
     return res.redirect(`/historial/paciente/${nn.id_paciente}?identificado=1`);
   } catch (error) {
     console.error('Error al identificar al paciente:', error);
-    res.status(500).send('Error al identificar al paciente');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al identificar al paciente' });
   }
 };
 

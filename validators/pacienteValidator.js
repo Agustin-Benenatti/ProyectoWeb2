@@ -16,14 +16,14 @@ const pacienteValidation = () => {
   return [
     body('nombre')
       .trim()
-      .isLength({ min: 3, max: MAX_TEXTO })
-      .withMessage(`El nombre debe tener entre 3 y ${MAX_TEXTO} caracteres`)
+      .isLength({ min: 2, max: MAX_TEXTO })
+      .withMessage(`El nombre debe tener entre 2 y ${MAX_TEXTO} caracteres`)
       .matches(/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/)
       .withMessage('El nombre solo puede contener letras y espacios'),
     body('apellido')
       .trim()
-      .isLength({ min: 3, max: MAX_TEXTO })
-      .withMessage(`El apellido debe tener entre 3 y ${MAX_TEXTO} caracteres`)
+      .isLength({ min: 2, max: MAX_TEXTO })
+      .withMessage(`El apellido debe tener entre 2 y ${MAX_TEXTO} caracteres`)
       .matches(/^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/)
       .withMessage('El apellido solo puede contener letras y espacios'),
     body('dni')
@@ -56,6 +56,7 @@ const pacienteValidation = () => {
       .isLength({ min: 1, max: MAX_TEXTO })
       .withMessage(`La dirección es obligatoria y no puede superar los ${MAX_TEXTO} caracteres`),
     body('telefono')
+      .optional({ values: 'falsy' })
       .trim()
       .isLength({ max: MAX_TEXTO })
       .withMessage(`El teléfono no puede superar los ${MAX_TEXTO} caracteres`)

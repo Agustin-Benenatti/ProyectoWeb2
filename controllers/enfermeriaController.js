@@ -175,7 +175,7 @@ const mostrarPanelEnfermeria = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al cargar pacientes para enfermeria:', error);
-    res.status(500).send('Error al cargar el panel de enfermería');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el panel de enfermería' });
   }
 };
 
@@ -250,10 +250,12 @@ const mostrarFormularioEvaluacion = async (req, res) => {
 
     const datos = await cargarDatosFormularioEvaluacion(id_internacion);
 
-    if (!datos) return res.status(404).send('Internación no encontrada');
+    if (!datos) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!datos.internacion.estado) {
-      return res.status(400).send('No se puede registrar una evaluación en una internación dada de alta.');
+      return res.redirect(
+        `/internacion/historial/${id_internacion}?mensajeError=${encodeURIComponent('No se puede registrar una evaluación en una internación dada de alta.')}`
+      );
     }
 
     // Pasamos la lista a la vista
@@ -269,7 +271,7 @@ const mostrarFormularioEvaluacion = async (req, res) => {
 
   } catch (error) {
     console.error('Error al cargar formulario de evaluación:', error);
-    res.status(500).send('Error interno del servidor');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error interno del servidor' });
   }
 };
 
@@ -677,7 +679,7 @@ const sincronizarAntecedentesPaciente = async (
 const reRenderFormularioEvaluacion = async (req, res, mensajeError) => {
     try {
         const datos = await cargarDatosFormularioEvaluacion(req.params.id_internacion);
-        if (!datos) return res.status(404).send('Internación no encontrada');
+        if (!datos) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
         // Las alergias elegidas que existan en el catálogo se vuelven a mostrar.
         const alergiasElegidas = [];
@@ -702,7 +704,7 @@ const reRenderFormularioEvaluacion = async (req, res, mensajeError) => {
         });
     } catch (error) {
         console.error('Error al volver a mostrar el formulario de evaluación:', error);
-        res.status(500).send('Error interno del servidor');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error interno del servidor' });
     }
 };
 
@@ -715,11 +717,13 @@ const guardarEvaluacion = async (req, res) => {
         });
 
         if (!internacion) {
-            return res.status(404).send('Internación no encontrada');
+            return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
         }
 
         if (!internacion.estado) {
-            return res.status(400).send('No se puede registrar una evaluación en una internación dada de alta.');
+            return res.redirect(
+        `/internacion/historial/${id_internacion}?mensajeError=${encodeURIComponent('No se puede registrar una evaluación en una internación dada de alta.')}`
+      );
         }
 
         // La evaluación pertenece al enfermero de la sesión: sin perfil de
@@ -801,7 +805,7 @@ const guardarEvaluacion = async (req, res) => {
 
     }catch (error){
         console.error('Error al guardar la evaluación de enfermeria:', error);
-        res.status(500).send('Ocurrio un error al intentar guardar los datos.')
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Ocurrio un error al intentar guardar los datos.' })
     }
 };
 
@@ -820,7 +824,7 @@ const cargarDatosEdicionEvaluacion = async (idInternacion) => {
 const mostrarFormularioEdicionEvaluacion = async (req, res) => {
     try {
         const evaluacion = await EvaluacionEnfermeria.findByPk(req.params.id);
-        if (!evaluacion) return res.status(404).send('Evaluación no encontrada');
+        if (!evaluacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Evaluación no encontrada' });
 
         if (evaluacion.estado === 'anulada') {
             return res.redirect(`/internacion/historial/${evaluacion.id_internacion}?error=${encodeURIComponent('La evaluación está anulada.')}`);
@@ -838,14 +842,14 @@ const mostrarFormularioEdicionEvaluacion = async (req, res) => {
         });
     } catch (error) {
         console.error('Error al mostrar la edición de la evaluación:', error);
-        res.status(500).send('Error al mostrar la edición de la evaluación');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al mostrar la edición de la evaluación' });
     }
 };
 
 const actualizarEvaluacion = async (req, res) => {
     try {
         const evaluacion = await EvaluacionEnfermeria.findByPk(req.params.id);
-        if (!evaluacion) return res.status(404).send('Evaluación no encontrada');
+        if (!evaluacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Evaluación no encontrada' });
 
         if (evaluacion.estado === 'anulada') {
             return res.redirect(`/internacion/historial/${evaluacion.id_internacion}?error=${encodeURIComponent('No se puede editar una evaluación anulada.')}`);
@@ -911,14 +915,14 @@ const actualizarEvaluacion = async (req, res) => {
         res.redirect(`/internacion/historial/${evaluacion.id_internacion}?mensajeExito=${encodeURIComponent('Evaluación actualizada correctamente.')}`);
     } catch (error) {
         console.error('Error al actualizar la evaluación:', error);
-        res.status(500).send('Error al actualizar la evaluación');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al actualizar la evaluación' });
     }
 };
 
 const anularEvaluacion = async (req, res) => {
     try {
         const evaluacion = await EvaluacionEnfermeria.findByPk(req.params.id);
-        if (!evaluacion) return res.status(404).send('Evaluación no encontrada');
+        if (!evaluacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Evaluación no encontrada' });
 
         if (evaluacion.estado !== 'anulada') {
             // Misma guarda que para editar: con el alta médica no se toca nada.
@@ -944,7 +948,7 @@ const anularEvaluacion = async (req, res) => {
         res.redirect(`/internacion/historial/${evaluacion.id_internacion}?mensajeExito=${encodeURIComponent('Evaluación anulada.')}`);
     } catch (error) {
         console.error('Error al anular la evaluación:', error);
-        res.status(500).send('Error al anular la evaluación');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al anular la evaluación' });
     }
 };
 
@@ -962,7 +966,7 @@ const marcarIndicacionRealizada = async (req, res) => {
     }
 
     const indicacion = await IndicacionEnfermeria.findByPk(id);
-    if (!indicacion) return res.status(404).send('Indicación no encontrada');
+    if (!indicacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Indicación no encontrada' });
 
     if (indicacion.estado === 'pendiente') {
       await indicacion.update({
@@ -975,7 +979,7 @@ const marcarIndicacionRealizada = async (req, res) => {
     res.redirect(`/enfermero?mensaje=${encodeURIComponent('Indicación marcada como realizada.')}`);
   } catch (error) {
     console.error('Error al marcar la indicación como realizada:', error);
-    res.status(500).send('Error al actualizar la indicación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al actualizar la indicación' });
   }
 };
 
@@ -985,7 +989,7 @@ const deshacerIndicacionRealizada = async (req, res) => {
   try {
     const { id } = req.params;
     const indicacion = await IndicacionEnfermeria.findByPk(id);
-    if (!indicacion) return res.status(404).send('Indicación no encontrada');
+    if (!indicacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Indicación no encontrada' });
 
     // Solo puede deshacerla el enfermero que la realizó o un administrador.
     const usuario = req.usuario;
@@ -1019,7 +1023,7 @@ const deshacerIndicacionRealizada = async (req, res) => {
     res.redirect(`/enfermero?mensaje=${encodeURIComponent('Se deshizo la realización de la indicación.')}`);
   } catch (error) {
     console.error('Error al deshacer la indicación:', error);
-    res.status(500).send('Error al deshacer la indicación');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al deshacer la indicación' });
   }
 };
 

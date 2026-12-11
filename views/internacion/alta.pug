@@ -52,15 +52,15 @@ block content
 
       .mb-3
         label.form-label(for='indicaciones_alta') Indicaciones y cuidados posteriores
-        textarea#indicaciones_alta.form-control(name='indicaciones_alta' rows='3' placeholder='Ej: reposo relativo, control de herida, signos de alarma...')
+        textarea#indicaciones_alta.form-control(name='indicaciones_alta' rows='3' required maxlength='255' placeholder='Ej: reposo relativo, control de herida, signos de alarma...')
 
       .mb-3
         label.form-label(for='receta_alta') Receta / medicación
-        textarea#receta_alta.form-control(name='receta_alta' rows='3' placeholder='Ej: Ibuprofeno 400 mg cada 8 hs por 5 días...')
+        textarea#receta_alta.form-control(name='receta_alta' rows='3' maxlength='255' placeholder='Ej: Ibuprofeno 400 mg cada 8 hs por 5 días...')
 
       .mb-3
         label.form-label(for='seguimiento_alta') Seguimiento
-        textarea#seguimiento_alta.form-control(name='seguimiento_alta' rows='3' placeholder='Ej: control por consultorio en 7 días...')
+        textarea#seguimiento_alta.form-control(name='seguimiento_alta' rows='3' maxlength='255' placeholder='Ej: control por consultorio en 7 días...')
 
       .d-flex.gap-2.mt-4
         button.btn.btn-danger(type='submit') Confirmar alta

@@ -30,7 +30,7 @@ const mostrarHistorialPaciente = async (req, res) => {
     });
 
     if (!paciente) {
-      return res.status(404).send('Paciente no encontrado');
+      return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
     }
 
     const alergiasPaciente = await obtenerAlergiasPaciente(paciente.id_paciente);
@@ -132,7 +132,7 @@ const mostrarHistorialPaciente = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al cargar el historial del paciente:', error);
-    res.status(500).send('Error al cargar el historial del paciente');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el historial del paciente' });
   }
 };
 

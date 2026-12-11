@@ -67,7 +67,7 @@ const obtenerHabitaciones = async (req, res) => {
         });
     } catch (error) {
         console.error(error);
-        res.status(500).send('Error al obtener las habitaciones');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al obtener las habitaciones' });
     }
 };
 
@@ -124,7 +124,7 @@ const mostrarFormularioNueva = async (req, res) => {
         });
     } catch (error) {
         console.error('Error al mostrar el formulario de habitación:', error);
-        res.status(500).send('Error al mostrar el formulario de habitación');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al mostrar el formulario de habitación' });
     }
 };
 
@@ -187,7 +187,7 @@ const crearHabitacion = async (req, res) => {
         res.redirect(`/habitacion?mensajeExito=${encodeURIComponent('Habitación creada correctamente.')}`);
     } catch (error) {
         console.error('Error al crear la habitación:', error);
-        res.status(500).send('Error al crear la habitación');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al crear la habitación' });
     }
 };
 
@@ -197,7 +197,7 @@ const mostrarFormularioEditar = async (req, res) => {
             include: [{ model: Cama, as: 'Camas' }],
         });
 
-        if (!habitacion) return res.status(404).send('Habitación no encontrada');
+        if (!habitacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Habitación no encontrada' });
 
         const [alas, ocupantes] = await Promise.all([
             cargarAlas(),
@@ -215,14 +215,14 @@ const mostrarFormularioEditar = async (req, res) => {
         });
     } catch (error) {
         console.error('Error al mostrar la edición de la habitación:', error);
-        res.status(500).send('Error al mostrar la edición de la habitación');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al mostrar la edición de la habitación' });
     }
 };
 
 const actualizarHabitacion = async (req, res) => {
     try {
         const habitacion = await Habitacion.findByPk(req.params.id);
-        if (!habitacion) return res.status(404).send('Habitación no encontrada');
+        if (!habitacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Habitación no encontrada' });
 
         const nro = parseInt(req.body.nro_habitacion, 10);
         const idAla = parseInt(req.body.id_ala, 10);
@@ -271,14 +271,14 @@ const actualizarHabitacion = async (req, res) => {
         res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?exito=${encodeURIComponent('Habitación actualizada.')}`);
     } catch (error) {
         console.error('Error al actualizar la habitación:', error);
-        res.status(500).send('Error al actualizar la habitación');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al actualizar la habitación' });
     }
 };
 
 const darBajaHabitacion = async (req, res) => {
     try {
         const habitacion = await Habitacion.findByPk(req.params.id);
-        if (!habitacion) return res.status(404).send('Habitación no encontrada');
+        if (!habitacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Habitación no encontrada' });
 
         const activa = await Internacion.findOne({
             where: { id_habitacion: habitacion.id_habitacion, estado: true },
@@ -291,14 +291,14 @@ const darBajaHabitacion = async (req, res) => {
         res.redirect(`/habitacion?mensajeExito=${encodeURIComponent('Habitación dada de baja.')}`);
     } catch (error) {
         console.error('Error al dar de baja la habitación:', error);
-        res.status(500).send('Error al dar de baja la habitación');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al dar de baja la habitación' });
     }
 };
 
 const crearCama = async (req, res) => {
     try {
         const habitacion = await Habitacion.findByPk(req.params.id);
-        if (!habitacion) return res.status(404).send('Habitación no encontrada');
+        if (!habitacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Habitación no encontrada' });
 
         if (!habitacion.estado) {
             return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('No se puede agregar una cama a una habitación dada de baja. Activá la habitación primero.')}`);
@@ -331,14 +331,14 @@ const crearCama = async (req, res) => {
         res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?exito=${encodeURIComponent('Cama agregada.')}`);
     } catch (error) {
         console.error('Error al crear la cama:', error);
-        res.status(500).send('Error al crear la cama');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al crear la cama' });
     }
 };
 
 const actualizarCama = async (req, res) => {
     try {
         const cama = await Cama.findByPk(req.params.idCama);
-        if (!cama) return res.status(404).send('Cama no encontrada');
+        if (!cama) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Cama no encontrada' });
 
         // Con un paciente asignado no se edita la cama: renumerarla cambiaría
         // el historial y marcarla como higienizada invalidaría el control de
@@ -373,14 +373,14 @@ const actualizarCama = async (req, res) => {
         res.redirect(`/habitacion/${cama.id_habitacion}/editar?exito=${encodeURIComponent('Cama actualizada.')}`);
     } catch (error) {
         console.error('Error al actualizar la cama:', error);
-        res.status(500).send('Error al actualizar la cama');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al actualizar la cama' });
     }
 };
 
 const darBajaCama = async (req, res) => {
     try {
         const cama = await Cama.findByPk(req.params.idCama);
-        if (!cama) return res.status(404).send('Cama no encontrada');
+        if (!cama) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Cama no encontrada' });
 
         if (await camaOcupada(cama)) {
             return res.redirect(`/habitacion/${cama.id_habitacion}/editar?error=${encodeURIComponent('No se puede eliminar una cama que está ocupada.')}`);
@@ -395,7 +395,7 @@ const darBajaCama = async (req, res) => {
         res.redirect(`/habitacion/${cama.id_habitacion}/editar?exito=${encodeURIComponent('Cama eliminada.')}`);
     } catch (error) {
         console.error('Error al dar de baja la cama:', error);
-        res.status(500).send('Error al dar de baja la cama');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al dar de baja la cama' });
     }
 };
 
@@ -405,7 +405,7 @@ const higienizarCama = async (req, res) => {
 
         const cama = await Cama.findByPk(id_cama);
         if (!cama) {
-            return res.status(404).send('Cama no encontrada');
+            return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Cama no encontrada' });
         }
 
         if (await camaOcupada(cama)) {
@@ -423,7 +423,7 @@ const higienizarCama = async (req, res) => {
         res.redirect(`/habitacion?mensajeExito=${mensajeExito}`);
     } catch (error) {
         console.error('Error al higienizar la cama:', error);
-        res.status(500).send('Error interno del servidor');
+        res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error interno del servidor' });
     }
 };
 

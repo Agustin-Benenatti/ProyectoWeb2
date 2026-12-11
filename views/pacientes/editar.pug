@@ -91,10 +91,10 @@ block content
       .form-row
         .campo
           label(for="nombre") Nombre:
-          input(type="text" name="nombre" required maxlength="255" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ\s]{3,255}" title="Solo letras, entre 3 y 255 caracteres" value=p.nombre)
+          input(type="text" name="nombre" required maxlength="255" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ\s]{2,255}" title="Solo letras, entre 2 y 255 caracteres" value=p.nombre)
         .campo
           label(for="apellido") Apellido:
-          input(type="text" name="apellido" required maxlength="255" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ\s]{3,255}" title="Solo letras, entre 3 y 255 caracteres" value=p.apellido)
+          input(type="text" name="apellido" required maxlength="255" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ\s]{2,255}" title="Solo letras, entre 2 y 255 caracteres" value=p.apellido)
 
       .form-row
         .campo
@@ -143,7 +143,7 @@ block content
           input(type="text" name="direccion" placeholder="Ej: Calle falsa 123" required maxlength="255" value=p.direccion)
         .campo
           label(for="telefono") Teléfono: 
-          input(type="text" name="telefono" placeholder="Ej: 2664-020100" required maxlength="255" value=p.telefono)
+          input(type="text" name="telefono" placeholder="Ej: 2664-020100" maxlength="255" value=p.telefono)
         
 
       div(style="text-align: center; margin-top: 20px;")
@@ -174,12 +174,12 @@ block content
 
           let errores = [];
 
-          if (!soloLetras.test(nombre) || nombre.length < 3 || nombre.length > 255) {
-            errores.push('El nombre debe tener entre 3 y 255 letras y no debe contener números.');
+          if (!soloLetras.test(nombre) || nombre.length < 2 || nombre.length > 255) {
+            errores.push('El nombre debe tener entre 2 y 255 letras y no debe contener números.');
           }
 
-          if (!soloLetras.test(apellido) || apellido.length < 3 || apellido.length > 255) {
-            errores.push('El apellido debe tener entre 3 y 255 letras y no debe contener números.');
+          if (!soloLetras.test(apellido) || apellido.length < 2 || apellido.length > 255) {
+            errores.push('El apellido debe tener entre 2 y 255 letras y no debe contener números.');
           }
 
           const fechaNacimiento = new Date(fechaInput.value);
@@ -192,7 +192,7 @@ block content
           }
 
           const regexTelefono = /^\d[\d\s-]{5,14}$/;
-          if (!regexTelefono.test(telefono)) {
+          if (telefono && !regexTelefono.test(telefono)) {
             errores.push('El teléfono debe tener entre 6 y 15 caracteres y solo puede contener números, espacios o guiones.');
           }
 

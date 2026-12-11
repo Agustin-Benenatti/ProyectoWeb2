@@ -20,7 +20,7 @@ const dashboardAdmin = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al cargar el dashboard de admin:', error);
-    res.status(500).send('Error al cargar el dashboard');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el dashboard' });
   }
 };
 
@@ -92,7 +92,7 @@ const dashboardRecepcionista = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al cargar el dashboard de recepción:', error);
-    res.status(500).send('Error al cargar el dashboard');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el dashboard' });
   }
 };
 

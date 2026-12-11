@@ -374,7 +374,7 @@ const index = async (req, res) => {
     });
   } catch (error) {
     console.error('Error al listar el personal:', error);
-    res.status(500).send('Error al cargar el personal');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el personal' });
   }
 };
 
@@ -386,14 +386,14 @@ const mostrarFormulario = async (req, res) => {
   try {
     if (req.params.id) {
       const registro = await cfg.modelo.findByPk(req.params.id);
-      if (!registro) return res.status(404).send('Registro no encontrado');
+      if (!registro) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Registro no encontrado' });
       return await renderFormulario(res, tipo, cfg, { registro });
     }
 
     return await renderFormulario(res, tipo, cfg);
   } catch (error) {
     console.error('Error al mostrar el formulario de personal:', error);
-    res.status(500).send('Error al cargar el formulario');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el formulario' });
   }
 };
 
@@ -500,7 +500,7 @@ const actualizar = async (req, res) => {
 
   try {
     const registro = await cfg.modelo.findByPk(req.params.id);
-    if (!registro) return res.status(404).send('Registro no encontrado');
+    if (!registro) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Registro no encontrado' });
 
     const datos = construirDatos(cfg, req.body, true);
     const error = validar(cfg, datos, true);
@@ -583,7 +583,7 @@ const actualizar = async (req, res) => {
       });
     }
     console.error('Error al actualizar personal:', e);
-    res.status(500).send('Error al actualizar el registro');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al actualizar el registro' });
   }
 };
 
@@ -594,7 +594,7 @@ const cambiarEstado = async (req, res) => {
 
   try {
     const registro = await cfg.modelo.findByPk(req.params.id);
-    if (!registro) return res.status(404).send('Registro no encontrado');
+    if (!registro) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Registro no encontrado' });
 
     const nuevoEstado = !registro.estado;
 
@@ -626,7 +626,7 @@ const cambiarEstado = async (req, res) => {
     );
   } catch (error) {
     console.error('Error al cambiar el estado del personal:', error);
-    res.status(500).send('Error al cambiar el estado del registro');
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cambiar el estado del registro' });
   }
 };
 

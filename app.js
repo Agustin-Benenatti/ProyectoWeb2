@@ -99,6 +99,21 @@ app.use((err, req, res, next) => {
 
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+
+// Al arrancar se crea lo que falte del esquema y se aplican las migraciones de
+// integridad (idempotentes). Así el sistema no queda a medio funcionar si la
+// base es nueva o viene de una versión anterior.
+(async () => {
+  try {
+    const aplicarIntegridad = require('./config/dbConstraints');
+    await sequelize.sync({ force: false });
+    await aplicarIntegridad();
+    console.log('Base de datos lista (esquema e integridad al día).');
+  } catch (error) {
+    console.error('Error al preparar la base de datos:', error);
+  }
+
+  app.listen(PORT, () => {
     console.log(`Servidor iniciado en el puerto ${PORT}`);
-});
+  });
+})();
