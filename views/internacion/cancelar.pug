@@ -85,7 +85,7 @@ block content
       .aviso
         strong Atención:
         |  al cancelar se libera la cama (queda libre y sucia) y la internación deja de estar activa.
-      form(action=`/internacion/${internacion.id_internacion}/cancelar` method="POST" onsubmit="return confirm('¿Cancelar esta internación?')")
+      form(action=`/internacion/${internacion.id_internacion}/cancelar` method="POST" onsubmit="return confirmarEnvio(this, '¿Cancelar esta internación?')")
         input(type="hidden" name="_method" value="PATCH")
         label(for="motivo_cancelacion") Motivo (opcional)
         textarea#motivo_cancelacion(name="motivo_cancelacion" rows="3" maxlength="255" placeholder="Ej: internación cargada por error, paciente equivocado...")

@@ -237,7 +237,7 @@ block content
             if usuario && usuario.rol === 'admin'
               a(href=`/habitacion/${habitacion.id_habitacion}/editar`, class='btn-editar') Editar
               if habitacion.estado
-                form(method='POST', action=`/habitacion/${habitacion.id_habitacion}/baja`, style='display:inline' onsubmit="return confirm('¿Dar de baja esta habitación?')")
+                form(method='POST', action=`/habitacion/${habitacion.id_habitacion}/baja`, style='display:inline' onsubmit="return confirmarEnvio(this, '¿Dar de baja esta habitación?')")
                   input(type='hidden', name='_method', value='PATCH')
                   button(type='submit', class='btn-eliminar' style="border:none; cursor:pointer;") Dar de baja
 

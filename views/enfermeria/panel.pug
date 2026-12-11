@@ -326,7 +326,7 @@ block content
                       - const usuarioActual = typeof usuario !== 'undefined' ? usuario : null
                       - const puedeDeshacer = usuarioActual && internacion && internacion.estado && indicacion.estado === 'realizada' && (usuarioActual.rol === 'admin' || (usuarioActual.id_enfermero && usuarioActual.id_enfermero === indicacion.id_enfermero))
                       if puedeDeshacer
-                        form(method='POST' action=`/enfermeria/indicaciones/${indicacion.id_indicacion}/deshacer` onsubmit="return confirm('¿Deshacer la realización de esta indicación?')")
+                        form(method='POST' action=`/enfermeria/indicaciones/${indicacion.id_indicacion}/deshacer` onsubmit="return confirmarEnvio(this, '¿Deshacer la realización de esta indicación?')")
                           input(type='hidden' name='_method' value='PATCH')
                           button.btn-deshacer(type='submit') Deshacer
           else

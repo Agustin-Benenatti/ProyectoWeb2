@@ -176,7 +176,7 @@ block content
               span.evaluacion-numero Evaluación #{evaluaciones.length - index}
               if usuario && ['admin', 'enfermero'].includes(usuario.rol) && evaluacion.estado !== 'anulada' && internacion.estado
                 a.btn-mini-eval(href=`/enfermeria/evaluaciones/${evaluacion.id_evaluacion_enfermeria}/editar`) Editar
-                form(method='POST' action=`/enfermeria/evaluaciones/${evaluacion.id_evaluacion_enfermeria}/anular` style='display:inline' onsubmit="return confirm('¿Anular esta evaluación?')")
+                form(method='POST' action=`/enfermeria/evaluaciones/${evaluacion.id_evaluacion_enfermeria}/anular` style='display:inline' onsubmit="return confirmarEnvio(this, '¿Anular esta evaluación?')")
                   input(type='hidden' name='_method' value='PATCH')
                   input.motivo-anulacion(type='text' name='motivo_anulacion' placeholder='Motivo de anulación' required)
                   button.btn-mini-eval.peligro(type='submit') Anular
@@ -235,7 +235,7 @@ block content
             if parte.estado === 'anulada'
               span.badge-anulada ANULADA
             else if usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
-              form(method='POST' action=`/personal-medico/partes/${parte.id_parte_medico}/anular` style='display:inline' onsubmit="return confirm('¿Anular este parte y sus indicaciones pendientes?')")
+              form(method='POST' action=`/personal-medico/partes/${parte.id_parte_medico}/anular` style='display:inline' onsubmit="return confirmarEnvio(this, '¿Anular este parte y sus indicaciones pendientes?')")
                 input(type='hidden' name='_method' value='PATCH')
                 input.motivo-anulacion(type='text' name='motivo' placeholder='Motivo de anulación' required)
                 button.btn-mini-eval.peligro(type='submit') Anular
@@ -264,7 +264,7 @@ block content
             else
               span.badge-estado(class=(indicacion.estado === 'realizada' ? 'badge-realizada' : 'badge-pendiente'))= indicacion.estado === 'realizada' ? 'Realizada' : 'Pendiente'
             if indicacion.estado !== 'anulada' && usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
-              form(method='POST' action=`/personal-medico/indicaciones/${indicacion.id_indicacion}/anular` style='display:inline' onsubmit="return confirm('¿Anular esta indicación?')")
+              form(method='POST' action=`/personal-medico/indicaciones/${indicacion.id_indicacion}/anular` style='display:inline' onsubmit="return confirmarEnvio(this, '¿Anular esta indicación?')")
                 input(type='hidden' name='_method' value='PATCH')
                 input.motivo-anulacion(type='text' name='motivo' placeholder='Motivo de anulación' required)
                 button.btn-mini-eval.peligro(type='submit') Anular
@@ -300,7 +300,7 @@ block content
             else
               span.badge-estado(class=(estudio.estado === 'realizado' ? 'badge-realizada' : 'badge-pendiente'))= estudio.estado === 'realizado' ? 'Realizado' : 'Solicitado'
             if estudio.estado !== 'anulado' && usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
-              form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/anular` style='display:inline' onsubmit="return confirm('¿Anular este estudio?')")
+              form(method='POST' action=`/personal-medico/estudios/${estudio.id_estudio}/anular` style='display:inline' onsubmit="return confirmarEnvio(this, '¿Anular este estudio?')")
                 input(type='hidden' name='_method' value='PATCH')
                 input.motivo-anulacion(type='text' name='motivo' placeholder='Motivo de anulación' required)
                 button.btn-mini-eval.peligro(type='submit') Anular

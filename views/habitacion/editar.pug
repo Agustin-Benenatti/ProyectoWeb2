@@ -132,7 +132,7 @@ block content
                   else
                     | —
                 td
-                  form(method="POST" action=`/habitacion/camas/${cama.id_cama}/baja` onsubmit="return confirm('¿Eliminar esta cama? Solo se puede si no tiene historial de internaciones.')")
+                  form(method="POST" action=`/habitacion/camas/${cama.id_cama}/baja` onsubmit="return confirmarEnvio(this, '¿Eliminar esta cama? Solo se puede si no tiene historial de internaciones.')")
                     input(type="hidden" name="_method" value="PATCH")
                     button.btn-ficha.peligro(type="submit" disabled=!cama.estado) Eliminar
       else

@@ -150,12 +150,12 @@ block content
                 td= alergia.observaciones || '—'
                 if puedeEliminar
                   td
-                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/alergias/${alergia.id_alergia}/baja` onsubmit="return confirm('¿Dar de baja esta alergia?')")
+                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/alergias/${alergia.id_alergia}/baja` onsubmit="return confirmarEnvio(this, '¿Dar de baja esta alergia?')")
                       input(type='hidden' name='_method' value='PATCH')
                       button.btn-ficha.peligro(type='submit') Quitar
       else
         p.sin-datos No tiene alergias registradas.
-        form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/alergias/sin` style="margin-top:8px;" onsubmit="return confirm('¿Confirmar que el paciente no tiene alergias?')")
+        form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/alergias/sin` style="margin-top:8px;" onsubmit="return confirmarEnvio(this, '¿Confirmar que el paciente no tiene alergias?')")
           button.btn-ficha.secundario(type='submit') Confirmar que no tiene alergias
 
       form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/alergias`)
@@ -199,13 +199,13 @@ block content
                 td= antecedente.observaciones || '—'
                 if puedeEliminar
                   td
-                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/antecedentes/${antecedente.id_antecedente}/baja` onsubmit="return confirm('¿Dar de baja este antecedente?')")
+                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/antecedentes/${antecedente.id_antecedente}/baja` onsubmit="return confirmarEnvio(this, '¿Dar de baja este antecedente?')")
                       input(type='hidden' name='_method' value='PATCH')
                       button.btn-ficha.peligro(type='submit') Quitar
       else
         p.sin-datos No tiene enfermedades ni cirugías registradas.
         if (!medicamentos || medicamentos.length === 0) && (!familiares || familiares.length === 0)
-          form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/antecedentes/sin` style="margin-top:8px;" onsubmit="return confirm('¿Confirmar que el paciente no tiene antecedentes?')")
+          form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/antecedentes/sin` style="margin-top:8px;" onsubmit="return confirmarEnvio(this, '¿Confirmar que el paciente no tiene antecedentes?')")
             button.btn-ficha.secundario(type='submit') Confirmar que no tiene antecedentes
 
       form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/antecedentes`)
@@ -248,7 +248,7 @@ block content
                 td= medicamento.fecha_inicio ? new Date(medicamento.fecha_inicio).toLocaleDateString('es-AR') : '—'
                 if puedeEliminar
                   td
-                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/medicamentos/${medicamento.id_medicamento_paciente}/baja` onsubmit="return confirm('¿Dar de baja este medicamento?')")
+                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/medicamentos/${medicamento.id_medicamento_paciente}/baja` onsubmit="return confirmarEnvio(this, '¿Dar de baja este medicamento?')")
                       input(type='hidden' name='_method' value='PATCH')
                       button.btn-ficha.peligro(type='submit') Quitar
       else
@@ -289,7 +289,7 @@ block content
                 td= familiar.observaciones || '—'
                 if puedeEliminar
                   td
-                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/familiares/${familiar.id_antecedente_familiar}/baja` onsubmit="return confirm('¿Dar de baja este antecedente familiar?')")
+                    form(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/familiares/${familiar.id_antecedente_familiar}/baja` onsubmit="return confirmarEnvio(this, '¿Dar de baja este antecedente familiar?')")
                       input(type='hidden' name='_method' value='PATCH')
                       button.btn-ficha.peligro(type='submit') Quitar
       else
