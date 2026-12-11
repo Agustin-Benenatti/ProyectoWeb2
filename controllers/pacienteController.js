@@ -517,7 +517,13 @@ const validarDatosIdentificacion = (body) => {
   const nombre = (body.nombre || '').trim();
   const apellido = (body.apellido || '').trim();
   const sexo = (body.sexo || '').trim();
-  const fecha = body.fecha_nacimiento ? new Date(body.fecha_nacimiento) : null;
+  // Fecha local: new Date('AAAA-MM-DD') corre un día por la zona horaria.
+  const partesFecha = (body.fecha_nacimiento || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const fecha = body.fecha_nacimiento
+    ? (partesFecha
+        ? new Date(+partesFecha[1], +partesFecha[2] - 1, +partesFecha[3])
+        : new Date(body.fecha_nacimiento))
+    : null;
   const direccion = (body.direccion || '').trim();
   const telefono = (body.telefono || '').trim();
 

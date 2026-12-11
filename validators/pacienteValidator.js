@@ -39,12 +39,14 @@ const pacienteValidation = () => {
       .isDate()
       .withMessage('La fecha de nacimiento es inválida')
       .custom(value => {
-        const fecha = new Date(value);
+        // Fecha local: new Date('AAAA-MM-DD') corre un día por la zona horaria.
+        const partes = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const fecha = partes ? new Date(+partes[1], +partes[2] - 1, +partes[3]) : new Date(value);
         const hoy = new Date();
         if (fecha > hoy) {
           throw new Error('La fecha de nacimiento no puede ser posterior a hoy');
         }
-        if (fecha < new Date('1900-01-01')) {
+        if (fecha < new Date(1900, 0, 1)) {
           throw new Error('La fecha de nacimiento no puede ser anterior a 1900');
         }
         return true;

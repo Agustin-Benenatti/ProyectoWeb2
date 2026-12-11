@@ -35,7 +35,9 @@ const validarFecha = (valor, sufijo) => {
   const texto = limpiar(valor);
   if (!texto) return { fecha: null, error: null };
 
-  const fecha = new Date(texto);
+  // Fecha local: new Date('AAAA-MM-DD') corre un día por la zona horaria.
+  const partes = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const fecha = partes ? new Date(+partes[1], +partes[2] - 1, +partes[3]) : new Date(texto);
   if (Number.isNaN(fecha.getTime())) {
     return { fecha: null, error: `La fecha ${sufijo} es inválida.` };
   }

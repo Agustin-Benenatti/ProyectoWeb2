@@ -154,8 +154,19 @@ const crearInternacion = async (req, res) => {
       return renderErrorCrear('Todos los campos son obligatorios.');
     }
 
-    // Validacion: la fecha de ingreso debe ser una fecha válida
-    const fechaIngresada = new Date(fecha_ingreso);
+    // Validacion: la fecha de ingreso debe ser una fecha válida.
+    // Ojo: new Date('YYYY-MM-DD') se interpreta como medianoche UTC y corre un día
+    // hacia atrás en horarios negativos; por eso se parsea como fecha local.
+    const parsearFechaLocal = (valor) => {
+      const texto = String(valor || '').trim();
+      const soloFecha = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (soloFecha) {
+        return new Date(Number(soloFecha[1]), Number(soloFecha[2]) - 1, Number(soloFecha[3]));
+      }
+      return new Date(texto);
+    };
+
+    const fechaIngresada = parsearFechaLocal(fecha_ingreso);
     if (Number.isNaN(fechaIngresada.getTime())) {
       return renderErrorCrear('La fecha de ingreso no es válida.');
     }
