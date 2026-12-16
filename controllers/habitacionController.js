@@ -73,15 +73,28 @@ const obtenerHabitaciones = async (req, res) => {
 
 const cargarAlas = () => Ala.findAll({ order: [['nombre_ala', 'ASC']] });
 
-const cargarOcupantes = async (where = {}) => {
+// Ocupantes de las camas de una internación activa. La habitación de la
+// internación se deriva de su cama actual (asignacion_cama → cama), por lo
+// que el filtro por habitación se aplica sobre la cama.
+const cargarOcupantes = async (idHabitacion = null) => {
+    const includeAsignacion = {
+        model: AsignacionCama,
+        include: [{ model: Cama, attributes: ['id_cama'] }],
+    };
+    if (idHabitacion) {
+        includeAsignacion.required = true;
+        includeAsignacion.include[0].where = { id_habitacion: idHabitacion };
+        includeAsignacion.include[0].required = true;
+    }
+
     const internaciones = await Internacion.findAll({
-        where: { estado: true, ...where },
+        where: { estado: true },
         include: [
             {
                 model: Admision,
                 include: [{ model: Paciente, attributes: ['id_paciente', 'nombre', 'apellido', 'dni'] }],
             },
-            { model: AsignacionCama, include: [{ model: Cama, attributes: ['id_cama'] }] },
+            includeAsignacion,
         ],
     });
 
@@ -201,7 +214,7 @@ const mostrarFormularioEditar = async (req, res) => {
 
         const [alas, ocupantes] = await Promise.all([
             cargarAlas(),
-            cargarOcupantes({ id_habitacion: habitacion.id_habitacion }),
+            cargarOcupantes(habitacion.id_habitacion),
         ]);
 
         res.render('habitacion/editar', {
@@ -242,8 +255,14 @@ const actualizarHabitacion = async (req, res) => {
         // habitación figura en todas las historias clínicas del pasado.
         const cambiaUbicacion = nro !== habitacion.nro_habitacion || idAla !== habitacion.id_ala;
         if (cambiaUbicacion) {
+            // Cuentan las internaciones cuya cama actual está en la habitación.
             const internacionesRegistradas = await Internacion.count({
-                where: { id_habitacion: habitacion.id_habitacion },
+                include: [{
+                    model: AsignacionCama,
+                    required: true,
+                    include: [{ model: Cama, where: { id_habitacion: habitacion.id_habitacion }, required: true }],
+                }],
+                distinct: true,
             });
             if (internacionesRegistradas > 0) {
                 return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('No se puede cambiar el número ni el ala de una habitación con internaciones registradas: modificaría el historial clínico.')}`);
@@ -258,10 +277,17 @@ const actualizarHabitacion = async (req, res) => {
         }
 
         if (!estado && habitacion.estado) {
-            const activa = await Internacion.findOne({
-                where: { id_habitacion: habitacion.id_habitacion, estado: true },
+            // La habitación de la internación se deriva de su cama actual.
+            const internacionesActivas = await Internacion.count({
+                where: { estado: true },
+                include: [{
+                    model: AsignacionCama,
+                    required: true,
+                    include: [{ model: Cama, where: { id_habitacion: habitacion.id_habitacion }, required: true }],
+                }],
+                distinct: true,
             });
-            if (activa) {
+            if (internacionesActivas > 0) {
                 return res.redirect(`/habitacion/${habitacion.id_habitacion}/editar?error=${encodeURIComponent('No se puede desactivar una habitación con internación activa.')}`);
             }
         }
@@ -280,10 +306,17 @@ const darBajaHabitacion = async (req, res) => {
         const habitacion = await Habitacion.findByPk(req.params.id);
         if (!habitacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Habitación no encontrada' });
 
-        const activa = await Internacion.findOne({
-            where: { id_habitacion: habitacion.id_habitacion, estado: true },
+        // La habitación de la internación se deriva de su cama actual.
+        const internacionesActivas = await Internacion.count({
+            where: { estado: true },
+            include: [{
+                model: AsignacionCama,
+                required: true,
+                include: [{ model: Cama, where: { id_habitacion: habitacion.id_habitacion }, required: true }],
+            }],
+            distinct: true,
         });
-        if (activa) {
+        if (internacionesActivas > 0) {
             return res.redirect(`/habitacion?mensajeError=${encodeURIComponent('No se puede dar de baja una habitación con internación activa.')}`);
         }
 

@@ -14,6 +14,7 @@ MotivoInternacion.init(
         nombre_motivo: {
             type: DataTypes.STRING,
             allowNull: false,
+            unique: true,
         },
     },
     {

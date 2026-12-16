@@ -23,6 +23,11 @@ block head
     .signo .valor { font-size: 16px; font-weight: 700; }
     .signo .nombre { font-size: 11px; color: #777; }
     .sin-datos { color: #777; font-style: italic; }
+    .paginacion-historial { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; margin: 22px 0 4px; }
+    .paginacion-historial .pag-btn { display: inline-block; padding: 6px 14px; border: 1px solid #d3d3d3; border-radius: 4px; background: #fff; color: #1976d2; font-size: 14px; text-decoration: none; }
+    .paginacion-historial .pag-btn:hover { background: #f2f2f2; color: #0d47a1; }
+    .paginacion-historial .pag-btn.pag-inactivo { color: #aaa; background: #f8f8f8; border-color: #e6e6e6; }
+    .paginacion-historial .pag-info { font-size: 14px; color: #555; }
 
 block content
   - const volverAHabitaciones = usuario && ['medico', 'enfermero'].includes(usuario.rol)
@@ -146,6 +151,7 @@ block content
         - const admision = registro.admision
         - const internacion = registro.internacion
         - const cama = internacion && internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+        - const habitacion = cama ? cama.Habitacion : null
         .registro-card
           .registro-header
             span.titulo Admisión del #{new Date(admision.fecha_admision).toLocaleDateString('es-AR')}
@@ -158,7 +164,7 @@ block content
               .info-grid
                 .info-item
                   span.label Habitación
-                  | #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : 'No asignada'}
+                  | #{habitacion ? habitacion.nro_habitacion : 'No asignada'}
                 .info-item
                   span.label Cama
                   | #{cama ? cama.numero_cama : 'No asignada'}
@@ -316,5 +322,18 @@ block content
                 a.btn.btn-sm.btn-outline-primary.mt-3(href=`/internacion/historial/${internacion.id_internacion}`) Ver historial de la internación
             else
               p.sin-datos Admisión sin internación registrada.
+
+      if paginacion && paginacion.totalPaginas > 1
+        - const urlPaginaHistorial = (n) => `/historial/paciente/${paciente.id_paciente}?pag=${n}${paginacion.paramsMensaje || ''}`
+        .paginacion-historial
+          if paginacion.pagina > 1
+            a.pag-btn(href=urlPaginaHistorial(paginacion.pagina - 1)) ← Anterior
+          else
+            span.pag-btn.pag-inactivo ← Anterior
+          span.pag-info Página #{paginacion.pagina} de #{paginacion.totalPaginas} · #{paginacion.total} admisiones en total
+          if paginacion.pagina < paginacion.totalPaginas
+            a.pag-btn(href=urlPaginaHistorial(paginacion.pagina + 1)) Siguiente →
+          else
+            span.pag-btn.pag-inactivo Siguiente →
     else
       .alert.alert-info No hay admisiones ni registros clínicos para este paciente.

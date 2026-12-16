@@ -54,11 +54,12 @@ block content
             - const i = registro.internacion
             - const paciente = i.Admision && i.Admision.Paciente
             - const cama = i.AsignacionCamas && i.AsignacionCamas.length > 0 ? i.AsignacionCamas[0].Cama : null
+            - const habitacion = cama ? cama.Habitacion : null
             - const ultimaEval = registro.evaluaciones[0]
             tr
               td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : 'Desconocido'
               td= paciente ? paciente.dni : ''
-              td= i.Habitacion ? i.Habitacion.nro_habitacion : 'No asignada'
+              td= habitacion ? habitacion.nro_habitacion : 'No asignada'
               td= cama ? cama.numero_cama : 'No asignada'
               td= i.fecha_ingreso ? new Date(i.fecha_ingreso).toLocaleDateString('es-AR') : ''
               td
@@ -96,12 +97,14 @@ block content
               each registro in evaluados
                 - const i = registro.internacion
                 - const paciente = i.Admision && i.Admision.Paciente
+                - const cama = i.AsignacionCamas && i.AsignacionCamas.length > 0 ? i.AsignacionCamas[0].Cama : null
+                - const habitacion = cama ? cama.Habitacion : null
                 - const parte = registro.partes[0]
                 tr
                   td.fw-semibold= paciente ? `${paciente.apellido}, ${paciente.nombre}` : 'Desconocido'
                   td= paciente ? paciente.dni : ''
                   td
-                    span.badge.bg-primary-subtle.text-primary-emphasis= i.Habitacion ? `Hab. ${i.Habitacion.nro_habitacion}` : 'Sin asignar'
+                    span.badge.bg-primary-subtle.text-primary-emphasis= habitacion ? `Hab. ${habitacion.nro_habitacion}` : 'Sin asignar'
                   td= parte && parte.Diagnostico ? parte.Diagnostico.descripcion : '—'
                   td= parte && parte.Tratamiento ? parte.Tratamiento.descripcion : '—'
                   td= parte && parte.Medico ? `Dr/a. ${parte.Medico.apellido}, ${parte.Medico.nombre}` : '—'

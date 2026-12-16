@@ -21,7 +21,8 @@ ParteMedico.init (
                 model: Internacion,
                 key: "id_internacion",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_medico: {
             type: DataTypes.INTEGER,
@@ -31,6 +32,7 @@ ParteMedico.init (
                 key: "id_medico",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_diagnostico: {
             type: DataTypes.INTEGER,
@@ -40,6 +42,7 @@ ParteMedico.init (
                 key: "id_diagnostico",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_tratamiento:{
             type: DataTypes.INTEGER,
@@ -49,6 +52,7 @@ ParteMedico.init (
                 key: "id_tratamiento",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         fecha: {
             type: DataTypes.DATE,

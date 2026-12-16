@@ -21,6 +21,7 @@ Medico.init (
                 key: "id_especializacion",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         nro_matricula:{
             type: DataTypes.INTEGER,
@@ -39,12 +40,6 @@ Medico.init (
             type: DataTypes.STRING,
             allowNull: false,
             unique: true,
-        },
-        email: {
-            type: DataTypes.STRING,
-            allowNull: false,
-            unique: true,
-            validate: { isEmail: true },
         },
         celular: {
             type: DataTypes.STRING,

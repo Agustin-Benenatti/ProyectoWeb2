@@ -23,13 +23,6 @@ Usuario.init (
             type: DataTypes.STRING,
             allowNull: false,
         },
-        rol: {
-            type: DataTypes.STRING,
-            allowNull: false,
-            validate: {
-                isIn: [["admin", "medico", "enfermero", "recepcionista"]],
-            },
-        },
         debe_cambiar_password: {
             type: DataTypes.BOOLEAN,
             allowNull: false,
@@ -42,7 +35,10 @@ Usuario.init (
                 model: Medico,
                 key: "id_medico",
             },
-            onDelete: "SET NULL",
+            // NO ACTION: con SET NULL, borrar un profesional dejaría la cuenta
+            // sin vínculo y el rol derivado sería 'admin'.
+            onDelete: "NO ACTION",
+            onUpdate: "NO ACTION",
         },
         id_enfermero: {
             type: DataTypes.INTEGER,
@@ -51,7 +47,8 @@ Usuario.init (
                 model: Enfermero,
                 key: "id_enfermero",
             },
-            onDelete: "SET NULL",
+            onDelete: "NO ACTION",
+            onUpdate: "NO ACTION",
         },
         id_recepcionista: {
             type: DataTypes.INTEGER,
@@ -60,7 +57,8 @@ Usuario.init (
                 model: Recepcionista,
                 key: "id_recepcionista",
             },
-            onDelete: "SET NULL",
+            onDelete: "NO ACTION",
+            onUpdate: "NO ACTION",
         },
         estado: {
             type: DataTypes.BOOLEAN,
@@ -71,6 +69,17 @@ Usuario.init (
             type: DataTypes.INTEGER,
             allowNull: false,
             defaultValue: 0,
+        },
+        // 3FN: el rol no se guarda (depende del vínculo de personal cargado);
+        // se deriva: sin vínculo = admin.
+        rol: {
+            type: DataTypes.VIRTUAL,
+            get() {
+                if (this.id_medico) return 'medico';
+                if (this.id_enfermero) return 'enfermero';
+                if (this.id_recepcionista) return 'recepcionista';
+                return 'admin';
+            },
         },
     },
     {

@@ -2,13 +2,14 @@ const Paciente = require('../models/PacienteModels');
 const ObraSocial = require('../models/ObraSocialModels');
 const Admision = require('../models/AdmisionModels');
 const Internacion = require('../models/InternacionModels');
-const HistorialMedico = require('../models/HistorialMedicoModels');
 const ContactoEmergencia = require('../models/ContactoEmergenciaModels');
+const Parentesco = require('../models/ParentescoModels');
 const PacienteAlergia = require('../models/PacienteAlergiaModels');
 const Antecedente = require('../models/AntecedenteModels');
 const MedicamentoPaciente = require('../models/MedicamentoPacienteModels');
 const AntecedenteFamiliar = require('../models/AntecedenteFamiliarModels');
 const sequelize = require('../config/db');
+const { catalogoParentesco } = require('../utils/antecedentes');
 const { where: sqlWhere, fn, col } = require('sequelize');
 
 // Campos que se pueden cargar/editar desde el formulario de paciente.
@@ -307,7 +308,7 @@ const bajaLogica = async (req, res) => {
 const mostrarContactos = async (req, res) => {
   try {
     const paciente = await Paciente.findByPk(req.params.id, {
-      include: [ContactoEmergencia],
+      include: [{ model: ContactoEmergencia, include: [{ model: Parentesco, as: 'Parentesco' }] }],
     });
 
     if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
@@ -315,6 +316,7 @@ const mostrarContactos = async (req, res) => {
     res.render('pacientes/contactos', {
       mainClass: '',
       paciente,
+      parentescosCatalogo: await Parentesco.findAll({ order: [['nombre', 'ASC']] }),
       error: null,
       valores: {},
     });
@@ -328,7 +330,7 @@ const mostrarContactos = async (req, res) => {
 const mostrarContactosError = async (res, idPaciente, mensaje) => {
   try {
     const paciente = await Paciente.findByPk(idPaciente, {
-      include: [ContactoEmergencia],
+      include: [{ model: ContactoEmergencia, include: [{ model: Parentesco, as: 'Parentesco' }] }],
     });
 
     if (!paciente) return res.redirect('/pacientes');
@@ -350,7 +352,7 @@ const crearContacto = async (req, res) => {
 
   try {
     paciente = await Paciente.findByPk(req.params.id, {
-      include: [ContactoEmergencia],
+      include: [{ model: ContactoEmergencia, include: [{ model: Parentesco, as: 'Parentesco' }] }],
     });
 
     if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
@@ -379,11 +381,14 @@ const crearContacto = async (req, res) => {
       });
     }
 
+    // 3FN: la relación (Madre, Padre, Cónyuge…) se guarda una sola vez en el
+    // catálogo `parentesco`; si es un valor nuevo, se agrega al catálogo.
+    const parentesco = await catalogoParentesco(relacion.trim());
     await ContactoEmergencia.create({
       id_paciente: paciente.id_paciente,
       nombre_contacto: nombre_contacto.trim(),
       telefono: telefono.trim(),
-      relacion: relacion.trim(),
+      id_parentesco: parentesco.id_parentesco,
     });
 
     res.redirect(`/pacientes/${paciente.id_paciente}/contactos`);
@@ -432,10 +437,6 @@ const datosIdentificacion = async (paciente) => {
 const fusionarPacienteNN = async (idNn, idReal) => {
   await sequelize.transaction(async (transaction) => {
     await Admision.update(
-      { id_paciente: idReal },
-      { where: { id_paciente: idNn }, transaction }
-    );
-    await HistorialMedico.update(
       { id_paciente: idReal },
       { where: { id_paciente: idNn }, transaction }
     );
@@ -488,14 +489,14 @@ const fusionarPacienteNN = async (idNn, idReal) => {
     );
 
     // Si el NN tenía los datos verificados, el paciente real también queda
-    // verificado. Además el paciente real vuelve a quedar activo.
+    // verificado. OJO: NO se cambia el estado del paciente real: identificar
+    // nunca debe reactivar (por silencio) a un paciente dado de baja.
     const nn = await Paciente.findByPk(idNn, { transaction });
     const real = await Paciente.findByPk(idReal, { transaction });
 
     if (real) {
       await real.update(
         {
-          estado: true,
           alergias_verificadas:
             real.alergias_verificadas || (nn ? nn.alergias_verificadas : false),
           fecha_verificacion_alergias:
@@ -561,6 +562,11 @@ const mostrarFormularioIdentificacion = async (req, res) => {
     const paciente = await Paciente.findByPk(req.params.id);
     if (!paciente) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
 
+    // Un paciente inactivo (baja lógica) no se identifica: primero hay que reactivarlo.
+    if (!paciente.estado) {
+      return res.redirect(`/pacientes?error=${encodeURIComponent('El paciente está inactivo (baja lógica). Reactivalo desde el listado antes de identificarlo.')}`);
+    }
+
     if (!paciente.pacientenn) {
       return res.redirect(`/historial/paciente/${paciente.id_paciente}`);
     }
@@ -587,6 +593,11 @@ const identificarPaciente = async (req, res) => {
   try {
     const nn = await Paciente.findByPk(req.params.id);
     if (!nn) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Paciente no encontrado' });
+
+    // Un paciente inactivo (baja lógica) no se identifica: primero hay que reactivarlo.
+    if (!nn.estado) {
+      return res.redirect(`/pacientes?error=${encodeURIComponent('El paciente está inactivo (baja lógica). Reactivalo desde el listado antes de identificarlo.')}`);
+    }
 
     if (!nn.pacientenn) {
       return res.redirect(`/historial/paciente/${nn.id_paciente}`);
@@ -628,6 +639,15 @@ const identificarPaciente = async (req, res) => {
       if (pacienteExistente.pacientenn) {
         return render({
           error: 'Ese DNI pertenece a otro paciente NN. Verificá los datos.',
+          status: 400,
+        });
+      }
+
+      // No se identifica contra pacientes dados de baja (baja lógica):
+      // fusionar con ellos además los reactivaría sin que nadie lo pida.
+      if (!pacienteExistente.estado) {
+        return render({
+          error: 'Ese DNI pertenece a un paciente inactivo (baja lógica). Reactivalo desde el listado de pacientes antes de identificar al NN.',
           status: 400,
         });
       }

@@ -9,6 +9,9 @@ const sequelize = new Sequelize(
         host: credenciales.host,
         dialect: credenciales.dialect,
         port: credenciales.port,
+        // No se imprime cada consulta SQL al arrancar. Para verlas en un
+        // diagnóstico: DB_DEBUG=1 npm start
+        logging: process.env.DB_DEBUG ? console.log : false,
     }
 );
 

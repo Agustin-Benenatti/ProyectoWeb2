@@ -22,7 +22,6 @@ const EvaluacionEnfermeria = require("../models/EvaluacionEnfermeriaModels");
 const ParteMedico = require("../models/ParteMedicoModels");
 const Diagnostico = require("../models/DiagnosticoModels");
 const Tratamiento = require("../models/TratamientoModels");
-const HistorialMedico = require("../models/HistorialMedicoModels");
 const ContactoEmergencia = require("../models/ContactoEmergenciaModels");
 const IndicacionEnfermeria = require("../models/IndicacionEnfermeriaModels");
 const Alergia = require("../models/AlergiaModels");
@@ -32,9 +31,12 @@ const Estudio = require("../models/EstudioModels");
 const Antecedente = require("../models/AntecedenteModels");
 const MedicamentoPaciente = require("../models/MedicamentoPacienteModels");
 const AntecedenteFamiliar = require("../models/AntecedenteFamiliarModels");
+const { catalogoMedicamento, catalogoParentesco, catalogoDiagnostico } = require("../utils/antecedentes");
 
 const SALT_ROUNDS = 10;
 
+// El campo "rol" de cada cuenta solo se usa para saber a qué persona vincularla;
+// el rol real lo deriva el modelo usuario a partir del vínculo (sin vínculo = admin).
 const CUENTAS = [
   { email: "admin@admin.com", password: "admin", rol: "admin" },
   { email: "medico@medico.com", password: "medico", rol: "medico" },
@@ -195,7 +197,6 @@ async function seed() {
         nombre: "Juan",
         apellido: "Pérez",
         documento: "20111222",
-        email: "medico@medico.com",
         celular: "3815551234",
         estado: true,
       },
@@ -205,7 +206,6 @@ async function seed() {
         nombre: "Laura",
         apellido: "Sánchez",
         documento: "27123456",
-        email: "laura.sanchez@hospital.com",
         celular: "3815551235",
         estado: true,
       },
@@ -215,7 +215,6 @@ async function seed() {
         nombre: "Pablo",
         apellido: "Ramírez",
         documento: "28123457",
-        email: "pablo.ramirez@hospital.com",
         celular: "3815551236",
         estado: true,
       },
@@ -227,7 +226,6 @@ async function seed() {
         nombre: "María",
         apellido: "Gómez",
         documento: "30222333",
-        email: "enfermero@enfermero.com",
         celular: "3815552345",
         estado: true,
       },
@@ -236,7 +234,6 @@ async function seed() {
         nombre: "Carlos",
         apellido: "Díaz",
         documento: "31222334",
-        email: "carlos.diaz@hospital.com",
         celular: "3815552346",
         estado: true,
       },
@@ -247,7 +244,6 @@ async function seed() {
         nombre: "Ana",
         apellido: "Rodríguez",
         documento: "30111222",
-        email: "recep@recep.com",
         celular: "3815553456",
         estado: true,
       },
@@ -255,7 +251,6 @@ async function seed() {
         nombre: "Lucía",
         apellido: "Fernández",
         documento: "30111223",
-        email: "lucia.fernandez@hospital.com",
         celular: "3815553457",
         estado: true,
       },
@@ -379,14 +374,31 @@ async function seed() {
       },
     ]);
 
-    await ContactoEmergencia.bulkCreate([
+    // El NN demo sigue la convención del sistema: DNI provisorio NN-<nro de ficha>.
+    const nnDemo = pacientes.find((p) => p.pacientenn);
+    if (nnDemo) {
+      await nnDemo.update({ dni: "NN-" + String(nnDemo.id_paciente).padStart(3, "0") });
+    }
+
+    const contactosSeed = [
       { id_paciente: pacientes[0].id_paciente, nombre_contacto: "Carlos Martínez", telefono: "1144550001", relacion: "Padre" },
       { id_paciente: pacientes[1].id_paciente, nombre_contacto: "Laura Fernández", telefono: "1133220002", relacion: "Madre" },
       { id_paciente: pacientes[2].id_paciente, nombre_contacto: "Roberto López", telefono: "1177880003", relacion: "Padre" },
       { id_paciente: pacientes[3].id_paciente, nombre_contacto: "Ana González", telefono: "1155660004", relacion: "Esposa" },
       { id_paciente: pacientes[4].id_paciente, nombre_contacto: "Diego Rojas", telefono: "1166770005", relacion: "Hermano" },
       { id_paciente: pacientes[5].id_paciente, nombre_contacto: "Marta Pérez", telefono: "1199880006", relacion: "Madre" },
-    ]);
+    ];
+
+    // 3FN: la relación del contacto se guarda en el catálogo `parentesco`.
+    await ContactoEmergencia.bulkCreate(
+      await Promise.all(
+        contactosSeed.map(async (c) => {
+          const parentesco = await catalogoParentesco(c.relacion);
+          const { relacion, ...resto } = c;
+          return { ...resto, id_parentesco: parentesco.id_parentesco };
+        })
+      )
+    );
 
     await PacienteAlergia.bulkCreate([
       {
@@ -427,7 +439,7 @@ async function seed() {
       }
     );
 
-    await Antecedente.bulkCreate([
+    const antecedentesSeed = [
       {
         id_paciente: pacientes[0].id_paciente,
         tipo: "Enfermedad",
@@ -468,9 +480,20 @@ async function seed() {
         estado: true,
         fecha_registro: daysAgo(2),
       },
-    ]);
+    ];
 
-    await MedicamentoPaciente.bulkCreate([
+    // 3FN: las descripciones se guardan una sola vez en el catálogo `diagnostico`.
+    await Antecedente.bulkCreate(
+      await Promise.all(
+        antecedentesSeed.map(async (a) => {
+          const diagnostico = await catalogoDiagnostico(a.descripcion);
+          const { descripcion, ...resto } = a;
+          return { ...resto, id_diagnostico: diagnostico.id_diagnostico };
+        })
+      )
+    );
+
+    const medicamentosSeed = [
       {
         id_paciente: pacientes[0].id_paciente,
         nombre: "Salbutamol",
@@ -491,9 +514,20 @@ async function seed() {
         estado: true,
         fecha_registro: daysAgo(1),
       },
-    ]);
+    ];
 
-    await AntecedenteFamiliar.bulkCreate([
+    // 3FN: los nombres se guardan una sola vez en el catálogo `medicamento`.
+    await MedicamentoPaciente.bulkCreate(
+      await Promise.all(
+        medicamentosSeed.map(async (m) => {
+          const medicamento = await catalogoMedicamento(m.nombre);
+          const { nombre, ...resto } = m;
+          return { ...resto, id_medicamento: medicamento.id_medicamento };
+        })
+      )
+    );
+
+    const familiaresSeed = [
       {
         id_paciente: pacientes[0].id_paciente,
         familiar: "Madre",
@@ -521,7 +555,23 @@ async function seed() {
         estado: true,
         fecha_registro: daysAgo(1),
       },
-    ]);
+    ];
+
+    // 3FN: parentescos y enfermedades se guardan en sus catálogos.
+    await AntecedenteFamiliar.bulkCreate(
+      await Promise.all(
+        familiaresSeed.map(async (f) => {
+          const parentesco = await catalogoParentesco(f.familiar);
+          const diagnostico = await catalogoDiagnostico(f.enfermedad);
+          const { familiar, enfermedad, ...resto } = f;
+          return {
+            ...resto,
+            id_parentesco: parentesco.id_parentesco,
+            id_diagnostico: diagnostico.id_diagnostico,
+          };
+        })
+      )
+    );
 
     // ---------------------------------------------------------------------
     // Catálogos clínicos
@@ -813,16 +863,6 @@ async function seed() {
     ]);
 
     // ---------------------------------------------------------------------
-    // Historial médico
-    // ---------------------------------------------------------------------
-    await HistorialMedico.bulkCreate([
-      { id_medico: medicos[0].id_medico, id_paciente: pacientes[0].id_paciente },
-      { id_medico: medicos[0].id_medico, id_paciente: pacientes[1].id_paciente },
-      { id_medico: medicos[0].id_medico, id_paciente: pacientes[4].id_paciente },
-      { id_medico: medicos[2].id_medico, id_paciente: pacientes[3].id_paciente },
-    ]);
-
-    // ---------------------------------------------------------------------
     // Usuarios
     // ---------------------------------------------------------------------
     const hashes = await Promise.all(
@@ -832,7 +872,6 @@ async function seed() {
     const usuarios = CUENTAS.map((cuenta, index) => ({
       email: cuenta.email,
       password: hashes[index],
-      rol: cuenta.rol,
       debe_cambiar_password: false,
       id_medico: cuenta.rol === "medico" ? medicos[0].id_medico : null,
       id_enfermero: cuenta.rol === "enfermero" ? enfermeros[0].id_enfermero : null,

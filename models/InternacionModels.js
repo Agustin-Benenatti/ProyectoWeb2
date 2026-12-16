@@ -13,15 +13,6 @@ Internacion.init (
             autoIncrement: true,
             primaryKey: true,
         },
-        id_habitacion: {
-            type: DataTypes.INTEGER,
-            allowNull: false,
-            references: {
-                model: Habitacion,
-                key: "id_habitacion",
-            },
-            onDelete: "RESTRICT",
-        },
         id_admision: {
             type: DataTypes.INTEGER,
             allowNull: false,
@@ -29,7 +20,8 @@ Internacion.init (
                 model: Admision,
                 key: "id_admision",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_motivo_internacion: {
             type: DataTypes.INTEGER,
@@ -39,6 +31,7 @@ Internacion.init (
                 key:"id_motivo_internacion",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         fecha_ingreso: {
             type: DataTypes.DATE,

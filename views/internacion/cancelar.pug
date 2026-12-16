@@ -60,6 +60,7 @@ block head
 block content
   - const paciente = internacion.Admision ? internacion.Admision.Paciente : null
   - const camaActual = internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+  - const habitacionActual = camaActual ? camaActual.Habitacion : null
   .caja
     h1 Cancelar internación
     .subtitulo Internación N° #{internacion.id_internacion}
@@ -67,7 +68,7 @@ block content
     .info
       div: strong Paciente: #{paciente ? paciente.apellido + ', ' + paciente.nombre : '—'}
       div: strong DNI: #{paciente ? paciente.dni : '—'}
-      div: strong Habitación: #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'}
+      div: strong Habitación: #{habitacionActual ? habitacionActual.nro_habitacion : '—'}
       div: strong Cama: #{camaActual ? camaActual.numero_cama : '—'}
       div: strong Registros clínicos: #{registros}
 

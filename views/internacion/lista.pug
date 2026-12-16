@@ -127,6 +127,8 @@ block content
       tbody
         if internaciones && internaciones.length > 0
           each internacion in internaciones
+            - const cama = internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+            - const habitacion = cama ? cama.Habitacion : null
             tr
               td
                 if internacion.Admision && internacion.Admision.Paciente
@@ -140,13 +142,13 @@ block content
                 if internacion.Admision && internacion.Admision.Paciente
                   = internacion.Admision.Paciente.dni
               td
-                if internacion.Habitacion
-                  = internacion.Habitacion.nro_habitacion
+                if habitacion
+                  = habitacion.nro_habitacion
                 else
                   | No asignada
               td
-                if internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 && internacion.AsignacionCamas[0].Cama
-                  = internacion.AsignacionCamas[0].Cama.numero_cama
+                if cama
+                  = cama.numero_cama
                 else
                   | No asignada
               td

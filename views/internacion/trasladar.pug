@@ -47,10 +47,33 @@ block head
       font-weight: 600;
     }
     .sin-camas { color: #b71c1c; font-weight: 600; text-align: center; padding: 12px; }
+    .buscador-cama-label { font-weight: 500; font-size: 13px; color: #555; margin-bottom: 4px; }
+    .buscador-cama {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      box-sizing: border-box;
+      margin-bottom: 10px;
+    }
+    .buscador-cama:focus {
+      outline: none;
+      border-color: #1976d2;
+      box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.15);
+    }
+    .sin-coincidencias {
+      display: none;
+      color: #777;
+      font-size: 13px;
+      font-style: italic;
+      margin: 6px 0 0;
+    }
 
 block content
   - const paciente = internacion.Admision ? internacion.Admision.Paciente : null
   - const camaActual = internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+  - const habitacionActual = camaActual ? camaActual.Habitacion : null
   .caja
     h1 Trasladar paciente
     .subtitulo Internación N° #{internacion.id_internacion}
@@ -58,7 +81,7 @@ block content
     .info
       div: strong Paciente: #{paciente ? paciente.apellido + ', ' + paciente.nombre : '—'}
       div: strong DNI: #{paciente ? paciente.dni : '—'}
-      div: strong Habitación actual: #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'}
+      div: strong Habitación actual: #{habitacionActual ? habitacionActual.nro_habitacion : '—'}
       div: strong Cama actual: #{camaActual ? camaActual.numero_cama : '—'}
 
     if error
@@ -68,12 +91,15 @@ block content
       form(action=`/internacion/${internacion.id_internacion}/trasladar` method="POST")
         input(type="hidden" name="_method" value="PATCH")
         label(for="id_cama") Nueva cama disponible
+        label.buscador-cama-label(for="buscador_cama") Buscar cama o habitación…
+        input#buscador_cama.buscador-cama(type="text" placeholder="Buscar cama o habitación…" autocomplete="off")
         select#id_cama(name="id_cama" required)
           option(value="" disabled selected) Seleccionar cama...
           each habitacion in habitaciones
             each cama in habitacion.Camas
               option(value=cama.id_cama)
                 | Hab. #{habitacion.nro_habitacion} - Cama #{cama.numero_cama}#{habitacion.Ala ? ' (' + habitacion.Ala.nombre_ala + ')' : ''}
+        p#sin-coincidencias-cama.sin-coincidencias Sin coincidencias
         .acciones
           button.btn.btn-primary(type="submit") Confirmar traslado
           a.btn.btn-secondary(href=`/internacion/historial/${internacion.id_internacion}`) Cancelar
@@ -81,3 +107,37 @@ block content
       p.sin-camas No hay camas libres e higienizadas para trasladar al paciente.
       .acciones
         a.btn.btn-secondary(href=`/internacion/historial/${internacion.id_internacion}`) Volver
+
+  script.
+    (function () {
+      const inputBusqueda = document.getElementById('buscador_cama');
+      const selectCama = document.getElementById('id_cama');
+      const sinCoincidencias = document.getElementById('sin-coincidencias-cama');
+      if (!inputBusqueda || !selectCama) return;
+
+      function normalizar(texto) {
+        return String(texto).replace(/\s+/g, ' ').trim().toLowerCase();
+      }
+
+      function aplicarFiltro() {
+        const texto = normalizar(inputBusqueda.value);
+        let visibles = 0;
+        Array.prototype.forEach.call(selectCama.options, function (opcion) {
+          if (opcion.value === '') return; // el placeholder siempre queda visible
+          const coincide = !texto || normalizar(opcion.textContent).indexOf(texto) !== -1;
+          opcion.hidden = !coincide;
+          opcion.style.display = coincide ? '' : 'none';
+          if (coincide) visibles++;
+        });
+        if (sinCoincidencias) {
+          sinCoincidencias.style.display = texto && visibles === 0 ? 'block' : 'none';
+        }
+        const seleccionada = selectCama.options[selectCama.selectedIndex];
+        if (seleccionada && seleccionada.value !== '' && seleccionada.hidden) {
+          selectCama.selectedIndex = 0; // volver al placeholder para forzar una nueva elección
+          selectCama.dispatchEvent(new Event('change'));
+        }
+      }
+
+      inputBusqueda.addEventListener('input', aplicarFiltro);
+    })();

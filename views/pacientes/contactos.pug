@@ -37,7 +37,7 @@ block content
                   td= contacto.telefono
                   td= contacto.relacion
                   td.text-end
-                    form(method='POST' action=`/pacientes/${paciente.id_paciente}/contactos/${contacto.id_contacto}/eliminar`)
+                    form(method='POST' action=`/pacientes/${paciente.id_paciente}/contactos/${contacto.id_contacto}/eliminar` onsubmit="return confirmarEnvio(this, '¿Eliminar este contacto de emergencia? Esta acción no se puede deshacer.', { textoConfirmar: 'Eliminar', peligroso: true })")
                       button.btn.btn-sm.btn-outline-danger(type='submit') Eliminar
     else
       .alert.alert-info No hay contactos de emergencia registrados.
@@ -54,6 +54,10 @@ block content
             input#telefono.form-control(type='tel' name='telefono' value=valores.telefono || '' maxlength='255' required)
           .col-md-4.mb-3
             label.form-label(for='relacion') Relación
-            input#relacion.form-control(type='text' name='relacion' value=valores.relacion || '' maxlength='255' placeholder='Ej: madre, hermano, cónyuge' required)
+            input#relacion.form-control(type='text' name='relacion' value=valores.relacion || '' maxlength='255' list='dl-parentescos' placeholder='Ej: madre, hermano, cónyuge' required)
+            if parentescosCatalogo && parentescosCatalogo.length
+              datalist#dl-parentescos
+                each p in parentescosCatalogo
+                  option(value=p.nombre)
 
         button.btn.btn-primary(type='submit') Guardar contacto

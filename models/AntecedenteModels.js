@@ -2,6 +2,7 @@ const {Model, DataTypes} = require("sequelize");
 const sequelize = require("../config/db");
 const Paciente = require("./PacienteModels");
 const Enfermero = require("./EnfermeroModels");
+const Diagnostico = require("./DiagnosticoModels");
 
 class Antecedente extends Model {};
 
@@ -19,7 +20,8 @@ Antecedente.init(
                 model: Paciente,
                 key: "id_paciente",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         tipo: {
             type: DataTypes.STRING,
@@ -28,9 +30,23 @@ Antecedente.init(
                 isIn: [["Enfermedad", "Cirugía", "Otro"]],
             },
         },
-        descripcion: {
-            type: DataTypes.STRING,
+        id_diagnostico: {
+            type: DataTypes.INTEGER,
             allowNull: false,
+            references: {
+                model: Diagnostico,
+                key: "id_diagnostico",
+            },
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
+        },
+        // 3FN: la descripción vive en el catálogo `diagnostico` (id_diagnostico).
+        // El getter la expone para que las vistas sigan leyendo `descripcion`.
+        descripcion: {
+            type: DataTypes.VIRTUAL,
+            get() {
+                return this.Diagnostico ? this.Diagnostico.descripcion : "";
+            },
         },
         fecha: {
             type: DataTypes.DATE,
@@ -48,6 +64,7 @@ Antecedente.init(
                 key: "id_enfermero",
             },
             onDelete: "SET NULL",
+            onUpdate: "NO ACTION",
         },
         estado: {
             type: DataTypes.BOOLEAN,

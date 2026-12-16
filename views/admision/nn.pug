@@ -23,7 +23,7 @@ block head
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
     }
 
-    h1 {
+    .main-content h1 {
       text-align: center;
       color: #1976d2;
       margin-bottom: 25px;
@@ -34,14 +34,14 @@ block head
       margin-bottom: 15px;
     }
 
-    label {
+    .main-content label {
       display: block;
       margin-bottom: 5px;
       font-weight: bold;
       color: #333;
     }
 
-    select {
+    .main-content select {
       width: 90%;
       padding: 8px;
       font-size: 14px;
@@ -60,7 +60,7 @@ block head
       color: #333;
     }
 
-    button {
+    .main-content button {
       display: block;
       margin: 20px auto 0;
       padding: 10px 20px;
@@ -72,7 +72,7 @@ block head
       font-size: 14px;
     }
 
-    button:hover {
+    .main-content button:hover {
       background-color: #145aa3;
     }
 
@@ -102,7 +102,9 @@ block content
           h3 Datos del paciente NN:
           p Nombre: NN
           p Apellido: NN
-          p DNI: se asigna automáticamente al confirmar
+          p DNI provisorio: se asigna automáticamente al confirmar (NN-001, NN-002…, según el número de ficha)
+          p(style="margin-top:8px; font-size:13px; color:#555;")
+            | Cada paciente NN es una persona distinta: se crea una ficha nueva por cada desconocido que llega para no mezclar historiales clínicos.
           p Fecha de registro: 
             span#fechaNacimientoNN
           p Dirección: Desconocida

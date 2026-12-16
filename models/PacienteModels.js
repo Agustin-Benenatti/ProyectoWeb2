@@ -21,6 +21,7 @@ Paciente.init(
                 key: "id_obra_social",
             },
             onDelete: "SET NULL",
+            onUpdate: "NO ACTION",
         },
         nombre:{
             type: DataTypes.STRING,

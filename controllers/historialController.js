@@ -1,6 +1,7 @@
 const Paciente = require('../models/PacienteModels');
 const ObraSocial = require('../models/ObraSocialModels');
 const ContactoEmergencia = require('../models/ContactoEmergenciaModels');
+const Parentesco = require('../models/ParentescoModels');
 const Admision = require('../models/AdmisionModels');
 const TipoAdmision = require('../models/TipoAdmisionModels');
 const Internacion = require('../models/InternacionModels');
@@ -21,12 +22,15 @@ const Estudio = require('../models/EstudioModels');
 const { obtenerAlergiasPaciente } = require('../utils/alergias');
 const { obtenerAntecedentesPaciente } = require('../utils/antecedentes');
 
+// Cantidad de admisiones que se muestran por página en el historial.
+const ADMISIONES_POR_PAGINA = 5;
+
 // Historial global del paciente: todas sus admisiones, internaciones,
 // evaluaciones de enfermería y evaluaciones médicas.
 const mostrarHistorialPaciente = async (req, res) => {
   try {
     const paciente = await Paciente.findByPk(req.params.id, {
-      include: [ObraSocial, ContactoEmergencia],
+      include: [ObraSocial, { model: ContactoEmergencia, include: [{ model: Parentesco, as: 'Parentesco' }] }],
     });
 
     if (!paciente) {
@@ -38,7 +42,12 @@ const mostrarHistorialPaciente = async (req, res) => {
       paciente.id_paciente
     );
 
-    const admisiones = await Admision.findAll({
+    // Paginación por admisiones: ?pag debe ser un entero positivo y se
+    // ajusta a la última página si se pide una página fuera de rango.
+    const paginaPedida = Number(req.query.pag);
+    let pagina = Number.isInteger(paginaPedida) && paginaPedida > 0 ? paginaPedida : 1;
+
+    const opcionesAdmisiones = {
       where: { id_paciente: paciente.id_paciente },
       include: [
         { model: TipoAdmision, attributes: ['nombre'] },
@@ -46,17 +55,33 @@ const mostrarHistorialPaciente = async (req, res) => {
           model: Internacion,
           required: false,
           include: [
-            { model: Habitacion, attributes: ['nro_habitacion'] },
             { model: MotivoInternacion, attributes: ['nombre_motivo'] },
             {
               model: AsignacionCama,
-              include: [{ model: Cama, attributes: ['numero_cama'] }],
+              include: [{
+                model: Cama,
+                attributes: ['numero_cama'],
+                include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+              }],
             },
           ],
         },
       ],
       order: [['fecha_admision', 'DESC']],
-    });
+      limit: ADMISIONES_POR_PAGINA,
+      offset: (pagina - 1) * ADMISIONES_POR_PAGINA,
+      // distinct evita que las camas de la internación dupliquen el total.
+      distinct: true,
+    };
+
+    let { count: totalAdmisiones, rows: admisiones } = await Admision.findAndCountAll(opcionesAdmisiones);
+
+    const totalPaginas = Math.max(1, Math.ceil(totalAdmisiones / ADMISIONES_POR_PAGINA));
+    if (pagina > totalPaginas) {
+      pagina = totalPaginas;
+      opcionesAdmisiones.offset = (pagina - 1) * ADMISIONES_POR_PAGINA;
+      admisiones = await Admision.findAll(opcionesAdmisiones);
+    }
 
     const internaciones = admisiones.map((a) => a.Internacion).filter(Boolean);
     const idsInternaciones = internaciones.map((i) => i.id_internacion);
@@ -79,9 +104,18 @@ const mostrarHistorialPaciente = async (req, res) => {
         order: [['fecha', 'DESC']],
       });
 
+      // La internación de cada indicación se deriva de su parte médico
+      // (id_parte_medico → parte_medico.id_internacion).
       indicaciones = await IndicacionEnfermeria.findAll({
-        where: { id_internacion: idsInternaciones },
-        include: [Enfermero, { model: ParteMedico, include: [Medico] }],
+        include: [
+          Enfermero,
+          {
+            model: ParteMedico,
+            where: { id_internacion: idsInternaciones },
+            required: true,
+            include: [Medico],
+          },
+        ],
         order: [['fecha_indicacion', 'DESC']],
       });
 
@@ -106,7 +140,7 @@ const mostrarHistorialPaciente = async (req, res) => {
           ? partes.filter((p) => p.id_internacion === idInternacion)
           : [],
         indicaciones: idInternacion
-          ? indicaciones.filter((i) => i.id_internacion === idInternacion)
+          ? indicaciones.filter((i) => i.Parte_Medico && i.Parte_Medico.id_internacion === idInternacion)
           : [],
         estudios: idInternacion
           ? estudios.filter((e) => e.id_internacion === idInternacion)
@@ -120,6 +154,13 @@ const mostrarHistorialPaciente = async (req, res) => {
         ? 'Paciente identificado correctamente.'
         : null;
 
+    // Los enlaces de paginación conservan los mensajes activos en la
+    // query string (?fusion, ?identificado, ?mensajeExito, ?error).
+    const paramsMensaje = ['fusion', 'identificado', 'mensajeExito', 'error']
+      .filter((clave) => req.query[clave] !== undefined && req.query[clave] !== '')
+      .map((clave) => `&${clave}=${encodeURIComponent(req.query[clave])}`)
+      .join('');
+
     res.render('pacientes/historial', {
       mainClass: '',
       paciente,
@@ -129,6 +170,13 @@ const mostrarHistorialPaciente = async (req, res) => {
       medicamentos,
       familiares,
       mensaje,
+      paginacion: {
+        pagina,
+        totalPaginas,
+        total: totalAdmisiones,
+        porPagina: ADMISIONES_POR_PAGINA,
+        paramsMensaje,
+      },
     });
   } catch (error) {
     console.error('Error al cargar el historial del paciente:', error);

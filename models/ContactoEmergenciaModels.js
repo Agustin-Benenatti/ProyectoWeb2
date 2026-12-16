@@ -1,6 +1,7 @@
 const {Model,DataTypes} = require("sequelize");
 const sequelize = require("../config/db");
 const Paciente = require("./PacienteModels")
+const Parentesco = require("./ParentescoModels");
 
 
 class ContactoEmergencia extends Model {}
@@ -19,7 +20,8 @@ ContactoEmergencia.init(
                 model: Paciente,
                 key: "id_paciente",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         nombre_contacto: {
             type: DataTypes.STRING,
@@ -29,9 +31,24 @@ ContactoEmergencia.init(
             type: DataTypes.STRING,
             allowNull: false,
         },
-        relacion: {
-            type: DataTypes.STRING,
+        id_parentesco: {
+            type: DataTypes.INTEGER,
             allowNull: false,
+            references: {
+                model: Parentesco,
+                key: "id_parentesco",
+            },
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
+        },
+        // 3FN: la relación (Madre, Padre, Cónyuge…) vive en el catálogo
+        // `parentesco`. El getter la expone para que las vistas sigan leyendo
+        // `relacion`.
+        relacion: {
+            type: DataTypes.VIRTUAL,
+            get() {
+                return this.Parentesco ? this.Parentesco.nombre : "";
+            },
         },
     },
     {

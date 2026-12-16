@@ -13,15 +13,6 @@ IndicacionEnfermeria.init(
             autoIncrement: true,
             primaryKey: true,
         },
-        id_internacion: {
-            type: DataTypes.INTEGER,
-            allowNull: false,
-            references: {
-                model: Internacion,
-                key: "id_internacion",
-            },
-            onDelete: "CASCADE",
-        },
         id_parte_medico: {
             type: DataTypes.INTEGER,
             allowNull: false,
@@ -29,7 +20,8 @@ IndicacionEnfermeria.init(
                 model: ParteMedico,
                 key: "id_parte_medico",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         descripcion: {
             type: DataTypes.TEXT,
@@ -60,6 +52,7 @@ IndicacionEnfermeria.init(
                 key: "id_enfermero",
             },
             onDelete: "SET NULL",
+            onUpdate: "NO ACTION",
         },
         motivo_anulacion: {
             type: DataTypes.STRING,

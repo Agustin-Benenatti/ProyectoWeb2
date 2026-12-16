@@ -63,15 +63,6 @@ const cargarDatosFormularioInternacion = async (id_admision, id_ala = null, nro_
         as: 'Ala',
         attributes: ['id_ala', 'nombre_ala'],
       },
-      {
-        model: Internacion,
-        required: false,
-        where: { estado: true },
-        include: [{
-          model: Admision,
-          include: [{ model: Paciente, attributes: ['sexo'] }],
-        }],
-      },
     ],
     where: habitacionWhere,
     order: [
@@ -80,6 +71,38 @@ const cargarDatosFormularioInternacion = async (id_admision, id_ala = null, nro_
     ],
     distinct: true,
   });
+
+  // Sexos de los pacientes internados en cada habitación. La habitación de la
+  // internación se deriva de su cama actual (asignacion_cama → cama).
+  const internacionesHabitaciones = await Internacion.findAll({
+    where: { estado: true },
+    include: [
+      { model: Admision, include: [{ model: Paciente, attributes: ['sexo'] }] },
+      {
+        model: AsignacionCama,
+        required: true,
+        include: [{ model: Cama, attributes: ['id_habitacion'], required: true }],
+      },
+    ],
+  });
+
+  const sexosPorHabitacion = new Map();
+  for (const internacion of internacionesHabitaciones) {
+    const asignacion = (internacion.AsignacionCamas || [])[0];
+    const sexo = internacion.Admision && internacion.Admision.Paciente
+      ? internacion.Admision.Paciente.sexo
+      : null;
+    if (!asignacion || !asignacion.Cama || !sexo) continue;
+    const sexos = sexosPorHabitacion.get(asignacion.Cama.id_habitacion) || [];
+    sexos.push(sexo);
+    sexosPorHabitacion.set(asignacion.Cama.id_habitacion, sexos);
+  }
+
+  // La vista arma los selects con JSON.stringify: se pasan objetos planos.
+  const habitacionesParaVista = habitaciones.map((habitacion) => ({
+    ...habitacion.get({ plain: true }),
+    sexosOcupantes: sexosPorHabitacion.get(habitacion.id_habitacion) || [],
+  }));
 
   const motivos = await MotivoInternacion.findAll({
     attributes: ['id_motivo_internacion', 'nombre_motivo'],
@@ -94,7 +117,7 @@ const cargarDatosFormularioInternacion = async (id_admision, id_ala = null, nro_
 
   return {
     admision,
-    habitaciones,
+    habitaciones: habitacionesParaVista,
     motivos,
     alas,
     sexoPacienteActual: admision.Paciente.sexo,
@@ -250,12 +273,21 @@ const crearInternacion = async (req, res) => {
     }
 
     if (!errorAsignacion) {
+      // La habitación de cada internación se deriva de su cama actual
+      // (asignacion_cama → cama): se filtra por la habitación de la cama elegida.
       const internacionesHabitacion = await Internacion.findAll({
-        where: { id_habitacion, estado: true },
-        include: [{
-          model: Admision,
-          include: [{ model: Paciente, attributes: ['sexo'] }],
-        }],
+        where: { estado: true },
+        include: [
+          {
+            model: Admision,
+            include: [{ model: Paciente, attributes: ['sexo'] }],
+          },
+          {
+            model: AsignacionCama,
+            required: true,
+            include: [{ model: Cama, where: { id_habitacion }, required: true }],
+          },
+        ],
       });
 
       const haySexoOpuesto = internacionesHabitacion.some(
@@ -301,11 +333,18 @@ const crearInternacion = async (req, res) => {
         }
 
         const internacionesHabitacionTx = await Internacion.findAll({
-          where: { id_habitacion, estado: true },
-          include: [{
-            model: Admision,
-            include: [{ model: Paciente, attributes: ['sexo'] }],
-          }],
+          where: { estado: true },
+          include: [
+            {
+              model: Admision,
+              include: [{ model: Paciente, attributes: ['sexo'] }],
+            },
+            {
+              model: AsignacionCama,
+              required: true,
+              include: [{ model: Cama, where: { id_habitacion }, required: true }],
+            },
+          ],
           transaction,
         });
 
@@ -316,10 +355,10 @@ const crearInternacion = async (req, res) => {
           throw errorDeValidacion('La habitación ya está ocupada por un paciente de sexo diferente.');
         }
 
+        // La habitación no se guarda: se deriva de la cama asignada.
         const creada = await Internacion.create(
           {
             id_admision,
-            id_habitacion,
             id_motivo_internacion,
             fecha_ingreso,
             estado: true,
@@ -374,10 +413,6 @@ const mostrarListaInternacion = async (req, res) => {
           ]
         },
         {
-          model: Habitacion,
-          attributes: ['nro_habitacion']
-        },
-        {
           model: MotivoInternacion,
           attributes: ['nombre_motivo']
         },
@@ -386,7 +421,8 @@ const mostrarListaInternacion = async (req, res) => {
           include: [
             {
               model: Cama,
-              attributes: ['numero_cama']
+              attributes: ['numero_cama'],
+              include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
             }
           ]
         }
@@ -414,10 +450,13 @@ const cargarDatosTraslado = async (idInternacion) => {
         model: Admision,
         include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni', 'sexo'] }],
       },
-      { model: Habitacion, attributes: ['nro_habitacion'] },
       {
         model: AsignacionCama,
-        include: [{ model: Cama, attributes: ['numero_cama'] }],
+        include: [{
+          model: Cama,
+          attributes: ['numero_cama'],
+          include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+        }],
       },
     ],
   });
@@ -506,11 +545,18 @@ const trasladarInternacion = async (req, res) => {
     const sexo = paciente ? paciente.sexo : null;
 
     const internacionesDestino = await Internacion.findAll({
-      where: { id_habitacion: cama.id_habitacion, estado: true },
-      include: [{
-        model: Admision,
-        include: [{ model: Paciente, attributes: ['sexo'] }],
-      }],
+      where: { estado: true },
+      include: [
+        {
+          model: Admision,
+          include: [{ model: Paciente, attributes: ['sexo'] }],
+        },
+        {
+          model: AsignacionCama,
+          required: true,
+          include: [{ model: Cama, where: { id_habitacion: cama.id_habitacion }, required: true }],
+        },
+      ],
     });
 
     const haySexoOpuesto = internacionesDestino.some(
@@ -552,11 +598,18 @@ const trasladarInternacion = async (req, res) => {
         }
 
         const internacionesDestinoTx = await Internacion.findAll({
-          where: { id_habitacion: cama.id_habitacion, estado: true },
-          include: [{
-            model: Admision,
-            include: [{ model: Paciente, attributes: ['sexo'] }],
-          }],
+          where: { estado: true },
+          include: [
+            {
+              model: Admision,
+              include: [{ model: Paciente, attributes: ['sexo'] }],
+            },
+            {
+              model: AsignacionCama,
+              required: true,
+              include: [{ model: Cama, where: { id_habitacion: cama.id_habitacion }, required: true }],
+            },
+          ],
           transaction,
         });
 
@@ -589,7 +642,7 @@ const trasladarInternacion = async (req, res) => {
         await registrarEstadia(internacion.id_internacion, cama.id_cama, 'traslado', transaction);
 
         await Cama.update({ estado: false }, { where: { id_cama: cama.id_cama }, transaction });
-        await internacion.update({ id_habitacion: cama.id_habitacion }, { transaction });
+        // La habitación de la internación se deriva de su cama actual: no se guarda.
       });
     } catch (errorTx) {
       if (errorTx && errorTx.esErrorDeValidacion) {
@@ -605,13 +658,16 @@ const trasladarInternacion = async (req, res) => {
   }
 };
 
-// Cuenta los registros clínicos de una internación.
+// Cuenta los registros clínicos de una internación. Las indicaciones se
+// derivan del parte médico (id_parte_medico → parte_medico.id_internacion).
 const contarRegistrosClinicos = async (idInternacion) => {
   const [evaluaciones, partes, estudios, indicaciones] = await Promise.all([
     EvaluacionEnfermeria.count({ where: { id_internacion: idInternacion } }),
     ParteMedico.count({ where: { id_internacion: idInternacion } }),
     Estudio.count({ where: { id_internacion: idInternacion } }),
-    IndicacionEnfermeria.count({ where: { id_internacion: idInternacion } }),
+    IndicacionEnfermeria.count({
+      include: [{ model: ParteMedico, where: { id_internacion: idInternacion }, required: true }],
+    }),
   ]);
 
   return evaluaciones + partes + estudios + indicaciones;
@@ -624,10 +680,13 @@ const cargarDatosCancelacion = async (idInternacion) => {
         model: Admision,
         include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni'] }],
       },
-      { model: Habitacion, attributes: ['nro_habitacion'] },
       {
         model: AsignacionCama,
-        include: [{ model: Cama, attributes: ['numero_cama'] }],
+        include: [{
+          model: Cama,
+          attributes: ['numero_cama'],
+          include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+        }],
       },
     ],
   });
@@ -727,10 +786,13 @@ const mostrarFormularioAlta = async (req, res) => {  try {
     const internacion = await Internacion.findByPk(id_internacion, {
       include: [
         { model: Admision, include: [{ model: Paciente }] },
-        { model: Habitacion, attributes: ['nro_habitacion'] },
         {
           model: AsignacionCama,
-          include: [{ model: Cama, attributes: ['numero_cama'] }],
+          include: [{
+            model: Cama,
+            attributes: ['numero_cama'],
+            include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+          }],
         },
       ],
     });
@@ -743,7 +805,8 @@ const mostrarFormularioAlta = async (req, res) => {  try {
 
     // Controles pendientes que bloquean el alta.
     const indicacionesPendientes = await IndicacionEnfermeria.count({
-      where: { id_internacion, estado: 'pendiente' },
+      where: { estado: 'pendiente' },
+      include: [{ model: ParteMedico, where: { id_internacion }, required: true }],
     });
     const estudiosSinResultado = await Estudio.count({
       where: { id_internacion, estado: 'solicitado' },
@@ -780,7 +843,8 @@ const darAltaInternacion = async (req, res) => {
 
     // No se da de alta con indicaciones pendientes o estudios sin resultado.
     const indicacionesPendientes = await IndicacionEnfermeria.count({
-      where: { id_internacion, estado: 'pendiente' },
+      where: { estado: 'pendiente' },
+      include: [{ model: ParteMedico, where: { id_internacion }, required: true }],
     });
     const estudiosSinResultado = await Estudio.count({
       where: { id_internacion, estado: 'solicitado' },
@@ -902,9 +966,13 @@ const mostrarHistorialEnfermeria = async (req, res) => {
       order: [['fecha', 'DESC']]
     });
 
+    // Las indicaciones se filtran a través de su parte médico: la
+    // internación se deriva de id_parte_medico → parte_medico.id_internacion.
     const indicaciones = await IndicacionEnfermeria.findAll({
-      where: { id_internacion },
-      include: [Enfermero, { model: ParteMedico, include: [Medico] }],
+      include: [
+        Enfermero,
+        { model: ParteMedico, where: { id_internacion }, required: true, include: [Medico] },
+      ],
       order: [['fecha_indicacion', 'DESC']]
     });
 

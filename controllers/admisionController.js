@@ -325,16 +325,23 @@ const crearAdmisionNN = async (req, res) => {
 
     await sequelize.transaction(async (transaction) => {
       // Crear un paciente NN con datos genéricos.
+      // Cada persona desconocida es una ficha distinta (para no mezclar
+      // historiales) y su DNI provisorio es único y legible: NN-007, NN-014…
+      // (el número es el de la ficha: nunca se repite ni se "rota").
       const pacienteNN = await Paciente.create({
         nombre: 'NN',
         apellido: 'NN',
         sexo,
-        dni: 'NN-' + Date.now(), // único
+        dni: 'NN-' + Date.now(), // provisorio, se reemplaza dentro de la transacción
         fecha_nacimiento: new Date(),
         direccion: 'Desconocida',
         telefono: '0000000000',
         pacientenn: true,
         estado: true
+      }, { transaction });
+
+      await pacienteNN.update({
+        dni: 'NN-' + String(pacienteNN.id_paciente).padStart(3, '0'),
       }, { transaction });
 
       // Crear admisión para el paciente NN.

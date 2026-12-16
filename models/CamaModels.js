@@ -20,6 +20,7 @@ Cama.init (
                 key: "id_habitacion",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         numero_cama: {
             type: DataTypes.INTEGER,
@@ -52,6 +53,9 @@ Cama.init (
         timestamps: false,
         indexes: [
             {
+                // Nombre estable compartido con config/dbConstraints: así sync
+                // y la migración no crean dos UNIQUE sobre las mismas columnas.
+                name: "uq_cama_habitacion_numero",
                 unique: true,
                 fields: ["id_habitacion", "numero_cama"],
             },

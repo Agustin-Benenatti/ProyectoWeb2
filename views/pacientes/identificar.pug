@@ -29,7 +29,7 @@ block content
       else
         p.paso-titulo Paso 1: buscar por DNI
 
-      form(method='POST' action=`/pacientes/${paciente.id_paciente}/identificar`)
+      form(method='POST' action=`/pacientes/${paciente.id_paciente}/identificar` onsubmit=(mostrarDatos ? "return confirmarEnvio(this, '¿Guardar la identificación de este paciente?')" : "return confirmarEnvio(this, '¿Buscar el DNI ingresado? Si corresponde a un paciente ya registrado, los registros del NN se fusionarán con su ficha y la ficha NN dejará de existir.')"))
         if mostrarDatos
           input(type='hidden' name='paso' value='datos')
           input(type='hidden' name='dni' value=valores.dni)

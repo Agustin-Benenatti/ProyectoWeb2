@@ -6,7 +6,6 @@ require("../models/CamaModels");
 require("../models/EnfermeroModels");
 require("../models/EvaluacionEnfermeriaModels");
 require("../models/HabitacionModels");
-require("../models/HistorialMedicoModels");
 require("../models/InternacionModels");
 require("../models/MedicoModels");
 require("../models/PacienteModels");
@@ -30,6 +29,8 @@ require("../models/TipoEstudioModels");
 require("../models/EstudioModels");
 require("../models/AntecedenteModels");
 require("../models/MedicamentoPacienteModels");
+require("../models/MedicamentoModels");
+require("../models/ParentescoModels");
 require("../models/AntecedenteFamiliarModels");
 
 

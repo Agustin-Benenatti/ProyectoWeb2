@@ -78,6 +78,37 @@ block head
       background-color: #5a6268;
     }
 
+    .buscador-cama-label {
+      font-weight: normal;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    .buscador-cama {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      box-sizing: border-box;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .buscador-cama:focus {
+      outline: none;
+      border-color: #007bff;
+      box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.15);
+    }
+
+    .sin-coincidencias {
+      display: none;
+      color: #777;
+      font-size: 13px;
+      font-style: italic;
+      margin: 5px 0 0;
+    }
+
     #customModal {
       display: none;
       position: fixed;
@@ -173,13 +204,19 @@ block content
 
       .form-group
         label(for="id_habitacion") Habitación
+        label.buscador-cama-label(for="buscador_habitacion") Buscar habitación o ala…
+        input#buscador_habitacion.buscador-cama(type="text" placeholder="Buscar habitación o ala…" autocomplete="off")
         select#id_habitacion.form-control(name="id_habitacion" onchange="filtrarCamas()")
           option(value="" disabled selected) Seleccione una habitación
+        p#sin-coincidencias-habitacion.sin-coincidencias Sin coincidencias
 
       .form-group
         label(for="id_cama") Cama
+        label.buscador-cama-label(for="buscador_cama") Buscar cama o habitación…
+        input#buscador_cama.buscador-cama(type="text" placeholder="Buscar cama o habitación…" autocomplete="off")
         select#id_cama.form-control(name="id_cama")
           option(value="" disabled selected) Seleccione una cama
+        p#sin-coincidencias-cama.sin-coincidencias Sin coincidencias
 
       .form-group
         label(for="id_motivo_internacion") Motivo de Internación
@@ -247,9 +284,9 @@ block content
       const habitacion = datos.find(h => Number(h.id_habitacion) === Number(idHabitacion));
       if (!habitacion) return;
 
-      const sexosHabitacion = habitacion.Internacions
-        .map(i => i.Admision?.Paciente?.sexo)
-        .filter(Boolean);
+      // Sexos de los pacientes ya internados en la habitación (derivados de
+      // la cama actual de cada internación en el servidor).
+      const sexosHabitacion = habitacion.sexosOcupantes || [];
 
       const haySexoOpuesto = sexosHabitacion.length > 0 && sexosHabitacion.some(sexo => sexo !== sexoPacienteActual);
 
@@ -296,3 +333,59 @@ block content
 
       filtrarHabitaciones();
     }
+
+    // --- Búsqueda en vivo para los selects de habitación y cama ---
+    function textoNormalizado(texto) {
+      return String(texto).replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
+    function crearBuscador(inputId, selectId, hintId, textoExtra) {
+      const input = document.getElementById(inputId);
+      const select = document.getElementById(selectId);
+      const hint = document.getElementById(hintId);
+      if (!input || !select) return;
+
+      function aplicarFiltro() {
+        const texto = textoNormalizado(input.value);
+        let visibles = 0;
+        Array.prototype.forEach.call(select.options, function (opcion) {
+          if (opcion.value === '') return; // el placeholder siempre queda visible
+          const coincide = !texto ||
+            (textoNormalizado(opcion.textContent) + ' ' + textoExtra(opcion.value)).indexOf(texto) !== -1;
+          opcion.hidden = !coincide;
+          opcion.style.display = coincide ? '' : 'none';
+          if (coincide) visibles++;
+        });
+        if (hint) {
+          hint.style.display = texto && visibles === 0 ? 'block' : 'none';
+        }
+        const seleccionada = select.options[select.selectedIndex];
+        if (seleccionada && seleccionada.value !== '' && seleccionada.hidden) {
+          select.selectedIndex = 0; // volver al placeholder para forzar una nueva elección
+          select.dispatchEvent(new Event('change'));
+        }
+      }
+
+      input.addEventListener('input', aplicarFiltro);
+
+      // Los selects se recargan dinámicamente: re-aplicar el filtro cuando cambien sus opciones.
+      new MutationObserver(aplicarFiltro).observe(select, { childList: true });
+    }
+
+    function textoExtraHabitacion(idHabitacion) {
+      const hab = datos.find(h => String(h.id_habitacion) === String(idHabitacion));
+      return hab && hab.Ala ? textoNormalizado(hab.Ala.nombre_ala) : '';
+    }
+
+    function textoExtraCama(idCama) {
+      for (const hab of datos) {
+        if (Array.isArray(hab.Camas) && hab.Camas.some(c => String(c.id_cama) === String(idCama))) {
+          return 'hab. ' + textoNormalizado(hab.nro_habitacion) + ' ' +
+            (hab.Ala ? textoNormalizado(hab.Ala.nombre_ala) : '');
+        }
+      }
+      return '';
+    }
+
+    crearBuscador('buscador_habitacion', 'id_habitacion', 'sin-coincidencias-habitacion', textoExtraHabitacion);
+    crearBuscador('buscador_cama', 'id_cama', 'sin-coincidencias-cama', textoExtraCama);

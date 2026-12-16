@@ -12,7 +12,8 @@ const sequelize = require('../config/db');
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 
-// Para validar documento y email únicos entre todo el personal.
+// Para validar que el documento sea único entre todo el personal.
+// (El email vive solo en la cuenta de usuario, cuya unicidad ya garantiza la base.)
 const MODELOS_PERSONAL = [Medico, Enfermero, Recepcionista];
 
 // Configuración de cada tipo de personal: modelo, campos del formulario y columnas del listado.
@@ -23,8 +24,10 @@ const CONFIG = {
     plural: 'Médicos',
     primaryKey: 'id_medico',
     usuarioForeignKey: 'id_medico',
-    rol: 'medico',
-    include: [{ model: Especializacion }],
+    include: [
+      { model: Especializacion },
+      { model: Usuario, attributes: ['email'] },
+    ],
     orden: [['apellido', 'ASC'], ['nombre', 'ASC']],
     campos: [
       { name: 'nombre', label: 'Nombre', type: 'text', required: true },
@@ -62,7 +65,7 @@ const CONFIG = {
       { label: 'Nombre', value: (r) => r.nombre },
       { label: 'Apellido', value: (r) => r.apellido },
       { label: 'Documento', value: (r) => r.documento },
-      { label: 'Email', value: (r) => r.email },
+      { label: 'Email', value: (r) => (r.Usuario ? r.Usuario.email : '—') },
       { label: 'Celular', value: (r) => r.celular },
       { label: 'Matrícula', value: (r) => r.nro_matricula },
       {
@@ -78,8 +81,7 @@ const CONFIG = {
     plural: 'Enfermeros',
     primaryKey: 'id_enfermero',
     usuarioForeignKey: 'id_enfermero',
-    rol: 'enfermero',
-    include: [],
+    include: [{ model: Usuario, attributes: ['email'] }],
     orden: [['apellido', 'ASC'], ['nombre', 'ASC']],
     campos: [
       { name: 'nombre', label: 'Nombre', type: 'text', required: true },
@@ -102,7 +104,7 @@ const CONFIG = {
       { label: 'Nombre', value: (r) => r.nombre },
       { label: 'Apellido', value: (r) => r.apellido },
       { label: 'Documento', value: (r) => r.documento },
-      { label: 'Email', value: (r) => r.email },
+      { label: 'Email', value: (r) => (r.Usuario ? r.Usuario.email : '—') },
       { label: 'Celular', value: (r) => r.celular },
       { label: 'Matrícula', value: (r) => r.nro_matricula },
     ],
@@ -114,8 +116,7 @@ const CONFIG = {
     plural: 'Recepcionistas',
     primaryKey: 'id_recepcionista',
     usuarioForeignKey: 'id_recepcionista',
-    rol: 'recepcionista',
-    include: [],
+    include: [{ model: Usuario, attributes: ['email'] }],
     orden: [['apellido', 'ASC'], ['nombre', 'ASC']],
     campos: [
       { name: 'nombre', label: 'Nombre', type: 'text', required: true },
@@ -137,7 +138,7 @@ const CONFIG = {
       { label: 'Nombre', value: (r) => r.nombre },
       { label: 'Apellido', value: (r) => r.apellido },
       { label: 'Documento', value: (r) => r.documento },
-      { label: 'Email', value: (r) => r.email },
+      { label: 'Email', value: (r) => (r.Usuario ? r.Usuario.email : '—') },
       { label: 'Celular', value: (r) => r.celular },
     ],
   },
@@ -211,7 +212,7 @@ const validar = (cfg, datos, esEdicion = false) => {
   return null;
 };
 
-// Verifica que el documento/email no exista en ningún tipo de personal.
+// Verifica que el documento no exista en ningún tipo de personal.
 const buscarDuplicadoGlobal = async (campo, valor, modeloActual = null, idActual = null) => {
   if (valor === undefined || valor === null || valor === '') return null;
 
@@ -252,7 +253,7 @@ const mensajeErrorUnico = (e, cfg) => {
   if (camposUnicos.includes('email')) {
     return 'Ese email ya está en uso por otra cuenta de usuario.';
   }
-  return `Ya existe un ${cfg.singular.toLowerCase()} con ese dato único (documento, email o matrícula).`;
+  return `Ya existe un ${cfg.singular.toLowerCase()} con ese dato único (documento o matrícula).`;
 };
 
 // Motivos operativos que impiden dar de baja a un miembro del personal:
@@ -329,6 +330,12 @@ const renderFormulario = async (res, tipo, cfg, opciones = {}) => {
     for (const campo of cfg.campos) {
       valoresFormulario[campo.name] = registro[campo.name];
     }
+
+    // El email no se guarda en la ficha del personal: se toma de la cuenta de usuario vinculada.
+    const usuario = await Usuario.findOne({
+      where: { [cfg.usuarioForeignKey]: registro[cfg.primaryKey] },
+    });
+    if (usuario) valoresFormulario.email = usuario.email;
   }
 
   res.status(status).render('personal/formulario', {
@@ -408,17 +415,15 @@ const crear = async (req, res) => {
     return renderFormulario(res, tipo, cfg, { valores: req.body, error, status: 400 });
   }
 
-  // Documento y email deben ser únicos entre todo el personal.
-  for (const campo of cfg.campos) {
-    if (campo.name !== 'documento' && campo.name !== 'email') continue;
-    const duplicado = await buscarDuplicadoGlobal(campo.name, datos[campo.name]);
-    if (duplicado) {
-      return renderFormulario(res, tipo, cfg, {
-        valores: req.body,
-        error: `Ya existe un registro con ese ${campo.label.toLowerCase()}.`,
-        status: 400,
-      });
-    }
+  // El documento debe ser único entre todo el personal.
+  // (El email se valida contra las cuentas de usuario más abajo.)
+  const duplicadoDocumento = await buscarDuplicadoGlobal('documento', datos.documento);
+  if (duplicadoDocumento) {
+    return renderFormulario(res, tipo, cfg, {
+      valores: req.body,
+      error: 'Ya existe un registro con ese documento.',
+      status: 400,
+    });
   }
 
   // La matrícula debe ser única entre los profesionales del mismo tipo.
@@ -462,14 +467,15 @@ const crear = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     // Creamos el registro de personal y su cuenta de usuario en una sola transacción.
+    // El email no se guarda en la ficha del personal: vive solo en la cuenta de usuario.
     await sequelize.transaction(async (transaction) => {
-      const nuevo = await cfg.modelo.create(datos, { transaction });
+      const { email: emailCuenta, ...datosPersonal } = datos;
+      const nuevo = await cfg.modelo.create(datosPersonal, { transaction });
 
       await Usuario.create(
         {
-          email: datos.email,
+          email: emailCuenta,
           password: passwordHash,
-          rol: cfg.rol,
           [cfg.usuarioForeignKey]: nuevo[cfg.primaryKey],
           debe_cambiar_password: true,
           estado: true,
@@ -508,23 +514,21 @@ const actualizar = async (req, res) => {
       return renderFormulario(res, tipo, cfg, { registro, valores: req.body, error, status: 400 });
     }
 
-    // Documento y email deben ser únicos entre todo el personal.
-    for (const campo of cfg.campos) {
-      if (campo.name !== 'documento' && campo.name !== 'email') continue;
-      const duplicado = await buscarDuplicadoGlobal(
-        campo.name,
-        datos[campo.name],
-        cfg.modelo,
-        registro[cfg.primaryKey]
-      );
-      if (duplicado) {
-        return renderFormulario(res, tipo, cfg, {
-          registro,
-          valores: req.body,
-          error: `Ya existe un registro con ese ${campo.label.toLowerCase()}.`,
-          status: 400,
-        });
-      }
+    // El documento debe ser único entre todo el personal.
+    // (El email se valida contra las cuentas de usuario más abajo.)
+    const duplicadoDocumento = await buscarDuplicadoGlobal(
+      'documento',
+      datos.documento,
+      cfg.modelo,
+      registro[cfg.primaryKey]
+    );
+    if (duplicadoDocumento) {
+      return renderFormulario(res, tipo, cfg, {
+        registro,
+        valores: req.body,
+        error: 'Ya existe un registro con ese documento.',
+        status: 400,
+      });
     }
 
     // La matrícula debe ser única entre los profesionales del mismo tipo.
@@ -542,8 +546,8 @@ const actualizar = async (req, res) => {
       });
     }
 
-    // El email del personal es el mismo que usa para iniciar sesión:
-    // si cambia, actualizamos también la cuenta de usuario vinculada.
+    // El email del formulario es el de la cuenta de usuario: si cambia, se actualiza
+    // solo ahí (es el único lugar donde se guarda).
     const usuarioVinculado = await Usuario.findOne({
       where: { [cfg.usuarioForeignKey]: registro[cfg.primaryKey] },
     });
@@ -562,10 +566,12 @@ const actualizar = async (req, res) => {
     }
 
     await sequelize.transaction(async (transaction) => {
-      await registro.update(datos, { transaction });
+      // El email no se guarda en la ficha del personal: vive solo en la cuenta de usuario.
+      const { email: emailCuenta, ...datosPersonal } = datos;
+      await registro.update(datosPersonal, { transaction });
 
-      if (usuarioVinculado && datos.email && datos.email !== usuarioVinculado.email) {
-        await usuarioVinculado.update({ email: datos.email }, { transaction });
+      if (usuarioVinculado && emailCuenta && emailCuenta !== usuarioVinculado.email) {
+        await usuarioVinculado.update({ email: emailCuenta }, { transaction });
       }
     });
 

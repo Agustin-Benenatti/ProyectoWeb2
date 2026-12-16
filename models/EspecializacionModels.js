@@ -14,6 +14,7 @@ Especializacion.init(
         nombre_especializacion: {
             type: DataTypes.STRING,
             allowNull: false,
+            unique: true,
         },
     },
     {

@@ -20,7 +20,8 @@ EvaluacionEnfermeria.init (
                 model: Enfermero,
                 key: "id_enfermero",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_internacion: {
             type: DataTypes.INTEGER,
@@ -29,7 +30,8 @@ EvaluacionEnfermeria.init (
                 model: Internacion,
                 key: "id_internacion",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_cuidado_paciente: {
             type: DataTypes.INTEGER,
@@ -39,6 +41,7 @@ EvaluacionEnfermeria.init (
                 key: "id_cuidado_paciente",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         sintomas: {
             type: DataTypes.STRING,

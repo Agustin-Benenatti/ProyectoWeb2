@@ -2,6 +2,7 @@ const {Model, DataTypes} = require("sequelize");
 const sequelize = require("../config/db");
 const Paciente = require("./PacienteModels");
 const Enfermero = require("./EnfermeroModels");
+const Medicamento = require("./MedicamentoModels");
 
 class MedicamentoPaciente extends Model {};
 
@@ -19,11 +20,26 @@ MedicamentoPaciente.init(
                 model: Paciente,
                 key: "id_paciente",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
-        nombre: {
-            type: DataTypes.STRING,
+        id_medicamento: {
+            type: DataTypes.INTEGER,
             allowNull: false,
+            references: {
+                model: Medicamento,
+                key: "id_medicamento",
+            },
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
+        },
+        // 3FN: el nombre vive en el catálogo `medicamento` (id_medicamento).
+        // El getter lo expone para que las vistas sigan leyendo `nombre`.
+        nombre: {
+            type: DataTypes.VIRTUAL,
+            get() {
+                return this.Medicamento ? this.Medicamento.nombre : "";
+            },
         },
         dosis: {
             type: DataTypes.STRING,
@@ -49,6 +65,7 @@ MedicamentoPaciente.init(
                 key: "id_enfermero",
             },
             onDelete: "SET NULL",
+            onUpdate: "NO ACTION",
         },
         estado: {
             type: DataTypes.BOOLEAN,

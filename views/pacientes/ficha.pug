@@ -217,7 +217,7 @@ block content
             option(value='Otro') Otro
         .campo(style="flex:1;")
           label(for='descripcion_antecedente') Descripción
-          input#descripcion_antecedente(type='text' name='descripcion' required maxlength='255' placeholder='Ej: Asma, apendicectomía...')
+          input#descripcion_antecedente(type='text' name='descripcion' required maxlength='255' list='dl-diagnosticos' placeholder='Ej: Asma, apendicectomía...')
         .campo
           label(for='fecha_antecedente') Fecha (opcional)
           input#fecha_antecedente(type='date' name='fecha' max=new Date().toISOString().slice(0, 10))
@@ -257,7 +257,7 @@ block content
       form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/medicamentos`)
         .campo
           label(for='nombre_medicamento') Nombre
-          input#nombre_medicamento(type='text' name='nombre' required maxlength='255' placeholder='Ej: Enalapril')
+          input#nombre_medicamento(type='text' name='nombre' required maxlength='255' list='dl-medicamentos' placeholder='Ej: Enalapril')
         .campo
           label(for='dosis_medicamento') Dosis
           input#dosis_medicamento(type='text' name='dosis' maxlength='255' placeholder='10 mg')
@@ -298,11 +298,26 @@ block content
       form.form-agregar(method='POST' action=`/ficha/paciente/${paciente.id_paciente}/familiares`)
         .campo
           label(for='familiar_parentesco') Familiar
-          input#familiar_parentesco(type='text' name='familiar' required maxlength='255' placeholder='Madre, padre...')
+          input#familiar_parentesco(type='text' name='familiar' required maxlength='255' list='dl-parentescos' placeholder='Madre, padre...')
         .campo(style="flex:1;")
           label(for='familiar_enfermedad') Enfermedad
-          input#familiar_enfermedad(type='text' name='enfermedad' required maxlength='255' placeholder='Hipertensión, diabetes...')
+          input#familiar_enfermedad(type='text' name='enfermedad' required maxlength='255' list='dl-diagnosticos' placeholder='Hipertensión, diabetes...')
         .campo(style="flex:1;")
           label(for='familiar_observaciones') Observaciones (opcional)
           input#familiar_observaciones(type='text' name='observaciones' maxlength='255')
         button.btn-ficha(type='submit') Agregar familiar
+
+    //- Autocompletado desde los catálogos 3FN (si el valor no existe, se crea
+    //- en el catálogo al guardar: una sola fuente de verdad).
+    if medicamentosCatalogo && medicamentosCatalogo.length
+      datalist#dl-medicamentos
+        each m in medicamentosCatalogo
+          option(value=m.nombre)
+    if diagnosticosCatalogo && diagnosticosCatalogo.length
+      datalist#dl-diagnosticos
+        each d in diagnosticosCatalogo
+          option(value=d.descripcion)
+    if parentescosCatalogo && parentescosCatalogo.length
+      datalist#dl-parentescos
+        each p in parentescosCatalogo
+          option(value=p.nombre)

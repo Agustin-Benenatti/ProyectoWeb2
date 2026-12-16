@@ -14,13 +14,14 @@ const Cama = require('../models/CamaModels');
 const Alergia = require('../models/AlergiaModels');
 const PacienteAlergia = require('../models/PacienteAlergiaModels');
 const ContactoEmergencia = require('../models/ContactoEmergenciaModels');
+const Parentesco = require('../models/ParentescoModels');
 const Antecedente = require('../models/AntecedenteModels');
 const MedicamentoPaciente = require('../models/MedicamentoPacienteModels');
 const AntecedenteFamiliar = require('../models/AntecedenteFamiliarModels');
 const sequelize = require('../config/db');
 const { Op } = require('sequelize');
 const { obtenerAlergiasPaciente } = require('../utils/alergias');
-const { obtenerAntecedentesPaciente } = require('../utils/antecedentes');
+const { obtenerAntecedentesPaciente, catalogoMedicamento, catalogoParentesco, catalogoDiagnostico } = require('../utils/antecedentes');
 
 const mostrarPanelEnfermeria = async (req, res) => {
   try {
@@ -64,29 +65,36 @@ const mostrarPanelEnfermeria = async (req, res) => {
         internaciones.some((int) => int.estado === false && int.motivo_cancelacion);
     });
 
-    // Indicaciones médicas que el enfermero todavía tiene que realizar.
+    // Indicaciones médicas que el enfermero todavía tiene que realizar. La
+    // internación se obtiene a través del parte médico de la indicación.
     const indicaciones = await IndicacionEnfermeria.findAll({
       where: { estado: 'pendiente' },
       include: [
         {
-          model: Internacion,
+          model: ParteMedico,
           required: true,
-          where: { estado: true },
           include: [
+            { model: Medico, attributes: ['nombre', 'apellido'] },
             {
-              model: Admision,
-              include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni'] }],
-            },
-            { model: Habitacion, attributes: ['nro_habitacion'] },
-            {
-              model: AsignacionCama,
-              include: [{ model: Cama, attributes: ['numero_cama'] }],
+              model: Internacion,
+              required: true,
+              where: { estado: true },
+              include: [
+                {
+                  model: Admision,
+                  include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni'] }],
+                },
+                {
+                  model: AsignacionCama,
+                  include: [{
+                    model: Cama,
+                    attributes: ['numero_cama'],
+                    include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+                  }],
+                },
+              ],
             },
           ],
-        },
-        {
-          model: ParteMedico,
-          include: [{ model: Medico, attributes: ['nombre', 'apellido'] }],
         },
       ],
       order: [['fecha_indicacion', 'ASC']],
@@ -103,23 +111,29 @@ const mostrarPanelEnfermeria = async (req, res) => {
       },
       include: [
         {
-          model: Internacion,
+          model: ParteMedico,
           required: true,
           include: [
+            { model: Medico, attributes: ['nombre', 'apellido'] },
             {
-              model: Admision,
-              include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni'] }],
-            },
-            { model: Habitacion, attributes: ['nro_habitacion'] },
-            {
-              model: AsignacionCama,
-              include: [{ model: Cama, attributes: ['numero_cama'] }],
+              model: Internacion,
+              required: true,
+              include: [
+                {
+                  model: Admision,
+                  include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni'] }],
+                },
+                {
+                  model: AsignacionCama,
+                  include: [{
+                    model: Cama,
+                    attributes: ['numero_cama'],
+                    include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+                  }],
+                },
+              ],
             },
           ],
-        },
-        {
-          model: ParteMedico,
-          include: [{ model: Medico, attributes: ['nombre', 'apellido'] }],
         },
         { model: Enfermero, attributes: ['nombre', 'apellido'] },
       ],
@@ -138,10 +152,13 @@ const mostrarPanelEnfermeria = async (req, res) => {
             attributes: ['id_paciente', 'nombre', 'apellido', 'dni'],
           }],
         },
-        { model: Habitacion, attributes: ['nro_habitacion'] },
         {
           model: AsignacionCama,
-          include: [{ model: Cama, attributes: ['numero_cama'] }],
+          include: [{
+            model: Cama,
+            attributes: ['numero_cama'],
+            include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+          }],
         },
       ],
       order: [['fecha_ingreso', 'DESC']],
@@ -214,7 +231,7 @@ const cargarDatosFormularioEvaluacion = async (idInternacion) => {
     );
 
     const contactosEmergencia = paciente
-      ? await ContactoEmergencia.findAll({ where: { id_paciente: paciente.id_paciente } })
+      ? await ContactoEmergencia.findAll({ where: { id_paciente: paciente.id_paciente }, include: [{ model: Parentesco, as: 'Parentesco' }] })
       : [];
 
     const { antecedentes, medicamentos, familiares } = await obtenerAntecedentesPaciente(
@@ -634,43 +651,63 @@ const sincronizarAntecedentesPaciente = async (
   );
 
   // Suma los registros nuevos; los existentes no se modifican ni se eliminan.
+  // 3FN: los textos se resuelven contra sus catálogos (una sola fuente de
+  // verdad) y acá solo se guardan las FK.
   if (antecedentes.length > 0) {
-    await Antecedente.bulkCreate(
-      antecedentes.map((a) => ({
-        ...a,
-        id_paciente: idPaciente,
-        id_enfermero: idEnfermero,
-        estado: true,
-        fecha_registro: ahora,
-      })),
-      { transaction }
+    const filas = await Promise.all(
+      antecedentes.map(async (a) => {
+        const diagnostico = await catalogoDiagnostico(a.descripcion, transaction);
+        return {
+          id_paciente: idPaciente,
+          tipo: a.tipo,
+          id_diagnostico: diagnostico.id_diagnostico,
+          fecha: a.fecha || null,
+          observaciones: a.observaciones || null,
+          id_enfermero: idEnfermero,
+          estado: true,
+          fecha_registro: ahora,
+        };
+      })
     );
+    await Antecedente.bulkCreate(filas, { transaction });
   }
 
   if (medicamentos.length > 0) {
-    await MedicamentoPaciente.bulkCreate(
-      medicamentos.map((m) => ({
-        ...m,
-        id_paciente: idPaciente,
-        id_enfermero: idEnfermero,
-        estado: true,
-        fecha_registro: ahora,
-      })),
-      { transaction }
+    const filas = await Promise.all(
+      medicamentos.map(async (m) => {
+        const medicamento = await catalogoMedicamento(m.nombre, transaction);
+        return {
+          id_paciente: idPaciente,
+          id_medicamento: medicamento.id_medicamento,
+          dosis: m.dosis || null,
+          frecuencia: m.frecuencia || null,
+          fecha_inicio: m.fecha_inicio || null,
+          id_enfermero: idEnfermero,
+          estado: true,
+          fecha_registro: ahora,
+        };
+      })
     );
+    await MedicamentoPaciente.bulkCreate(filas, { transaction });
   }
 
   if (familiares.length > 0) {
-    await AntecedenteFamiliar.bulkCreate(
-      familiares.map((f) => ({
-        ...f,
-        id_paciente: idPaciente,
-        id_enfermero: idEnfermero,
-        estado: true,
-        fecha_registro: ahora,
-      })),
-      { transaction }
+    const filas = await Promise.all(
+      familiares.map(async (f) => {
+        const parentesco = await catalogoParentesco(f.familiar, transaction);
+        const diagnostico = await catalogoDiagnostico(f.enfermedad, transaction);
+        return {
+          id_paciente: idPaciente,
+          id_parentesco: parentesco.id_parentesco,
+          id_diagnostico: diagnostico.id_diagnostico,
+          observaciones: f.observaciones || null,
+          id_enfermero: idEnfermero,
+          estado: true,
+          fecha_registro: ahora,
+        };
+      })
     );
+    await AntecedenteFamiliar.bulkCreate(filas, { transaction });
   }
 };
 
@@ -1004,8 +1041,10 @@ const deshacerIndicacionRealizada = async (req, res) => {
       return res.redirect(`/enfermero?error=${encodeURIComponent('Solo puede deshacer la realización el enfermero que la marcó o un administrador.')}`);
     }
 
-    // Con la internación dada de alta (o cancelada) no se deshace nada.
-    const internacion = await Internacion.findByPk(indicacion.id_internacion);
+    // Con la internación dada de alta (o cancelada) no se deshace nada. La
+    // internación se deriva del parte médico de la indicación.
+    const parte = await ParteMedico.findByPk(indicacion.id_parte_medico);
+    const internacion = parte ? await Internacion.findByPk(parte.id_internacion) : null;
     if (!internacion || internacion.estado !== true) {
       return res.redirect(`/enfermero?error=${encodeURIComponent('No se puede deshacer la realización de una internación que ya no está activa.')}`);
     }

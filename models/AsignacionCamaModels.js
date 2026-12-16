@@ -20,7 +20,8 @@ AsignacionCama.init (
                 model: Internacion,
                 key: "id_internacion"
             },
-            onDelete: "CASCADE"
+            onDelete: "CASCADE",
+            onUpdate: "NO ACTION",
         },
         id_cama: {
             type: DataTypes.INTEGER,
@@ -29,7 +30,8 @@ AsignacionCama.init (
                 model: Cama,
                 key: "id_cama",
             },
-            onDelete: "CASCADE"
+            onDelete: "CASCADE",
+            onUpdate: "NO ACTION",
 
         },
 
@@ -40,6 +42,12 @@ AsignacionCama.init (
         tableName: "asignacion_cama",
         freezeTableName: true,
         timestamps: false,
+        indexes: [
+            // Una internación tiene una sola cama actual: las vistas y la
+            // habitación derivada (asignacion → cama → habitación) asumen [0].
+            // Nombre estable compartido con config/dbConstraints.
+            { name: "uq_asignacion_internacion", unique: true, fields: ["id_internacion"] },
+        ],
     }
 )
 module.exports = AsignacionCama;

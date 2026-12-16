@@ -1,7 +1,7 @@
 extends ../layout
 block head 
   style.
-    h1 {
+    .main-content h1 {
       text-align: center;
       margin-bottom: 30px;
       font-weight: bold;
@@ -109,7 +109,8 @@ block head
       font-weight: 600;
       transition: background-color 0.3s ease;
       display: inline-block;
-      margin: 2px 0;
+      margin: 3px 4px;
+      white-space: nowrap;
     }
 
     .btn-accion:hover {
@@ -126,18 +127,22 @@ block head
     }
 
     .badge-urgencia {
+      display: inline-block;
       background-color: #d32f2f;
       color: white;
       padding: 4px 8px;
       border-radius: 4px;
       font-weight: bold;
+      line-height: 1.25;
     }
 
     .badge-normal {
+      display: inline-block;
       background-color: #1976d2;
       color: white;
       padding: 4px 8px;
       border-radius: 4px;
+      line-height: 1.25;
     }
 
     h2.seccion {
@@ -268,15 +273,16 @@ block content
                   th Acción
               tbody
                 each indicacion in indicaciones
-                  - const internacion = indicacion.Internacion
+                  - const parte = indicacion.Parte_Medico
+                  - const internacion = parte ? parte.Internacion : null
                   - const admision = internacion ? internacion.Admision : null
                   - const paciente = admision ? admision.Paciente : null
                   - const cama = internacion && internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
-                  - const parte = indicacion.Parte_Medico
+                  - const habitacion = cama ? cama.Habitacion : null
                   - const medico = parte ? parte.Medico : null
                   tr
                     td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : '—'
-                    td= internacion && internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'
+                    td= habitacion ? habitacion.nro_habitacion : '—'
                     td= cama ? cama.numero_cama : '—'
                     td.indicacion-texto= indicacion.descripcion
                     td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
@@ -304,16 +310,17 @@ block content
                   th Acciones
               tbody
                 each indicacion in indicacionesRealizadas
-                  - const internacion = indicacion.Internacion
+                  - const parte = indicacion.Parte_Medico
+                  - const internacion = parte ? parte.Internacion : null
                   - const admision = internacion ? internacion.Admision : null
                   - const paciente = admision ? admision.Paciente : null
                   - const cama = internacion && internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
-                  - const parte = indicacion.Parte_Medico
+                  - const habitacion = cama ? cama.Habitacion : null
                   - const medico = parte ? parte.Medico : null
                   - const enfermero = indicacion.Enfermero
                   tr
                     td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : '—'
-                    td= internacion && internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'
+                    td= habitacion ? habitacion.nro_habitacion : '—'
                     td= cama ? cama.numero_cama : '—'
                     td.indicacion-texto= indicacion.descripcion
                     td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
@@ -387,10 +394,11 @@ block content
                   - const admision = internacion.Admision
                   - const paciente = admision ? admision.Paciente : null
                   - const cama = internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+                  - const habitacion = cama ? cama.Habitacion : null
                   - const ultima = ultimaEvaluacion ? ultimaEvaluacion[internacion.id_internacion] : null
                   tr
                     td= paciente ? `${paciente.apellido}, ${paciente.nombre}` : '—'
-                    td= internacion.Habitacion ? internacion.Habitacion.nro_habitacion : '—'
+                    td= habitacion ? habitacion.nro_habitacion : '—'
                     td= cama ? cama.numero_cama : '—'
                     td= internacion.fecha_ingreso ? new Date(internacion.fecha_ingreso).toLocaleDateString('es-AR') : '—'
                     td= ultima ? new Date(ultima).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }) : 'Sin evaluaciones'

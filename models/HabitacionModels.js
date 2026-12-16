@@ -21,6 +21,7 @@ Habitacion.init (
                 key: "id_ala",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         nro_habitacion: {
             type: DataTypes.INTEGER,
@@ -39,6 +40,9 @@ Habitacion.init (
         timestamps: false,
         indexes: [
             {
+                // Nombre estable compartido con config/dbConstraints: así sync
+                // y la migración no crean dos UNIQUE sobre las mismas columnas.
+                name: "uq_habitacion_ala_nro",
                 unique: true,
                 fields: ["id_ala", "nro_habitacion"],
             },

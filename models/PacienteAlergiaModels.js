@@ -20,7 +20,8 @@ PacienteAlergia.init(
                 model: Paciente,
                 key: "id_paciente",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_alergia: {
             type: DataTypes.INTEGER,
@@ -30,6 +31,7 @@ PacienteAlergia.init(
                 key: "id_alergia",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         gravedad: {
             type: DataTypes.STRING,
@@ -52,6 +54,7 @@ PacienteAlergia.init(
                 key: "id_enfermero",
             },
             onDelete: "SET NULL",
+            onUpdate: "NO ACTION",
         },
         estado: {
             type: DataTypes.BOOLEAN,

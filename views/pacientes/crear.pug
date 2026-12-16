@@ -1,7 +1,7 @@
 extends ../layout
 block head
   style.
-    form {
+    .main-content form {
       margin: 20px auto;
       max-width: 600px;
       padding: 30px;
@@ -11,7 +11,7 @@ block head
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
     }
 
-    h1 {
+    .main-content h1 {
       text-align: center;
       color: #1976d2;
       margin-bottom: 20px;
@@ -29,17 +29,17 @@ block head
       flex: 1;
     }
 
-    label {
+    .main-content label {
       display: block;
       font-size: 14px;
       margin-bottom: 5px;
       color: #333;
     }
 
-    input[type="text"],
-    input[type="number"],
-    input[type="date"],
-    select {
+    .main-content input[type="text"],
+    .main-content input[type="number"],
+    .main-content input[type="date"],
+    .main-content select {
       width: 100%;
       padding: 8px;
       font-size: 14px;
@@ -48,13 +48,13 @@ block head
       box-sizing: border-box;
     }
 
-    input:focus,
-    select:focus {
+    .main-content input:focus,
+    .main-content select:focus {
       border-color: #1976d2;
       outline: none;
     }
 
-    button[type="submit"] {
+    .main-content button[type="submit"] {
       padding: 10px 20px;
       background-color: #1976d2;
       color: white;

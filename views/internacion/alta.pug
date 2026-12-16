@@ -32,12 +32,14 @@ block content
     p.text-muted Registrá las indicaciones para el paciente antes de liberar la cama.
 
     .info-paciente
+      - const camaActual = internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 ? internacion.AsignacionCamas[0].Cama : null
+      - const habitacionActual = camaActual ? camaActual.Habitacion : null
       p: strong Paciente: #{internacion.Admision.Paciente.apellido}, #{internacion.Admision.Paciente.nombre}
       p: strong DNI: #{internacion.Admision.Paciente.dni}
       p: strong Internación N°: #{internacion.id_internacion}
-      p: strong Habitación: #{internacion.Habitacion ? internacion.Habitacion.nro_habitacion : 'No asignada'}
-        if internacion.AsignacionCamas && internacion.AsignacionCamas.length > 0 && internacion.AsignacionCamas[0].Cama
-          |  · Cama #{internacion.AsignacionCamas[0].Cama.numero_cama}
+      p: strong Habitación: #{habitacionActual ? habitacionActual.nro_habitacion : 'No asignada'}
+        if camaActual
+          |  · Cama #{camaActual.numero_cama}
 
     if mensajeError
       .alert-error= mensajeError
@@ -47,7 +49,7 @@ block content
         strong Atención:
         |  Hay #{indicacionesPendientes} indicaciones pendientes y #{estudiosSinResultado} estudios sin resultado. No se puede dar de alta hasta resolverlos.
 
-    form(method='POST' action=`/internacion/${internacion.id_internacion}/alta`)
+    form(method='POST' action=`/internacion/${internacion.id_internacion}/alta` onsubmit="return confirmarEnvio(this, '¿Registrar el alta médica de este paciente? La internación se cerrará y la cama quedará disponible.')")
       input(type='hidden' name='_method' value='PATCH')
 
       .mb-3

@@ -5,6 +5,15 @@ const PacienteAlergia = require('../models/PacienteAlergiaModels');
 const Antecedente = require('../models/AntecedenteModels');
 const MedicamentoPaciente = require('../models/MedicamentoPacienteModels');
 const AntecedenteFamiliar = require('../models/AntecedenteFamiliarModels');
+const Medicamento = require('../models/MedicamentoModels');
+const Parentesco = require('../models/ParentescoModels');
+const Diagnostico = require('../models/DiagnosticoModels');
+const {
+  obtenerAntecedentesPaciente,
+  catalogoMedicamento,
+  catalogoParentesco,
+  catalogoDiagnostico,
+} = require('../utils/antecedentes');
 const { obtenerAlergiasPaciente } = require('../utils/alergias');
 
 const ROLES_QUE_ELIMINAN = ['admin', 'recepcionista'];
@@ -61,23 +70,17 @@ const mostrarFicha = async (req, res) => {
       return res.status(404).render('errores/404', { mainClass: '' });
     }
 
-    const [alergiasCatalogo, alergiasPaciente, antecedentes, medicamentos, familiares] =
+    const [alergiasCatalogo, alergiasPaciente, ficha, medicamentosCatalogo, diagnosticosCatalogo, parentescosCatalogo] =
       await Promise.all([
         Alergia.findAll({ where: { estado: true }, order: [['nombre', 'ASC']] }),
         obtenerAlergiasPaciente(paciente.id_paciente),
-        Antecedente.findAll({
-          where: { id_paciente: paciente.id_paciente, estado: true },
-          order: [['fecha', 'DESC'], ['id_antecedente', 'DESC']],
-        }),
-        MedicamentoPaciente.findAll({
-          where: { id_paciente: paciente.id_paciente, estado: true },
-          order: [['id_medicamento_paciente', 'DESC']],
-        }),
-        AntecedenteFamiliar.findAll({
-          where: { id_paciente: paciente.id_paciente, estado: true },
-          order: [['id_antecedente_familiar', 'DESC']],
-        }),
+        obtenerAntecedentesPaciente(paciente.id_paciente),
+        // Catálogos 3FN: alimentan el autocompletado de los formularios.
+        Medicamento.findAll({ order: [['nombre', 'ASC']] }),
+        Diagnostico.findAll({ order: [['descripcion', 'ASC']] }),
+        Parentesco.findAll({ order: [['nombre', 'ASC']] }),
       ]);
+    const { antecedentes, medicamentos, familiares } = ficha;
 
     res.render('pacientes/ficha', {
       mainClass: '',
@@ -87,6 +90,9 @@ const mostrarFicha = async (req, res) => {
       antecedentes,
       medicamentos,
       familiares,
+      medicamentosCatalogo,
+      diagnosticosCatalogo,
+      parentescosCatalogo,
       puedeEliminar: puedeEliminar(req.usuario),
       mensajeExito: req.query.exito || null,
       mensajeError: req.query.error || null,
@@ -228,10 +234,12 @@ const agregarAntecedente = async (req, res) => {
       return volver(res, idPaciente, 'error', error);
     }
 
+    // 3FN: la descripción se guarda una sola vez en el catálogo `diagnostico`.
+    const diagnostico = await catalogoDiagnostico(descripcion);
     await Antecedente.create({
       id_paciente: idPaciente,
       tipo,
-      descripcion,
+      id_diagnostico: diagnostico.id_diagnostico,
       fecha,
       observaciones,
       id_enfermero: idEnfermero(req.usuario),
@@ -301,9 +309,11 @@ const agregarMedicamento = async (req, res) => {
       return volver(res, idPaciente, 'error', error);
     }
 
+    // 3FN: el nombre se guarda una sola vez en el catálogo `medicamento`.
+    const medicamento = await catalogoMedicamento(nombre);
     await MedicamentoPaciente.create({
       id_paciente: idPaciente,
-      nombre,
+      id_medicamento: medicamento.id_medicamento,
       dosis,
       frecuencia,
       fecha_inicio: fecha,
@@ -372,10 +382,14 @@ const agregarFamiliar = async (req, res) => {
       return volver(res, idPaciente, 'error', errorTexto);
     }
 
+    // 3FN: el parentesco va al catálogo `parentesco` y la enfermedad al
+    // catálogo `diagnostico`.
+    const parentesco = await catalogoParentesco(familiar);
+    const diagnostico = await catalogoDiagnostico(enfermedad);
     await AntecedenteFamiliar.create({
       id_paciente: idPaciente,
-      familiar,
-      enfermedad,
+      id_parentesco: parentesco.id_parentesco,
+      id_diagnostico: diagnostico.id_diagnostico,
       observaciones,
       id_enfermero: idEnfermero(req.usuario),
       estado: true,

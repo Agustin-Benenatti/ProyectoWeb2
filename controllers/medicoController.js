@@ -37,10 +37,13 @@ const obtenerInternacionesConEvaluaciones = async () => {
         model: Admision,
         include: [{ model: Paciente, attributes: ['nombre', 'apellido', 'dni', 'sexo'] }],
       },
-      { model: Habitacion, attributes: ['nro_habitacion'] },
       {
         model: AsignacionCama,
-        include: [{ model: Cama, attributes: ['numero_cama'] }],
+        include: [{
+          model: Cama,
+          attributes: ['numero_cama'],
+          include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+        }],
       },
     ],
     order: [['fecha_ingreso', 'DESC']],
@@ -102,10 +105,13 @@ const cargarDatosEvaluacionMedica = async (idInternacion, usuario) => {
   const internacion = await Internacion.findByPk(idInternacion, {
     include: [
       { model: Admision, include: [{ model: Paciente }] },
-      { model: Habitacion, attributes: ['nro_habitacion'] },
       {
         model: AsignacionCama,
-        include: [{ model: Cama, attributes: ['numero_cama'] }],
+        include: [{
+          model: Cama,
+          attributes: ['numero_cama'],
+          include: [{ model: Habitacion, as: 'Habitacion', attributes: ['nro_habitacion'] }],
+        }],
       },
     ],
   });
@@ -150,11 +156,17 @@ const cargarDatosEvaluacionMedica = async (idInternacion, usuario) => {
       include: [TipoEstudio, Medico],
       order: [['fecha_solicitud', 'DESC']],
     }),
+    // La internación de la indicación se deriva de su parte médico
+    // (id_parte_medico → parte_medico.id_internacion).
     IndicacionEnfermeria.findAll({
-      where: { id_internacion: idInternacion },
       include: [
         Enfermero,
-        { model: ParteMedico, include: [Medico] },
+        {
+          model: ParteMedico,
+          where: { id_internacion: idInternacion },
+          required: true,
+          include: [Medico],
+        },
       ],
       order: [['fecha_indicacion', 'DESC']],
     }),
@@ -299,9 +311,9 @@ const guardarEvaluacionMedica = async (req, res) => {
         { transaction }
       );
 
+      // La indicación se vincula a la internación a través del parte médico.
       await IndicacionEnfermeria.create(
         {
-          id_internacion,
           id_parte_medico: parte.id_parte_medico,
           descripcion: descripcionTratamiento,
           estado: 'pendiente',
@@ -550,14 +562,20 @@ const anularIndicacion = async (req, res) => {
     const indicacion = await IndicacionEnfermeria.findByPk(req.params.id);
     if (!indicacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Indicación no encontrada' });
 
+    // La internación de la indicación se deriva de su parte médico
+    // (id_parte_medico → parte_medico.id_internacion).
+    const parte = await ParteMedico.findByPk(indicacion.id_parte_medico);
+    if (!parte) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Parte médico no encontrado' });
+    const idInternacion = parte.id_internacion;
+
     const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
     if (!motivo) {
       return res.redirect(
-        `/internacion/historial/${indicacion.id_internacion}?error=${encodeURIComponent('El motivo de anulación es obligatorio.')}`
+        `/internacion/historial/${idInternacion}?error=${encodeURIComponent('El motivo de anulación es obligatorio.')}`
       );
     }
 
-    const internacion = await Internacion.findByPk(indicacion.id_internacion);
+    const internacion = await Internacion.findByPk(idInternacion);
     if (!internacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Internación no encontrada' });
 
     if (!internacion.estado) {
@@ -576,7 +594,7 @@ const anularIndicacion = async (req, res) => {
       });
     }
 
-    res.redirect(`/internacion/historial/${indicacion.id_internacion}?mensajeExito=${encodeURIComponent('Indicación anulada.')}`);
+    res.redirect(`/internacion/historial/${idInternacion}?mensajeExito=${encodeURIComponent('Indicación anulada.')}`);
   } catch (error) {
     console.error('Error al anular la indicación:', error);
     res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al anular la indicación' });

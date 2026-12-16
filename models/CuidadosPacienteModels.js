@@ -14,11 +14,7 @@ CuidadoPaciente.init(
         descripcion: {
             type: DataTypes.STRING,
             allowNull: false,
-        },
-        fecha: {
-            type: DataTypes.DATE,
-            allowNull: false,
-            defaultValue: DataTypes.NOW,
+            unique: true,
         },
     },
     {

@@ -60,7 +60,9 @@ block content
                 title=(campo.name === 'documento' ? 'Solo dígitos, entre 7 y 10, sin puntos.' : (campo.name === 'celular' ? 'Solo dígitos, espacios o guiones.' : (campo.name === 'nro_matricula' ? 'Número entero mayor a 0.' : false)))
               )
               if campo.type === 'password'
-                .form-text Mínimo 6 caracteres. El usuario deberá cambiarla en su primer ingreso.
+                .form-text Mínimo 8 caracteres, con al menos una letra y un número. El usuario deberá cambiarla en su primer ingreso.
+              if campo.name === 'email'
+                .form-text Es el correo de la cuenta de acceso al sistema.
 
         .d-flex.gap-2.mt-4
           button.btn.btn-primary(type='submit') Guardar

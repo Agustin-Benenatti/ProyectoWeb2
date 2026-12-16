@@ -20,7 +20,8 @@ Admision.init (
                 model: Paciente,
                 key: "id_paciente",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
       
         id_tipo_admision: {

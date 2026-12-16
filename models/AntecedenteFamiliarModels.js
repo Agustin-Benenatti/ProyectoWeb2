@@ -2,6 +2,8 @@ const {Model, DataTypes} = require("sequelize");
 const sequelize = require("../config/db");
 const Paciente = require("./PacienteModels");
 const Enfermero = require("./EnfermeroModels");
+const Parentesco = require("./ParentescoModels");
+const Diagnostico = require("./DiagnosticoModels");
 
 class AntecedenteFamiliar extends Model {};
 
@@ -19,15 +21,43 @@ AntecedenteFamiliar.init(
                 model: Paciente,
                 key: "id_paciente",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
-        familiar: {
-            type: DataTypes.STRING,
+        id_parentesco: {
+            type: DataTypes.INTEGER,
             allowNull: false,
+            references: {
+                model: Parentesco,
+                key: "id_parentesco",
+            },
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
+        },
+        id_diagnostico: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            references: {
+                model: Diagnostico,
+                key: "id_diagnostico",
+            },
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
+        },
+        // 3FN: el parentesco vive en el catálogo `parentesco` y la enfermedad
+        // en el catálogo `diagnostico`. Los getters exponen el texto para que
+        // las vistas sigan leyendo `familiar` y `enfermedad`.
+        familiar: {
+            type: DataTypes.VIRTUAL,
+            get() {
+                return this.Parentesco ? this.Parentesco.nombre : "";
+            },
         },
         enfermedad: {
-            type: DataTypes.STRING,
-            allowNull: false,
+            type: DataTypes.VIRTUAL,
+            get() {
+                return this.Diagnostico ? this.Diagnostico.descripcion : "";
+            },
         },
         observaciones: {
             type: DataTypes.TEXT,
@@ -41,6 +71,7 @@ AntecedenteFamiliar.init(
                 key: "id_enfermero",
             },
             onDelete: "SET NULL",
+            onUpdate: "NO ACTION",
         },
         estado: {
             type: DataTypes.BOOLEAN,

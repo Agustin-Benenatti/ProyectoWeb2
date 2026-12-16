@@ -20,7 +20,8 @@ Estudio.init(
                 model: Internacion,
                 key: "id_internacion",
             },
-            onDelete: "CASCADE",
+            onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_tipo_estudio: {
             type: DataTypes.INTEGER,
@@ -30,6 +31,7 @@ Estudio.init(
                 key: "id_tipo_estudio",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         id_medico: {
             type: DataTypes.INTEGER,
@@ -39,6 +41,7 @@ Estudio.init(
                 key: "id_medico",
             },
             onDelete: "RESTRICT",
+            onUpdate: "NO ACTION",
         },
         descripcion: {
             type: DataTypes.TEXT,

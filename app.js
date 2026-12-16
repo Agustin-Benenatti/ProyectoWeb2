@@ -108,10 +108,14 @@ const PORT = process.env.PORT || 3000;
     const aplicarIntegridad = require('./config/dbConstraints');
     await sequelize.sync({ force: false });
     await aplicarIntegridad();
-    console.log('Base de datos lista (esquema e integridad al día).');
   } catch (error) {
     console.error('Error al preparar la base de datos:', error);
   }
+
+  // Arranque limpio: el SQL del esquema y las migraciones no se imprimen.
+  // Una vez que el servidor está arriba, cada consulta de las acciones que se
+  // hagan en el sistema se muestra en la consola (como siempre).
+  sequelize.options.logging = console.log;
 
   app.listen(PORT, () => {
     console.log(`Servidor iniciado en el puerto ${PORT}`);
