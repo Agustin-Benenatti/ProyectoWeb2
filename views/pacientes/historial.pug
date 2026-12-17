@@ -186,13 +186,16 @@ block content
                     | #{internacion.motivo_cancelacion}
                   .info-item
                     span.label Fecha
-                    | #{internacion.fecha_salida ? new Date(internacion.fecha_salida).toLocaleString('es-AR') : '—'}
+                    | #{internacion.fecha_salida ? fmtFechaHora(internacion.fecha_salida) : '—'}
               else if !internacion.estado
                 h3.seccion Alta médica
                 .info-grid
                   .info-item
+                    span.label Dada de alta por
+                    | #{nombreProfesional(internacion.UsuarioAlta)}
+                  .info-item
                     span.label Fecha de salida
-                    | #{internacion.fecha_salida ? new Date(internacion.fecha_salida).toLocaleString('es-AR') : '—'}
+                    | #{internacion.fecha_salida ? fmtFechaHora(internacion.fecha_salida) : '—'}
                   if internacion.indicaciones_alta
                     .info-item
                       span.label Indicaciones
@@ -211,7 +214,7 @@ block content
                 each evaluacion in registro.evaluaciones
                   .eval-card
                     .eval-fecha
-                      = new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')
+                      = fmtFechaHora(evaluacion.fecha_evaluacion)
                       if evaluacion.estado === 'anulada'
                         span(style="background:#b71c1c; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; margin-left:8px;") ANULADA
                     if evaluacion.estado === 'anulada'
@@ -257,7 +260,7 @@ block content
                     tbody
                       each parte in registro.partes
                         tr
-                          td= new Date(parte.fecha).toLocaleString('es-AR')
+                          td= fmtFechaHora(parte.fecha)
                           td= parte.Medico ? `${parte.Medico.apellido}, ${parte.Medico.nombre}` : '—'
                           td= parte.Diagnostico ? parte.Diagnostico.descripcion : '—'
                           td= parte.Tratamiento ? parte.Tratamiento.descripcion : '—'
@@ -287,8 +290,8 @@ block content
                               span.badge.bg-warning.text-dark Pendiente
                           td= indicacion.Parte_Medico && indicacion.Parte_Medico.Medico ? `${indicacion.Parte_Medico.Medico.apellido}, ${indicacion.Parte_Medico.Medico.nombre}` : '—'
                           td= indicacion.Enfermero ? `${indicacion.Enfermero.apellido}, ${indicacion.Enfermero.nombre}` : '—'
-                          td= new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
-                          td= indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
+                          td= fmtFechaHora(indicacion.fecha_indicacion)
+                          td= indicacion.fecha_realizacion ? fmtFechaHora(indicacion.fecha_realizacion) : '—'
               else
                 p.sin-datos Sin indicaciones de enfermería.
 

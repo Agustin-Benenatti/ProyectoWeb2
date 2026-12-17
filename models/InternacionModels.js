@@ -3,6 +3,7 @@ const sequelize = require("../config/db")
 const Habitacion = require("./HabitacionModels");
 const MotivoInternacion = require("./MotivoInternacionModels");
 const Admision = require("./AdmisionModels");
+const Usuario = require("./UsuarioModels");
 
 class Internacion extends Model {};
 
@@ -56,6 +57,17 @@ Internacion.init (
         motivo_cancelacion: {
             type: DataTypes.STRING,
             allowNull: true,
+        },
+        // Quién dio el alta médica (usuario: médico o administrador).
+        id_usuario_alta: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+            references: {
+                model: Usuario,
+                key: "id_usuario",
+            },
+            onDelete: "NO ACTION",
+            onUpdate: "NO ACTION",
         },
         estado: {
             type: DataTypes.BOOLEAN,

@@ -102,7 +102,7 @@ block content
       if internacion.motivo_cancelacion
         p(style="color:#b71c1c; font-weight:600;") Internación cancelada: #{internacion.motivo_cancelacion}
       else if !internacion.estado
-        p(style="color:#256029; font-weight:600;") Internación finalizada por alta#{internacion.fecha_salida ? ' el ' + new Date(internacion.fecha_salida).toLocaleDateString('es-AR') : ''}.
+        p(style="color:#256029; font-weight:600;") Internación finalizada por alta#{internacion.UsuarioAlta ? ', dada por ' + nombreProfesional(internacion.UsuarioAlta) : ''}#{internacion.fecha_salida ? ', el ' + fmtFechaHora(internacion.fecha_salida) : ''}.
 
     if alergiasPaciente && alergiasPaciente.length > 0
       div(style="background:#ffebee; border:1px solid #ef9a9a; color:#b71c1c; padding:10px; border-radius:5px; margin-bottom:20px;")
@@ -148,7 +148,7 @@ block content
       .indicacion-card
         .info-group
           span.label Fecha de salida:
-          span.value= internacion.fecha_salida ? new Date(internacion.fecha_salida).toLocaleString('es-AR') : '—'
+          span.value= internacion.fecha_salida ? fmtFechaHora(internacion.fecha_salida) : '—'
         if internacion.indicaciones_alta
           .info-group
             span.label Indicaciones:
@@ -169,7 +169,7 @@ block content
         .evaluacion-card(style=evaluacion.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
             div
-              span.evaluacion-fecha #{new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')}
+              span.evaluacion-fecha #{fmtFechaHora(evaluacion.fecha_evaluacion)}
               if evaluacion.estado === 'anulada'
                 span.badge-anulada ANULADA
             div
@@ -216,7 +216,7 @@ block content
             .info-group
               span.label Anulada:
               p.value
-                | #{evaluacion.fecha_anulacion ? new Date(evaluacion.fecha_anulacion).toLocaleString('es-AR') : ''}
+                | #{evaluacion.fecha_anulacion ? fmtFechaHora(evaluacion.fecha_anulacion) : ''}
                 if evaluacion.motivo_anulacion
                   |  · #{evaluacion.motivo_anulacion}
     
@@ -230,7 +230,7 @@ block content
       each parte, index in partesMedicos
         .parte-card(style=parte.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
-            span.evaluacion-fecha #{new Date(parte.fecha).toLocaleString('es-AR')}
+            span.evaluacion-fecha #{fmtFechaHora(parte.fecha)}
             span.evaluacion-numero(style="background-color: #2e7d32;") Parte #{partesMedicos.length - index}
             if parte.estado === 'anulada'
               span.badge-anulada ANULADA
@@ -251,14 +251,14 @@ block content
           if parte.estado === 'anulada'
             .info-group
               span.label Anulación:
-              p.value.nota-audit= 'Anulada el ' + (parte.fecha_anulacion ? new Date(parte.fecha_anulacion).toLocaleString('es-AR') : '—') + ' por el usuario #' + (parte.id_usuario_anulacion || '—') + (parte.motivo_anulacion ? ' · Motivo: ' + parte.motivo_anulacion : '')
+              p.value.nota-audit= 'Anulada el ' + (parte.fecha_anulacion ? fmtFechaHora(parte.fecha_anulacion) : '—') + ' por el usuario #' + (parte.id_usuario_anulacion || '—') + (parte.motivo_anulacion ? ' · Motivo: ' + parte.motivo_anulacion : '')
 
     if indicaciones && indicaciones.length > 0
       h3(style="border-bottom-color: #6c757d; color: #495057;") Indicaciones de Enfermería
       each indicacion in indicaciones
         .indicacion-card(style=indicacion.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
-            span.evaluacion-fecha(style="color: #495057;")= new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
+            span.evaluacion-fecha(style="color: #495057;")= fmtFechaHora(indicacion.fecha_indicacion)
             if indicacion.estado === 'anulada'
               span.badge-estado(style="background:#ffebee; color:#b71c1c;") Anulada
             else
@@ -280,21 +280,21 @@ block content
           if indicacion.fecha_realizacion
             .info-group
               span.label Fecha de realización:
-              span.value= new Date(indicacion.fecha_realizacion).toLocaleString('es-AR')
+              span.value= fmtFechaHora(indicacion.fecha_realizacion)
           if indicacion.fecha_deshacer
             .info-group
-              p.value.nota-deshacer= 'Realización deshecha el ' + new Date(indicacion.fecha_deshacer).toLocaleString('es-AR')
+              p.value.nota-deshacer= 'Realización deshecha el ' + fmtFechaHora(indicacion.fecha_deshacer)
           if indicacion.estado === 'anulada'
             .info-group
               span.label Anulación:
-              p.value.nota-audit= 'Anulada el ' + (indicacion.fecha_anulacion ? new Date(indicacion.fecha_anulacion).toLocaleString('es-AR') : '—') + ' por el usuario #' + (indicacion.id_usuario_anulacion || '—') + (indicacion.motivo_anulacion ? ' · Motivo: ' + indicacion.motivo_anulacion : '')
+              p.value.nota-audit= 'Anulada el ' + (indicacion.fecha_anulacion ? fmtFechaHora(indicacion.fecha_anulacion) : '—') + ' por el usuario #' + (indicacion.id_usuario_anulacion || '—') + (indicacion.motivo_anulacion ? ' · Motivo: ' + indicacion.motivo_anulacion : '')
 
     if estudios && estudios.length > 0
       h3(style="border-bottom-color: #6c757d; color: #495057;") Estudios
       each estudio in estudios
         .indicacion-card(style=estudio.estado === 'anulado' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
-            span.evaluacion-fecha(style="color: #495057;")= new Date(estudio.fecha_solicitud).toLocaleString('es-AR')
+            span.evaluacion-fecha(style="color: #495057;")= fmtFechaHora(estudio.fecha_solicitud)
             if estudio.estado === 'anulado'
               span.badge-estado(style="background:#ffebee; color:#b71c1c;") Anulado
             else
@@ -317,7 +317,7 @@ block content
           if estudio.estado === 'anulado'
             .info-group
               span.label Anulación:
-              p.value.nota-audit= 'Anulado el ' + (estudio.fecha_anulacion ? new Date(estudio.fecha_anulacion).toLocaleString('es-AR') : '—') + ' por el usuario #' + (estudio.id_usuario_anulacion || '—') + (estudio.motivo_anulacion ? ' · Motivo: ' + estudio.motivo_anulacion : '')
+              p.value.nota-audit= 'Anulado el ' + (estudio.fecha_anulacion ? fmtFechaHora(estudio.fecha_anulacion) : '—') + ' por el usuario #' + (estudio.id_usuario_anulacion || '—') + (estudio.motivo_anulacion ? ' · Motivo: ' + estudio.motivo_anulacion : '')
 
     .botones-accion
       a.btn-secondary(href="/internacion") Volver al Panel

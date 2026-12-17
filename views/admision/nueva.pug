@@ -124,12 +124,19 @@ block content
             each error in errores
               li= error.msg
 
+      if mensajeExito
+        .alert-success= mensajeExito
+
       if mensaje
         .alert= mensaje
 
       if paciente
         if !paciente.estado
-          
+          form(method='POST' action=`/pacientes/baja/${paciente.id_paciente}` onsubmit=`return confirmarEnvio(this, '¿Reactivar al paciente ${paciente.nombre} ${paciente.apellido}? Una vez activo vas a poder generar la admisión.', { textoConfirmar: 'Reactivar' })`)
+            input(type='hidden' name='_method' value='PATCH')
+            input(type='hidden' name='origen' value='admision')
+            input(type='hidden' name='dni' value=paciente.dni)
+            button.btn-success(type='submit') Reactivar paciente
 
           form(action="/admision/buscar-paciente" method="POST")
             .form-group

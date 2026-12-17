@@ -382,7 +382,15 @@ const aplicarIntegridad = async () => {
   await normalizarTextoACatalogo('antecedente', 'descripcion', 'diagnostico', 'descripcion', 'id_diagnostico');
   await normalizarTextoACatalogo('contacto_emergencia', 'relacion', 'parentesco', 'nombre', 'id_parentesco');
 
-  // 3.g Limpieza de atributos derivados y tablas redundantes:
+  // 3.g Registro de quién da el alta médica (columna nueva en internacion).
+  const columnasAlta = await columnasDe('internacion');
+  if (!columnasAlta.some((c) => c.Field === 'id_usuario_alta')) {
+    await sequelize.query('ALTER TABLE internacion ADD COLUMN id_usuario_alta INT NULL');
+    log('internacion.id_usuario_alta agregada');
+  }
+  await agregarFKSiFalta('internacion', 'id_usuario_alta', 'usuario', 'id_usuario', 'fk_internacion_usuario_alta');
+
+  // 3.h Limpieza de atributos derivados y tablas redundantes:
   // - cuidado_paciente.fecha no pertenece al catálogo (era fecha de carga).
   // - historial_medico era derivable de parte_medico ⨝ internacion ⨝ admision
   //   y nunca se leía: se elimina la tabla.

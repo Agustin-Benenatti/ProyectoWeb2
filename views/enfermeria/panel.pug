@@ -11,24 +11,35 @@ block head
       margin-top: 20px;
     }
 
+    /* Las pestañas se muestran como barra horizontal arriba de la tabla,
+       para que la tabla aproveche todo el ancho disponible. */
     .panel-enfermeria {
       display: flex;
-      gap: 24px;
-      align-items: flex-start;
+      flex-direction: column;
+      gap: 14px;
       margin-top: 20px;
     }
 
     .menu-tabs {
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
+      flex-wrap: wrap;
       gap: 8px;
-      min-width: 230px;
+      width: 100%;
       position: sticky;
-      top: 20px;
+      top: 0;
+      z-index: 10;
+      background-color: #f4f6f9;
+      padding: 8px 0;
     }
 
     .menu-tab {
-      text-align: left;
+      flex: 1 1 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
       background-color: #eef3f9;
       border: 1px solid #d6e2ef;
       color: #1a3b5c;
@@ -50,12 +61,10 @@ block head
     }
 
     .menu-tab .contador {
-      float: right;
       background-color: rgba(0, 0, 0, 0.12);
       border-radius: 10px;
       padding: 1px 8px;
       font-size: 12px;
-      margin-left: 8px;
     }
 
     .menu-tab.activo .contador {
@@ -212,17 +221,17 @@ block head
 
     .sin-registros { text-align: center; color: #666; padding: 22px; background: #f9f9f9; border-radius: 8px; }
 
-    @media (max-width: 700px) {
-      .panel-enfermeria { flex-direction: column; }
+    @media (max-width: 900px) {
+      /* En pantallas chicas la barra queda pegada bajo el topbar fijo. */
       .menu-tabs {
-        flex-direction: row;
-        overflow-x: auto;
-        width: 100%;
-        position: static;
-        padding-bottom: 6px;
+        top: 56px;
+        padding: 6px 0;
       }
-      .menu-tab { white-space: nowrap; }
-      .menu-tab .contador { float: none; }
+      .menu-tab {
+        flex: 1 1 140px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
     }
 
 block content
@@ -286,7 +295,7 @@ block content
                     td= cama ? cama.numero_cama : '—'
                     td.indicacion-texto= indicacion.descripcion
                     td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
-                    td= new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
+                    td= fmtFechaHora(indicacion.fecha_indicacion)
                     td
                       form(method='POST', action=`/enfermeria/indicaciones/${indicacion.id_indicacion}/realizar`)
                         button.btn-realizar(type='submit') Marcar realizada
@@ -326,7 +335,7 @@ block content
                     td= medico ? `${medico.apellido}, ${medico.nombre}` : '—'
                     td= enfermero ? `${enfermero.apellido}, ${enfermero.nombre}` : '—'
                     td
-                      = indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
+                      = indicacion.fecha_realizacion ? fmtFechaHora(indicacion.fecha_realizacion) : '—'
                       if indicacion.fecha_deshacer
                         span.deshecha Deshecha
                     td
@@ -356,7 +365,7 @@ block content
                 each admision in admisionesPendientes
                   tr
                     td
-                      = admision.fecha_admision ? new Date(admision.fecha_admision).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }) : ''
+                      = admision.fecha_admision ? fmtFechaHora(admision.fecha_admision) : ''
                       if admision.fecha_admision && new Date(admision.fecha_admision) > new Date()
                         |
                         span(style="background:#e3f2fd; color:#0d47a1; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; margin-left:6px;") Programada
@@ -401,7 +410,7 @@ block content
                     td= habitacion ? habitacion.nro_habitacion : '—'
                     td= cama ? cama.numero_cama : '—'
                     td= internacion.fecha_ingreso ? new Date(internacion.fecha_ingreso).toLocaleDateString('es-AR') : '—'
-                    td= ultima ? new Date(ultima).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }) : 'Sin evaluaciones'
+                    td= ultima ? fmtFechaHora(ultima) : 'Sin evaluaciones'
                     td
                       a.btn-accion(href=`/enfermeria/evaluar/${internacion.id_internacion}` style='margin-right:5px') Nueva evaluación
                       a.btn-accion.secundario(href=`/internacion/historial/${internacion.id_internacion}` style='margin-right:5px') Historial

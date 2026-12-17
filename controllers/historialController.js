@@ -13,6 +13,8 @@ const EvaluacionEnfermeria = require('../models/EvaluacionEnfermeriaModels');
 const CuidadoPaciente = require('../models/CuidadosPacienteModels');
 const ParteMedico = require('../models/ParteMedicoModels');
 const Medico = require('../models/MedicoModels');
+const Usuario = require('../models/UsuarioModels');
+const Recepcionista = require('../models/RecepcionistaModels');
 const Diagnostico = require('../models/DiagnosticoModels');
 const Tratamiento = require('../models/TratamientoModels');
 const IndicacionEnfermeria = require('../models/IndicacionEnfermeriaModels');
@@ -56,6 +58,12 @@ const mostrarHistorialPaciente = async (req, res) => {
           required: false,
           include: [
             { model: MotivoInternacion, attributes: ['nombre_motivo'] },
+            {
+              // Quién dio el alta (médico o administrador).
+              model: Usuario,
+              as: 'UsuarioAlta',
+              include: [Medico, Enfermero, Recepcionista],
+            },
             {
               model: AsignacionCama,
               include: [{

@@ -14,6 +14,16 @@ const mostrarPanel = (req, res) => {
 // Mostrar formulario de admision
 const mostrarFormulario = async (req, res) => {
   try {
+    // Con ?dni= se busca automáticamente (p. ej. al volver de reactivar a un
+    // paciente: /admision/nueva?dni=44556677&reactivado=1).
+    const dniAuto = String(req.query.dni || '').replace(/\./g, '').trim();
+    if (dniAuto) {
+      const mensajeExito = req.query.reactivado
+        ? 'Paciente reactivado correctamente. Ya podés generar la admisión.'
+        : null;
+      return await renderBusquedaPaciente(res, dniAuto, mensajeExito);
+    }
+
     const tiposAdmision = await TipoAdmision.findAll();
     const mensajeExito = req.query.exito ? 'Admisión creada correctamente.' : null;
     const mensaje = req.query.error || null;
@@ -48,43 +58,51 @@ const mensajeAdmisionEnUso = (admision) =>
     ? 'El paciente ya está internado. No se puede generar una nueva admisión.'
     : 'El paciente ya tiene una admisión activa. Cancelala antes de generar una nueva.';
 
+// Renderiza el resultado de buscar un DNI en la admisión: paciente activo →
+// formulario de alta; inactivo → aviso con opción de reactivarlo; inexistente →
+// opción de registrarlo. mensajeExito permite mostrar un aviso de confirmación
+// (p. ej. al volver de reactivar al paciente).
+const renderBusquedaPaciente = async (res, dni, mensajeExito = null) => {
+  const paciente = await Paciente.findOne({
+    where: sqlWhere(fn('REPLACE', col('dni'), '.', ''), dni),
+  });
+  const tiposAdmision = await TipoAdmision.findAll();
+
+  if (paciente) {
+    if (paciente.estado !== true) {
+      const mensaje = `El paciente existe pero está inactivo: ${paciente.nombre} ${paciente.apellido} (DNI: ${paciente.dni}). No se puede generar una admisión; reactivalo con el botón de abajo.`;
+      return res.render('admision/nueva', {
+        mainClass: '',
+        mensaje,
+        tiposAdmision,
+        paciente,
+        dni: paciente.dni,
+        ofrecerRegistro: false,
+      });
+    }
+
+    const admisionEnUso = await admisionEnUsoDe(paciente.id_paciente);
+    if (admisionEnUso) {
+      return res.render('admision/nueva', {
+        mainClass: '',
+        mensaje: mensajeAdmisionEnUso(admisionEnUso),
+        tiposAdmision,
+        dni: paciente.dni,
+        ofrecerRegistro: false,
+      });
+    }
+
+    return res.render('admision/nueva', { mainClass: '', paciente, tiposAdmision, mensajeExito });
+  }
+
+  const mensaje = `Paciente no encontrado. ¿Desea registrarlo?`;
+  return res.render('admision/nueva', { mainClass: '', mensaje, tiposAdmision, dni, ofrecerRegistro: true });
+};
+
 const buscarPaciente = async (req, res) => {
   try {
     const dni = String(req.body.dni || '').replace(/\./g, '').trim();
-    const paciente = await Paciente.findOne({
-      where: sqlWhere(fn('REPLACE', col('dni'), '.', ''), dni),
-    });
-    const tiposAdmision = await TipoAdmision.findAll();
-
-    if (paciente) {
-      if (paciente.estado !== true) {
-        const mensaje = `El paciente existe pero está inactivo. No se puede generar una admisión.`;
-        return res.render('admision/nueva', {
-          mainClass: '',
-          mensaje,
-          tiposAdmision,
-          paciente,
-          dni: paciente.dni,
-          ofrecerRegistro: false,
-        });
-      }
-
-      const admisionEnUso = await admisionEnUsoDe(paciente.id_paciente);
-      if (admisionEnUso) {
-        return res.render('admision/nueva', {
-          mainClass: '',
-          mensaje: mensajeAdmisionEnUso(admisionEnUso),
-          tiposAdmision,
-          dni: paciente.dni,
-          ofrecerRegistro: false,
-        });
-      }
-
-      return res.render('admision/nueva', { mainClass: '', paciente, tiposAdmision });
-    } else {
-      const mensaje = `Paciente no encontrado. ¿Desea registrarlo?`;
-      res.render('admision/nueva', { mainClass: '', mensaje, tiposAdmision, dni, ofrecerRegistro: true });
-    }
+    await renderBusquedaPaciente(res, dni);
   } catch (error) {
     console.error('Error al buscar paciente:', error);
     res.status(500).render('admision/nueva', {

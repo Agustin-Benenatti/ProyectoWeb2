@@ -15,6 +15,13 @@ html
 
       img { max-width: 100%; }
 
+      /* Las tablas del sistema (DataTables) ocupan siempre el ancho
+         disponible: DataTables calcula un ancho fijo en píxeles que deja
+         la tabla más chica y centrada en pantallas anchas. */
+      table.dataTable {
+        width: 100% !important;
+      }
+
       .sidebar {
         width: 220px;
         background-color: #2c3e50;

@@ -297,6 +297,13 @@ const bajaLogica = async (req, res) => {
     paciente.estado = !paciente.estado;
     await paciente.save();
 
+    // Desde la admisión se puede reactivar a un paciente: al confirmar se
+    // vuelve a la búsqueda con su DNI y el formulario listo para continuar.
+    if (req.body.origen === 'admision') {
+      const dni = String(req.body.dni || paciente.dni || '').replace(/\./g, '');
+      return res.redirect(`/admision/nueva?dni=${encodeURIComponent(dni)}${paciente.estado ? '&reactivado=1' : ''}`);
+    }
+
     res.redirect('/pacientes');
   } catch (error) {
     console.error('Error al cambiar estado del paciente:', error);

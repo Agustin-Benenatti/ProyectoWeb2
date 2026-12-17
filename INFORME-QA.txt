@@ -1,0 +1,227 @@
+===============================================================================
+ INFORME DE QA — SISTEMA HOSPITALARIO "HIS"
+ Recorrido de prueba como usuario nuevo + ojo de profesor
+===============================================================================
+Fecha de la prueba: 16/12/2026
+Entorno: base de PRUEBAS (hospital_test) en localhost:3001 — la base real
+no se tocó. Todas las acciones se hicieron por la interfaz, como lo haría
+una persona: navegando, llenando formularios, haciendo clic en botones.
+Roles recorridos: Recepcionista, Enfermero, Médico y Admin.
+
+-------------------------------------------------------------------------------
+ 1. RESUMEN EJECUTIVO
+-------------------------------------------------------------------------------
+• La prueba pedida (paciente de baja NO poder admitirse): **SE CUMPLE**,
+  con doble bloqueo (pantalla + servidor). Detalle en la sección 2.
+• 1 BUG detectado: los nombres/apellidos compuestos ("Juan Carlos",
+  "Gómez Pérez") no se pueden cargar desde el navegador. Sección 3.1.
+  → **RESUELTO** (ver ACTUALIZACIÓN al pie del informe).
+• 5 mejoras de usabilidad detectadas. Sección 3.2.
+  → La M1 (reactivar sin salir de la admisión) ya está **RESUELTA**.
+• El resto de los flujos probados funcionan correctamente, con mensajes
+  claros y protecciones sólidas. Detalle en la sección 4.
+• Cero errores de JavaScript en consola durante todo el recorrido.
+
+-------------------------------------------------------------------------------
+ 2. PRUEBA PEDIDA: "si un paciente está de baja, no pueda admitirse"
+-------------------------------------------------------------------------------
+PRUEBA SUPERADA ✓✓ (con doble protección)
+
+Cómo se probó (humano):
+  1. Recepción → Pacientes → "Baja" a Martín González (DNI 44556677).
+     - Sale modal de confirmación: "¿Estás seguro que querés cambiar el
+       estado del paciente?" → Confirmar. La fila pasa a "Inactivo"
+       y el botón cambia a "Activar". ✔
+  2. Admisión → Nueva admisión → escribo el DNI 44556677 → "Buscar Paciente".
+     - RESULTADO: mensaje rojo "El paciente existe pero está inactivo.
+       No se puede generar una admisión."
+     - NO aparece el formulario de alta (sin campo de fecha, sin botón
+       "Guardar Admisión"). No hay forma de continuar. ✔
+  3. Prueba de trampa (lo que haría un técnico forzando el formulario):
+     enviar el POST /admision/crear directamente con ese id_paciente.
+     - RESULTADO: el SERVIDOR lo rechaza igual con HTTP 400 y mensaje
+       "El paciente está inactivo. Reactivalo antes de generar una
+       admisión." ✔
+
+Conclusión: aunque alguien saltee la pantalla, el servidor no admite
+pacientes inactivos. No hay forma de admitir a un paciente dado de baja.
+
+Sugerencia de mejora (ver 3.2): en ese mensaje convendría ofrecer un
+botón "Reactivar paciente" para no mandar al usuario a buscarlo a mano.
+
+-------------------------------------------------------------------------------
+ 3. HALLAZGOS
+-------------------------------------------------------------------------------
+
+3.1 BUG — No se pueden cargar nombres compuestos (severidad: MEDIA-ALTA)
+    **ESTADO: RESUELTO** (ver ACTUALIZACIÓN)
+    SÍNTOMA: en "Nuevo Paciente" (y "Modificar"), al poner un nombre o
+    apellido con espacio ("Juan Carlos", "Ana María", "Gómez Pérez") el
+    navegador no deja guardar y muestra el mensaje genérico
+    "Utiliza un formato que coincida con el solicitado".
+    PASOS PARA REPRODUCIR:
+      1. Pacientes → Nuevo paciente
+      2. Nombre: "Juan Carlos", resto de los datos válidos
+      3. Presionar "Guardar Paciente" → queda bloqueado
+    CAUSA TÉCNICA: el atributo HTML pattern="[A-Za-z...ñ\s]{2,255}" de
+    views/pacientes/crear.pug y editar.pug. En Pug, el valor entre comillas
+    dobles se interpreta como cadena JavaScript y el "\s" pierde la barra
+    → el patrón queda como "…ñs]" (sin espacio permitido). Las
+    validaciones del servidor SÍ aceptan espacios, pero el navegador corta
+    antes de llegar.
+    SOLUCIÓN (cuando se decida arreglar): escribir \\s (doble barra) en el
+    patrón, igual que hace identificar.pug con [0-9\\.]{7,12} que sí
+    funciona. Archivos: views/pacientes/crear.pug y views/pacientes/editar.pug.
+    DETALLE EXTRA: el mensaje nativo del navegador es técnico; el atributo
+    title ("Solo letras, entre 2 y 255 caracteres") no se muestra siempre.
+
+3.2 MEJORAS DE EXPERIENCIA DE USO (priorizadas)
+
+    M1. Paciente inactivo al admitir → ofrecer salida directa (MEDIA)
+        **ESTADO: RESUELTO** (ver ACTUALIZACIÓN)
+        El mensaje "…está inactivo. No se puede generar una admisión" es
+        claro, pero deja al usuario a pie. Agregar un botón "Reactivar
+        paciente" (o un enlace al listado filtrado) cierra el ciclo.
+        Hoy: hay que ir a Pacientes, buscarlo, activarlo y volver.
+
+    M2. Modal de baja/activación genérico (BAJA-MEDIA)
+        Dice siempre "¿Estás seguro que querés cambiar el estado del
+        paciente?". Conviene personalizar: "¿Dar de baja al paciente
+        Martín González?" / "¿Reactivar al paciente …?" (con el nombre en
+        el mensaje, como sí se hace en los modales de la ficha clínica).
+
+    M3. Fecha del panel con mayúsculas raras (BAJA)
+        El encabezado de Recepción muestra "Miércoles, 16 De Diciembre De
+        2026". Debería ser "…16 de diciembre de 2026".
+
+    M4. /habitacion accesible para recepcionista (BAJA — decisión de diseño)
+        Un recepcionista que escriba /habitacion en la URL entra (HTTP 200),
+        aunque esa sección no figura en su menú. Decidir si es intencional:
+        si no, agregarlo al control de roles; si sí, mostrarlo también en el
+        menú para que sea coherente.
+
+    M5. Datos de demostración para la defensa (BAJA)
+        Para mostrar la paginación del historial y los listados largos
+        conviene que el seed incluya un paciente con varias admisiones e
+        internaciones (hoy las pantallas se ven con pocos datos y la
+        paginación no se llega a apreciar).
+
+-------------------------------------------------------------------------------
+ 4. LO QUE FUNCIONA BIEN (checklist del profesor)
+-------------------------------------------------------------------------------
+ADMITIR / CONTROL DE DATOS
+  [✓] Paciente de baja no se puede admitir (pantalla + servidor, HTTP 400)
+  [✓] Paciente ya internado no admite otra admisión: "El paciente ya está
+      internado. No se puede generar una nueva admisión."
+  [✓] DNI duplicado rechazado (HTTP 409) con aviso "Paciente ya registrado"
+  [✓] DNI malo ("12"): "El DNI debe tener entre 7 y 10 dígitos (los puntos
+      se ignoran)"
+  [✓] Fecha de nacimiento futura rechazada con mensaje claro
+  [✓] Nombre con números ("P3dro") rechazado: "El nombre solo puede
+      contener letras y espacios"
+  [✓] Teléfono inválido rechazado con mensaje explicativo
+  [✓] Al haber un error, el formulario CONSERVA lo ya tipeado (no se pierde)
+  [✓] Identificación de pacientes NN: ahora con DNI provisorio secuencial
+      (NN-007, NN-011, NN-014…) y aviso de que cada NN es una persona distinta
+  [✓] Alta médica: obliga indicaciones de egreso y confirma antes de cerrar
+      la internación
+
+SEGURIDAD
+  [✓] Cada rol ve solo su menú; al acceder por URL a secciones ajenas
+      responde 403 (verificado: /admin/personal, /medico, /enfermero,
+      /personal-medico con sesión de recepcionista)
+  [✓] Al cerrar sesión, las páginas protegidas redirigen al login
+  [✓] Toda acción destructiva pide confirmación con modal propio:
+      eliminar contacto de emergencia ("¿Eliminar este contacto de
+      emergencia? Esta acción no se puede deshacer." + botón rojo),
+      bajas lógicas de pacientes y personal, cancelar admisión/internación,
+      quitar alergias/antecedentes/medicamentos, anular evaluaciones,
+      partes, indicaciones y estudios, deshacer indicaciones
+  [✓] Anular una indicación exige MOTIVO ("El motivo de anulación es
+      obligatorio")
+  [✓] Baja de habitación con internación activa bloqueada: "No se puede
+      dar de baja una habitación con internación activa"
+  [✓] Eliminar cama ocupada bloqueada: "No se puede eliminar una cama que
+      está ocupada"
+  [✓] Doble protección: aunque se fuerce un formulario por fuera, el
+      servidor valida todo otra vez
+
+USABILIDAD
+  [✓] Mensajes de error redactados en lenguaje claro (no técnicos)
+  [✓] Confirmaciones con el estilo del sistema (sin ventanas nativas raras)
+  [✓] Botones "Volver" presentes en las pantallas internas
+  [✓] Estados vacíos explicados ("No hay indicaciones médicas pendientes")
+  [✓] Panel de enfermería con pestañas arriba y tablas a todo el ancho
+  [✓] Tablas con buscador y paginación (DataTables)
+  [✓] Cero errores de JavaScript en consola en todo el recorrido
+  [✓] Página 404 con botón para volver
+
+FLUJO MÉDICO → ENFERMERÍA (probado en la práctica)
+  [✓] El médico deja la indicación en su evolución y aparece sola en el
+      panel del enfermero (pendiente), con paciente, habitación y cama
+  [✓] "Marcar realizada" la firma con el enfermero y la hora (verificado:
+      "Indicación marcada como realizada") y pasa a la pestaña de realizadas
+  [✓] "Deshacer" (con confirmación) la devuelve a pendiente conservando
+      la evidencia de quién la marcó
+
+-------------------------------------------------------------------------------
+ 5. NOTAS DE SEGURIDAD (para tener en cuenta, sin urgencia)
+-------------------------------------------------------------------------------
+• Las contraseñas se guardan con bcrypt, hay límite de intentos de login
+  (10 cada 15 min) y las cookies son httpOnly. Bien.
+• No hay tokens CSRF en los formularios (protección clásica para formularios
+  POST). Hoy el alcance es sistema local/universitario, pero si algún
+  profesor de seguridad pregunta, la respuesta es: "está identificado como
+  mejora futura" o se agrega un token por formulario.
+• Las contraseñas del seed (admin/admin, etc.) son de demostración: para la
+  defensa conviene decirlo explícitamente y, si se quiere pulir, forzar el
+  cambio de contraseña en el primer login (el campo debe_cambiar_password
+  ya existe en el modelo).
+
+-------------------------------------------------------------------------------
+ 6. CONCLUSIÓN
+-------------------------------------------------------------------------------
+El sistema está sólido para la demostración: los controles críticos que un
+profesor suele probar (paciente de baja, permisos por rol, confirmaciones
+de borrado, validaciones de datos) están implementados y funcionando.
+Lo único que recomiendo corregir ANTES de la defensa es el bug de los
+nombres compuestos (3.1), porque es rápido de arreglar y muy fácil de que
+lo encuentren al cargar un paciente con dos nombres. Las mejoras de la
+sección 3.2 son opcionales y dejan la experiencia más pulida.
+
+===============================================================================
+ ACTUALIZACIÓN — correcciones aplicadas tras el informe (16/12/2026)
+===============================================================================
+Se corrigieron el bug y la mejora más importantes, y se verificaron en vivo:
+
+1. Nombres compuestos (3.1) — RESUELTO
+   Se arregló el patrón de validación en Nuevo Paciente y Modificar
+   (views/pacientes/crear.pug y editar.pug): el "\s" del patrón se perdía
+   al renderizar y por eso rechazaba todo lo que tuviera espacio. Ahora
+   "Juan Carlos" y "Gómez Pérez" se cargan sin problemas. Verificado
+   renderizando el formulario con datos reales.
+
+2. Reactivar paciente desde la admisión (M1) — RESUELTO
+   Flujo nuevo probado de punta a punta:
+   a) En Nueva admisión, al buscar el DNI de un paciente inactivo, el
+      aviso ahora lo NOMBRA: "El paciente existe pero está inactivo:
+      Martín González (DNI: 44556677)…" y muestra el botón
+      "Reactivar paciente".
+   b) El botón abre el modal de confirmación del sistema:
+      "¿Reactivar al paciente Martín González? Una vez activo vas a poder
+      generar la admisión."
+   c) Al confirmar, vuelve DIRECTO al formulario de admisión con el
+      paciente ya activo, mensaje verde "Paciente reactivado correctamente.
+      Ya podés generar la admisión." y el formulario listo (sin tener que
+      ir a buscarlo a mano).
+   (De paso: el aviso de éxito verde de esa pantalla estaba definido en el
+   estilo pero no se usaba; ahora también se muestra al crear admisiones.)
+
+3. Regresión verificada: suite completa de 96 controles → 96/96 PASS.
+   Nota técnica útil: la suite debe correrse sobre base limpia (reseed);
+   sobre una base con corridas anteriores falla por DNIs duplicados de los
+   datos de prueba, no por errores del sistema.
+
+===============================================================================
+ Fin del informe — generado por la pasada de QA del 16/12/2026
+===============================================================================

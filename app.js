@@ -1,6 +1,28 @@
 const express = require('express');
 const pug = require('pug');
 const app = express();
+
+// Utilidades de formato disponibles en todas las vistas.
+// Las horas se muestran en formato de 12 horas con AM/PM.
+app.locals.fmtFechaHora = (valor) => {
+  if (!valor) return '—';
+  const f = new Date(valor);
+  if (Number.isNaN(f.getTime())) return '—';
+  let hora = f.getHours();
+  const sufijo = hora >= 12 ? 'PM' : 'AM';
+  hora = hora % 12 || 12;
+  return `${f.toLocaleDateString('es-AR')} ${hora}:${String(f.getMinutes()).padStart(2, '0')} ${sufijo}`;
+};
+
+// Nombre para mostrar del usuario que firma un alta: "Dr. Pérez, Juan" para
+// médicos, "Lic. …" para enfermeros y "Administrador (email)" para el resto.
+app.locals.nombreProfesional = (usuario) => {
+  if (!usuario) return '—';
+  if (usuario.Medico) return `Dr. ${usuario.Medico.apellido}, ${usuario.Medico.nombre}`;
+  if (usuario.Enfermero) return `Lic. ${usuario.Enfermero.apellido}, ${usuario.Enfermero.nombre}`;
+  if (usuario.Recepcionista) return `${usuario.Recepcionista.apellido}, ${usuario.Recepcionista.nombre}`;
+  return `Administrador (${usuario.email})`;
+};
 const sequelize = require('./config/db');
 const methodOverride = require('method-override');
 const cookieParser = require('cookie-parser');

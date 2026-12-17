@@ -21,6 +21,8 @@ const Estudio = require('../models/EstudioModels');
 const { obtenerAlergiasPaciente } = require('../utils/alergias');
 const { obtenerAntecedentesPaciente } = require('../utils/antecedentes');
 const { registrarEstadia, cerrarEstadia } = require('../utils/historialCamas');
+const Usuario = require('../models/UsuarioModels');
+const Recepcionista = require('../models/RecepcionistaModels');
 const sequelize = require('../config/db');
 
 // Error de validación: se muestra en el formulario en lugar de provocar un error 500.
@@ -883,6 +885,8 @@ const darAltaInternacion = async (req, res) => {
           indicaciones_alta: indicacionesTexto,
           receta_alta: recetaTexto || null,
           seguimiento_alta: seguimientoTexto || null,
+          // Firma del alta: queda registrado el usuario (médico o admin).
+          id_usuario_alta: req.usuario ? req.usuario.id_usuario : null,
         },
         { where: { id_internacion, estado: true }, transaction }
       );
@@ -928,6 +932,12 @@ const mostrarHistorialEnfermeria = async (req, res) => {
         {
           model: Admision,
           include: [{ model: Paciente, attributes: ['id_paciente', 'nombre', 'apellido', 'dni', 'alergias_verificadas'] }]
+        },
+        {
+          // Quién dio el alta (médico o administrador).
+          model: Usuario,
+          as: 'UsuarioAlta',
+          include: [Medico, Enfermero, Recepcionista],
         }
       ]
     });

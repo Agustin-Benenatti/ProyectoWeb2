@@ -61,7 +61,7 @@ block content
     .subtitulo
       if paciente
         | Paciente: #{paciente.apellido}, #{paciente.nombre} · DNI #{paciente.dni}
-      |  · Evaluación del #{new Date(evaluacion.fecha_evaluacion).toLocaleString('es-AR')}
+      |  · Evaluación del #{fmtFechaHora(evaluacion.fecha_evaluacion)}
 
     if error
       .alert-error= error

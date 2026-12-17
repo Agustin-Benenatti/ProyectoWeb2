@@ -76,6 +76,10 @@ Internacion.belongsTo(Admision, { foreignKey: 'id_admision' });
 Internacion.belongsTo(MotivoInternacion, { foreignKey: 'id_motivo_internacion' });
 MotivoInternacion.hasMany(Internacion, { foreignKey: 'id_motivo_internacion' });
 
+// Quién dio el alta médica (usuario: médico o administrador).
+Internacion.belongsTo(Usuario, { foreignKey: 'id_usuario_alta', as: 'UsuarioAlta' });
+Usuario.hasMany(Internacion, { foreignKey: 'id_usuario_alta', as: 'Altas' });
+
 // Asociación HABITACION
 Habitacion.belongsTo(Ala, { foreignKey: 'id_ala', as: "Ala"});
 Ala.hasMany(Habitacion, { foreignKey: 'id_ala', as:"Habitaciones" });

@@ -64,7 +64,7 @@ block content
               td= i.fecha_ingreso ? new Date(i.fecha_ingreso).toLocaleDateString('es-AR') : ''
               td
                 if ultimaEval
-                  = new Date(ultimaEval.fecha_evaluacion).toLocaleString('es-AR')
+                  = fmtFechaHora(ultimaEval.fecha_evaluacion)
                 else
                   | Sin evaluación
               td
@@ -110,7 +110,7 @@ block content
                   td= parte && parte.Medico ? `Dr/a. ${parte.Medico.apellido}, ${parte.Medico.nombre}` : '—'
                   td
                     span.badge.bg-secondary= registro.partes.length
-                  td= parte ? new Date(parte.fecha).toLocaleString('es-AR') : '—'
+                  td= parte ? fmtFechaHora(parte.fecha) : '—'
                   td.text-end
                     a.btn.btn-sm.btn-outline-primary.me-1(href=`/personal-medico/evaluar/${i.id_internacion}`) Nueva evolución
                     a.btn.btn-sm.btn-outline-secondary(href=`/internacion/historial/${i.id_internacion}`) Historial

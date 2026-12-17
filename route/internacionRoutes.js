@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const internacionController = require('../controllers/internacionController');
+const { soloRol } = require('../middlewares/auth');
 
 // Mostrar panel principal
 router.get('/', internacionController.mostrarListaInternacion);
@@ -16,8 +17,8 @@ router.get('/generar-internacion/:id_admision', internacionController.mostrarFor
 router.post('/crear', internacionController.crearInternacion);
 
 //Ruta para la baja logica de internación
-router.get('/:id_internacion/alta', internacionController.mostrarFormularioAlta);
-router.patch('/:id_internacion/alta', internacionController.darAltaInternacion);
+router.get('/:id_internacion/alta', soloRol('admin', 'medico'), internacionController.mostrarFormularioAlta);
+router.patch('/:id_internacion/alta', soloRol('admin', 'medico'), internacionController.darAltaInternacion);
 
 // Traslado de cama y cancelación por error de carga
 router.get('/:id_internacion/trasladar', internacionController.mostrarFormularioTraslado);

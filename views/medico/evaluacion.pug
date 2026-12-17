@@ -291,7 +291,7 @@ block content
       if ultimaEvaluacion
         .evaluacion-card
           .evaluacion-header
-            span #{new Date(ultimaEvaluacion.fecha_evaluacion).toLocaleString('es-AR')}
+            span #{fmtFechaHora(ultimaEvaluacion.fecha_evaluacion)}
             span Enfermería
           .info-group
             span.label Síntomas / motivo
@@ -367,7 +367,7 @@ block content
         each parte in partes
           .parte-card(style=parte.estado === 'anulada' ? 'opacity:0.7;' : '')
             .evaluacion-header
-              span #{new Date(parte.fecha).toLocaleString('es-AR')}
+              span #{fmtFechaHora(parte.fecha)}
               if parte.estado === 'anulada'
                 span.badge-estado.badge-anulada ANULADA
               else if usuario && ['admin', 'medico'].includes(usuario.rol) && internacion.estado
@@ -413,9 +413,9 @@ block content
                     else
                       span.badge-estado.badge-pendiente Pendiente
                   td= enfermero ? `${enfermero.apellido}, ${enfermero.nombre}` : '—'
-                  td= indicacion.fecha_realizacion ? new Date(indicacion.fecha_realizacion).toLocaleString('es-AR') : '—'
+                  td= indicacion.fecha_realizacion ? fmtFechaHora(indicacion.fecha_realizacion) : '—'
                   td
-                    = new Date(indicacion.fecha_indicacion).toLocaleString('es-AR')
+                    = fmtFechaHora(indicacion.fecha_indicacion)
                     if medico
                       br
                       small(style="color:#666;") Por #{medico.apellido}, #{medico.nombre}
@@ -474,7 +474,7 @@ block content
                       span.badge-estado.badge-realizada Realizado
                     else
                       span.badge-estado.badge-pendiente Solicitado
-                  td= new Date(estudio.fecha_solicitud).toLocaleString('es-AR')
+                  td= fmtFechaHora(estudio.fecha_solicitud)
                   td
                     if estudio.estado === 'anulado'
                       span(style="color:#b71c1c;") Estudio anulado
