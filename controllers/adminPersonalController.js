@@ -351,26 +351,7 @@ const renderFormulario = async (res, tipo, cfg, opciones = {}) => {
 
 const index = async (req, res) => {
   try {
-    const secciones = [];
-
-    for (const [tipo, cfg] of Object.entries(CONFIG)) {
-      const registros = await cfg.modelo.findAll({
-        include: cfg.include,
-        order: cfg.orden,
-      });
-
-      secciones.push({
-        tipo,
-        singular: cfg.singular,
-        plural: cfg.plural,
-        columnas: cfg.columnas.map((c) => c.label),
-        filas: registros.map((registro) => ({
-          id: registro[cfg.primaryKey],
-          valores: cfg.columnas.map((c) => c.value(registro)),
-          estado: registro.estado,
-        })),
-      });
-    }
+    const secciones = await obtenerSecciones();
 
     res.render('personal/lista', {
       mainClass: '',
@@ -381,6 +362,128 @@ const index = async (req, res) => {
   } catch (error) {
     console.error('Error al listar el personal:', error);
     res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el personal' });
+  }
+};
+
+const obtenerSecciones = async () => {
+  const secciones = [];
+
+  for (const [tipo, cfg] of Object.entries(CONFIG)) {
+    const registros = await cfg.modelo.findAll({
+      include: cfg.include,
+      order: cfg.orden,
+    });
+
+    secciones.push({
+      tipo,
+      singular: cfg.singular,
+      plural: cfg.plural,
+      columnas: cfg.columnas.map((c) => c.label),
+      filas: registros.map((registro) => ({
+        id: registro[cfg.primaryKey],
+        valores: cfg.columnas.map((c) => c.value(registro)),
+        estado: registro.estado,
+      })),
+    });
+  }
+
+  return secciones;
+};
+
+// Muestra el formulario para que el administrador defina la contraseña temporal.
+const mostrarFormularioReset = async (req, res) => {
+  const resuelto = resolverTipo(req, res);
+  if (!resuelto) return;
+  const { tipo, cfg } = resuelto;
+
+  try {
+    const registro = await cfg.modelo.findByPk(req.params.id);
+    if (!registro) {
+      return res.redirect(`/admin/personal?error=${encodeURIComponent('Registro de personal no encontrado.')}`);
+    }
+
+    const usuario = await Usuario.findOne({
+      where: { [cfg.usuarioForeignKey]: registro[cfg.primaryKey] },
+    });
+
+    if (!usuario) {
+      return res.redirect(
+        `/admin/personal?error=${encodeURIComponent(`El ${cfg.singular.toLowerCase()} ${registro.nombre} ${registro.apellido} no tiene una cuenta de acceso asignada.`)}#${tipo}`
+      );
+    }
+
+    res.render('personal/reset-password', {
+      mainClass: '',
+      tipo,
+      singular: cfg.singular,
+      registroId: registro[cfg.primaryKey],
+      registro,
+      cuenta: usuario,
+      error: null,
+    });
+  } catch (error) {
+    console.error('Error al cargar el formulario de restablecimiento:', error);
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al cargar el formulario de restablecimiento' });
+  }
+};
+
+// Restablece la contraseña de la cuenta de acceso con una contraseña temporal
+// definida por el administrador (misma política que al crear el personal):
+// se fuerza el cambio al ingresar y se cierran las sesiones activas.
+const restablecerPassword = async (req, res) => {
+  const resuelto = resolverTipo(req, res);
+  if (!resuelto) return;
+  const { tipo, cfg } = resuelto;
+
+  try {
+    const registro = await cfg.modelo.findByPk(req.params.id);
+    if (!registro) {
+      return res.redirect(`/admin/personal?error=${encodeURIComponent('Registro de personal no encontrado.')}`);
+    }
+
+    const usuario = await Usuario.findOne({
+      where: { [cfg.usuarioForeignKey]: registro[cfg.primaryKey] },
+    });
+
+    if (!usuario) {
+      return res.redirect(
+        `/admin/personal?error=${encodeURIComponent(`El ${cfg.singular.toLowerCase()} ${registro.nombre} ${registro.apellido} no tiene una cuenta de acceso asignada.`)}#${tipo}`
+      );
+    }
+
+    const renderError = (mensaje) => res.status(400).render('personal/reset-password', {
+      mainClass: '',
+      tipo,
+      singular: cfg.singular,
+      registroId: registro[cfg.primaryKey],
+      registro,
+      cuenta: usuario,
+      error: mensaje,
+    });
+
+    const password = (req.body.password || '').trim();
+    if (!password) {
+      return renderError('La contraseña temporal es obligatoria.');
+    }
+    if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      return renderError('La contraseña temporal debe tener al menos 8 caracteres, con al menos una letra y un número.');
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    await usuario.update({
+      password: passwordHash,
+      debe_cambiar_password: true,
+    });
+    // Revoca las sesiones abiertas: todo JWT emitido antes queda inválido.
+    await usuario.increment('session_version');
+
+    res.redirect(
+      `/admin/personal?exito=${encodeURIComponent('Contraseña restablecida correctamente. Comunicá la nueva contraseña al usuario: deberá cambiarla al ingresar.') }#${tipo}`
+    );
+  } catch (error) {
+    console.error('Error al restablecer la contraseña:', error);
+    res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al restablecer la contraseña' });
   }
 };
 
@@ -622,6 +725,10 @@ const cambiarEstado = async (req, res) => {
       await registro.update({ estado: nuevoEstado }, { transaction });
       if (usuarioVinculado) {
         await usuarioVinculado.update({ estado: nuevoEstado }, { transaction });
+        // Al dar de baja se revocan también las sesiones abiertas del usuario.
+        if (!nuevoEstado) {
+          await usuarioVinculado.increment('session_version', { transaction });
+        }
       }
     });
 
@@ -641,4 +748,6 @@ module.exports = {
   crear,
   actualizar,
   cambiarEstado,
+  mostrarFormularioReset,
+  restablecerPassword,
 };

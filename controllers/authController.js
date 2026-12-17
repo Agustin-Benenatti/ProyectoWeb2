@@ -42,7 +42,7 @@ const login = async (req, res) => {
 
     const usuario = await Usuario.findOne({ where: { email } });
 
-    if (!usuario || !usuario.estado) {
+    if (!usuario) {
       return res.status(401).render('auth/login', {
         error: 'Email o contraseña incorrectos.',
         email,
@@ -54,6 +54,17 @@ const login = async (req, res) => {
     if (!passwordValida) {
       return res.status(401).render('auth/login', {
         error: 'Email o contraseña incorrectos.',
+        email,
+        mostrarDemo,
+      });
+    }
+
+    // Credenciales correctas pero cuenta dada de baja: se avisa con claridad.
+    // El estado solo se revela si la contraseña era válida; para cualquier
+    // otro caso el mensaje sigue siendo genérico.
+    if (!usuario.estado) {
+      return res.status(403).render('auth/login', {
+        error: 'Tu cuenta fue dada de baja. Comunicáte con el administrador para reactivarla.',
         email,
         mostrarDemo,
       });

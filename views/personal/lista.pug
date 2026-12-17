@@ -75,6 +75,7 @@ block content
                               button.btn.btn-sm.btn-outline-danger(type='submit' onclick="return confirmarEnvio(this.form, '¿Dar de baja a este miembro del personal? Se bloqueará su acceso al sistema.')") Dar de baja
                             else
                               button.btn.btn-sm.btn-outline-success(type='submit' onclick="return confirmarEnvio(this.form, '¿Reactivar a este miembro del personal?')") Reactivar
+                          a.btn.btn-sm.btn-outline-warning(href=`/admin/personal/${seccion.tipo}/${fila.id}/reset-password`) Restablecer contraseña
           else
             .alert.alert-info.mb-0 No hay #{seccion.plural.toLowerCase()} registrados.
 
