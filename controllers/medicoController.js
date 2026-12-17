@@ -494,6 +494,13 @@ const anularParte = async (req, res) => {
     const parte = await ParteMedico.findByPk(req.params.id);
     if (!parte) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Parte médico no encontrado' });
 
+    // Solo puede anularlo el médico que lo firmó (o un administrador).
+    if (req.usuario.rol === 'medico' && Number(req.usuario.id_medico) !== Number(parte.id_medico)) {
+      return res.redirect(
+        `/internacion/historial/${parte.id_internacion}?error=${encodeURIComponent('Solo el médico que firmó el parte o un administrador pueden anularlo.')}`
+      );
+    }
+
     const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
     if (!motivo) {
       return res.redirect(
@@ -551,6 +558,13 @@ const anularEstudio = async (req, res) => {
     const estudio = await Estudio.findByPk(req.params.id);
     if (!estudio) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Estudio no encontrado' });
 
+    // Solo puede anularlo el médico que lo solicitó (o un administrador).
+    if (req.usuario.rol === 'medico' && Number(req.usuario.id_medico) !== Number(estudio.id_medico)) {
+      return res.redirect(
+        `/personal-medico/evaluar/${estudio.id_internacion}?estudioError=${encodeURIComponent('Solo el médico que solicitó el estudio o un administrador pueden anularlo.')}`
+      );
+    }
+
     const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);
     if (!motivo) {
       return res.redirect(
@@ -598,6 +612,13 @@ const anularIndicacion = async (req, res) => {
     // (id_parte_medico → parte_medico.id_internacion).
     const parte = await ParteMedico.findByPk(indicacion.id_parte_medico);
     if (!parte) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Parte médico no encontrado' });
+
+    // Solo puede anularla el médico que la indicó (o un administrador).
+    if (req.usuario.rol === 'medico' && Number(req.usuario.id_medico) !== Number(parte.id_medico)) {
+      return res.redirect(
+        `/internacion/historial/${parte.id_internacion}?error=${encodeURIComponent('Solo el médico que dio la indicación o un administrador pueden anularla.')}`
+      );
+    }
     const idInternacion = parte.id_internacion;
 
     const motivo = normalizarTexto(req.body.motivo || req.body.motivo_anulacion);

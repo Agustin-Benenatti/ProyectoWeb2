@@ -888,6 +888,11 @@ const actualizarEvaluacion = async (req, res) => {
         const evaluacion = await EvaluacionEnfermeria.findByPk(req.params.id);
         if (!evaluacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Evaluación no encontrada' });
 
+        // Solo puede editarla el enfermero que la registró (o un administrador).
+        if (req.usuario.rol === 'enfermero' && Number(req.usuario.id_enfermero) !== Number(evaluacion.id_enfermero)) {
+            return res.redirect(`/internacion/historial/${evaluacion.id_internacion}?error=${encodeURIComponent('Solo el enfermero que registró la evaluación o un administrador pueden editarla.')}`);
+        }
+
         if (evaluacion.estado === 'anulada') {
             return res.redirect(`/internacion/historial/${evaluacion.id_internacion}?error=${encodeURIComponent('No se puede editar una evaluación anulada.')}`);
         }
@@ -960,6 +965,11 @@ const anularEvaluacion = async (req, res) => {
     try {
         const evaluacion = await EvaluacionEnfermeria.findByPk(req.params.id);
         if (!evaluacion) return res.status(404).render('errores/404', { mainClass: '', mensaje: 'Evaluación no encontrada' });
+
+        // Solo puede anularla el enfermero que la registró (o un administrador).
+        if (req.usuario.rol === 'enfermero' && Number(req.usuario.id_enfermero) !== Number(evaluacion.id_enfermero)) {
+            return res.redirect(`/internacion/historial/${evaluacion.id_internacion}?error=${encodeURIComponent('Solo el enfermero que registró la evaluación o un administrador pueden anularla.')}`);
+        }
 
         if (evaluacion.estado !== 'anulada') {
             // Misma guarda que para editar: con el alta médica no se toca nada.
