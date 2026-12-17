@@ -95,7 +95,7 @@ block content
           if antecedentes && antecedentes.length > 0
             h3(style="font-size:15px; margin:12px 0 8px;") Enfermedades y cirugías
             .table-responsive
-              table.table.table-sm.table-hover.align-middle.mb-3
+              table.table.table-sm.table-hover.align-middle.mb-3.tabla-dt
                 thead.table-light
                   tr
                     th Tipo
@@ -112,7 +112,7 @@ block content
           if medicamentos && medicamentos.length > 0
             h3(style="font-size:15px; margin:12px 0 8px;") Medicamentos actuales
             .table-responsive
-              table.table.table-sm.table-hover.align-middle.mb-3
+              table.table.table-sm.table-hover.align-middle.mb-3.tabla-dt
                 thead.table-light
                   tr
                     th Nombre
@@ -129,7 +129,7 @@ block content
           if familiares && familiares.length > 0
             h3(style="font-size:15px; margin:12px 0 8px;") Antecedentes familiares
             .table-responsive
-              table.table.table-sm.table-hover.align-middle.mb-0
+              table.table.table-sm.table-hover.align-middle.mb-0.tabla-dt
                 thead.table-light
                   tr
                     th Familiar
@@ -209,7 +209,7 @@ block content
                       span.label Seguimiento
                       | #{internacion.seguimiento_alta}
 
-              h3.seccion Evaluaciones de Enfermería
+              h3.seccion(data-paginar=".eval-card" data-por="5") Evaluaciones de Enfermería
               if registro.evaluaciones && registro.evaluaciones.length > 0
                 each evaluacion in registro.evaluaciones
                   .eval-card
@@ -219,9 +219,7 @@ block content
                         span(style="background:#b71c1c; color:#fff; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:700; margin-left:8px;") ANULADA
                     if evaluacion.estado === 'anulada'
                       div(style="color:#b71c1c; font-weight:600; font-size:13px; margin-bottom:6px;")
-                        | Anulada
-                        if evaluacion.motivo_anulacion
-                          |  · #{evaluacion.motivo_anulacion}
+                        | Anulada#{evaluacion.fecha_anulacion ? ' el ' + fmtFechaHora(evaluacion.fecha_anulacion) : ''}#{evaluacion.UsuarioAnulacion ? ' por ' + nombreProfesional(evaluacion.UsuarioAnulacion) : ''}#{evaluacion.motivo_anulacion ? ' · ' + evaluacion.motivo_anulacion : ''}
                     div
                       strong Síntomas:
                       |  #{evaluacion.sintomas}
@@ -244,13 +242,17 @@ block content
                     div
                       strong Plan:
                       |  #{evaluacion.plan_cuidados || 'Sin detalles'}
+                    if evaluacion.Enfermero
+                      div
+                        strong Registrada por:
+                        |  Enfermero/a #{evaluacion.Enfermero.apellido}, #{evaluacion.Enfermero.nombre}
               else
                 p.sin-datos Sin evaluaciones de enfermería.
 
               h3.seccion Evaluaciones Médicas
               if registro.partes && registro.partes.length > 0
                 .table-responsive
-                  table.table.table-sm.table-hover.align-middle.mb-0
+                  table.table.table-sm.table-hover.align-middle.mb-0.tabla-dt
                     thead.table-light
                       tr
                         th Fecha
@@ -270,7 +272,7 @@ block content
               h3.seccion Indicaciones de enfermería
               if registro.indicaciones && registro.indicaciones.length > 0
                 .table-responsive
-                  table.table.table-sm.table-hover.align-middle.mb-0
+                  table.table.table-sm.table-hover.align-middle.mb-0.tabla-dt
                     thead.table-light
                       tr
                         th Indicación
@@ -286,10 +288,12 @@ block content
                           td
                             if indicacion.estado === 'realizada'
                               span.badge.bg-success Realizada
+                            else if indicacion.estado === 'anulada'
+                              span.badge.bg-danger Anulada
                             else
                               span.badge.bg-warning.text-dark Pendiente
                           td= indicacion.Parte_Medico && indicacion.Parte_Medico.Medico ? `${indicacion.Parte_Medico.Medico.apellido}, ${indicacion.Parte_Medico.Medico.nombre}` : '—'
-                          td= indicacion.Enfermero ? `${indicacion.Enfermero.apellido}, ${indicacion.Enfermero.nombre}` : '—'
+                          td= indicacion.Enfermero ? `Enfermero/a ${indicacion.Enfermero.apellido}, ${indicacion.Enfermero.nombre}` : '—'
                           td= fmtFechaHora(indicacion.fecha_indicacion)
                           td= indicacion.fecha_realizacion ? fmtFechaHora(indicacion.fecha_realizacion) : '—'
               else
@@ -298,7 +302,7 @@ block content
               h3.seccion Estudios
               if registro.estudios && registro.estudios.length > 0
                 .table-responsive
-                  table.table.table-sm.table-hover.align-middle.mb-0
+                  table.table.table-sm.table-hover.align-middle.mb-0.tabla-dt
                     thead.table-light
                       tr
                         th Tipo
@@ -314,6 +318,8 @@ block content
                           td
                             if estudio.estado === 'realizado'
                               span.badge.bg-success Realizado
+                            else if estudio.estado === 'anulado'
+                              span.badge.bg-danger Anulado
                             else
                               span.badge.bg-warning.text-dark Solicitado
                           td= new Date(estudio.fecha_solicitud).toLocaleDateString('es-AR')
@@ -340,3 +346,12 @@ block content
             span.pag-btn.pag-inactivo Siguiente →
     else
       .alert.alert-info No hay admisiones ni registros clínicos para este paciente.
+
+  //- DataTables: paginado y buscador en las tablas de registros clínicos.
+  link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
+  script(src='https://code.jquery.com/jquery-3.6.0.min.js')
+  script(src='https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js')
+  script.
+    $(function () {
+      $('.tabla-dt').DataTable({ responsive: true, language: { url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' } });
+    });

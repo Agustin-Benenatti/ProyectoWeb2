@@ -163,7 +163,7 @@ block content
             p.value= internacion.seguimiento_alta
 
     if evaluaciones && evaluaciones.length > 0
-      h3 Evaluaciones Registradas (#{evaluaciones.length})
+      h3(data-paginar=".evaluacion-card" data-por="5") Evaluaciones Registradas (#{evaluaciones.length})
       
       each evaluacion, index in evaluaciones
         .evaluacion-card(style=evaluacion.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
@@ -201,24 +201,27 @@ block content
               .signo-label Temperatura
           
           .info-group
-            span.label Cuidado del Catálogo:
+            span.label Tipo de cuidado:
             span.value #{evaluacion.Cuidado ? evaluacion.Cuidado.descripcion : 'No especificado'}
           
           .info-group
-            span.label Plan de Cuidados / Detalles:
+            span.label Plan de cuidados:
             p.value #{evaluacion.plan_cuidados || 'Sin detalles adicionales.'}
           
           .info-group
             span.label Observaciones:
             p.value #{evaluacion.observaciones || 'Sin observaciones.'}
 
+          if evaluacion.Enfermero
+            .info-group
+              span.label Registrada por:
+              span.value Enfermero/a #{evaluacion.Enfermero.apellido}, #{evaluacion.Enfermero.nombre}
+
           if evaluacion.estado === 'anulada'
             .info-group
-              span.label Anulada:
+              span.label Anulación:
               p.value
-                | #{evaluacion.fecha_anulacion ? fmtFechaHora(evaluacion.fecha_anulacion) : ''}
-                if evaluacion.motivo_anulacion
-                  |  · #{evaluacion.motivo_anulacion}
+                | Anulada#{evaluacion.fecha_anulacion ? ' el ' + fmtFechaHora(evaluacion.fecha_anulacion) : ''}#{evaluacion.UsuarioAnulacion ? ' por ' + nombreProfesional(evaluacion.UsuarioAnulacion) : ''}#{evaluacion.motivo_anulacion ? ' · Motivo: ' + evaluacion.motivo_anulacion : ''}
     
     else
       .sin-evaluaciones
@@ -226,7 +229,7 @@ block content
         p Presione el botón "Nueva Evaluación" para registrar la primera evaluación.
 
     if partesMedicos && partesMedicos.length > 0
-      h3(style="border-bottom-color: #2e7d32; color: #2e7d32;") Evaluaciones Médicas
+      h3(style="border-bottom-color: #2e7d32; color: #2e7d32;" data-paginar=".parte-card" data-por="5") Evaluaciones Médicas
       each parte, index in partesMedicos
         .parte-card(style=parte.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
@@ -254,7 +257,7 @@ block content
               p.value.nota-audit= 'Anulada el ' + (parte.fecha_anulacion ? fmtFechaHora(parte.fecha_anulacion) : '—') + ' por el usuario #' + (parte.id_usuario_anulacion || '—') + (parte.motivo_anulacion ? ' · Motivo: ' + parte.motivo_anulacion : '')
 
     if indicaciones && indicaciones.length > 0
-      h3(style="border-bottom-color: #6c757d; color: #495057;") Indicaciones de Enfermería
+      h3(style="border-bottom-color: #6c757d; color: #495057;" data-paginar=".indicacion-card" data-por="5") Indicaciones de Enfermería
       each indicacion in indicaciones
         .indicacion-card(style=indicacion.estado === 'anulada' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header
@@ -276,7 +279,7 @@ block content
             span.value #{indicacion.Parte_Medico && indicacion.Parte_Medico.Medico ? indicacion.Parte_Medico.Medico.apellido + ', ' + indicacion.Parte_Medico.Medico.nombre : 'No registrado'}
           .info-group
             span.label Realizada por:
-            span.value #{indicacion.Enfermero ? indicacion.Enfermero.apellido + ', ' + indicacion.Enfermero.nombre : '—'}
+            span.value #{indicacion.Enfermero ? 'Enfermero/a ' + indicacion.Enfermero.apellido + ', ' + indicacion.Enfermero.nombre : '—'}
           if indicacion.fecha_realizacion
             .info-group
               span.label Fecha de realización:
@@ -287,10 +290,10 @@ block content
           if indicacion.estado === 'anulada'
             .info-group
               span.label Anulación:
-              p.value.nota-audit= 'Anulada el ' + (indicacion.fecha_anulacion ? fmtFechaHora(indicacion.fecha_anulacion) : '—') + ' por el usuario #' + (indicacion.id_usuario_anulacion || '—') + (indicacion.motivo_anulacion ? ' · Motivo: ' + indicacion.motivo_anulacion : '')
+              p.value.nota-audit= 'Anulada el ' + (indicacion.fecha_anulacion ? fmtFechaHora(indicacion.fecha_anulacion) : '—') + (indicacion.UsuarioAnulacion ? ' por ' + nombreProfesional(indicacion.UsuarioAnulacion) : '') + (indicacion.motivo_anulacion ? ' · Motivo: ' + indicacion.motivo_anulacion : '')
 
     if estudios && estudios.length > 0
-      h3(style="border-bottom-color: #6c757d; color: #495057;") Estudios
+      h3(style="border-bottom-color: #6c757d; color: #495057;" data-paginar=".indicacion-card" data-por="5") Estudios
       each estudio in estudios
         .indicacion-card(style=estudio.estado === 'anulado' ? 'opacity:0.75; border-color:#ef9a9a;' : '')
           .evaluacion-header

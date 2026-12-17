@@ -19,8 +19,8 @@ app.locals.fmtFechaHora = (valor) => {
 app.locals.nombreProfesional = (usuario) => {
   if (!usuario) return '—';
   if (usuario.Medico) return `Dr. ${usuario.Medico.apellido}, ${usuario.Medico.nombre}`;
-  if (usuario.Enfermero) return `Lic. ${usuario.Enfermero.apellido}, ${usuario.Enfermero.nombre}`;
-  if (usuario.Recepcionista) return `${usuario.Recepcionista.apellido}, ${usuario.Recepcionista.nombre}`;
+  if (usuario.Enfermero) return `Enfermero/a ${usuario.Enfermero.apellido}, ${usuario.Enfermero.nombre}`;
+  if (usuario.Recepcionista) return `Recepcionista ${usuario.Recepcionista.apellido}, ${usuario.Recepcionista.nombre}`;
   return `Administrador (${usuario.email})`;
 };
 const sequelize = require('./config/db');

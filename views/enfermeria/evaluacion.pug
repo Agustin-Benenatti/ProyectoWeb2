@@ -457,18 +457,19 @@ block content
                       button.btn-mini.btn-remove(type="button" onclick="eliminarFila(this)") X
           button.btn-mini.btn-add(type="button" onclick="agregarFamiliar()") + Agregar
 
-      h4(style="margin-top: 20px; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Plan de Cuidados
-      
+      h4(style="margin-top: 20px; margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 5px;") Cuidado del paciente
+      p(style="margin-bottom: 15px; color: #666; font-size: 13px;") El cuidado se registra en dos partes: el tipo de cuidado (estándar del catálogo) y el plan aplicado. Ambos son obligatorios.
+
       .form-group
-        label(for="id_cuidado_paciente") Selección del Catálogo:
+        label(for="id_cuidado_paciente") Tipo de cuidado (catálogo):
         select#id_cuidado_paciente.form-control(name="id_cuidado_paciente" required)
-          option(value="" disabled selected=(!valores || !valores.id_cuidado_paciente)) Seleccione un cuidado del catálogo...
+          option(value="" disabled selected=(!valores || !valores.id_cuidado_paciente)) Seleccione el tipo de cuidado...
           each cuidado in listaCuidados
             option(value=cuidado.id_cuidado_paciente selected=(valores && String(valores.id_cuidado_paciente) === String(cuidado.id_cuidado_paciente))) #{cuidado.descripcion}
 
       .form-group
         label(for="plan_cuidados") Plan de cuidados:
-        textarea#plan_cuidados.form-control(name="plan_cuidados" rows="3" required maxlength="255" placeholder="Escriba el plan de cuidados, dosificación o detalles específicos...")= valores && valores.plan_cuidados ? valores.plan_cuidados : ''
+        textarea#plan_cuidados.form-control(name="plan_cuidados" rows="3" required maxlength="255" placeholder="Describa el plan aplicado: dosis, frecuencia u observaciones específicas...")= valores && valores.plan_cuidados ? valores.plan_cuidados : ''
 
       .form-group(style="margin-top: 30px;")
         button.btn.btn-primary(type="submit") Guardar Evaluación

@@ -232,7 +232,7 @@ block content
         if antecedentes && antecedentes.length > 0
           h3 Enfermedades y cirugías
           div(style="overflow-x:auto;")
-            table.estudios-table
+            table.estudios-table.tabla-dt
               thead
                 tr
                   th Tipo
@@ -250,7 +250,7 @@ block content
         if medicamentos && medicamentos.length > 0
           h3 Medicamentos actuales
           div(style="overflow-x:auto;")
-            table.estudios-table
+            table.estudios-table.tabla-dt
               thead
                 tr
                   th Nombre
@@ -268,7 +268,7 @@ block content
         if familiares && familiares.length > 0
           h3 Antecedentes familiares
           div(style="overflow-x:auto;")
-            table.estudios-table
+            table.estudios-table.tabla-dt
               thead
                 tr
                   th Familiar
@@ -329,6 +329,8 @@ block content
     //- EVOLUCION MEDICA
     .section-card
       h2 Evolución médica
+      if evolucionExito
+        .alert.alert-info= estudioSolicitado ? 'Evolución médica registrada y estudio solicitado correctamente.' : 'Evolución médica registrada correctamente.'
       if puedeEvolucionar
         form(action=`/personal-medico/evaluar/${internacion.id_internacion}` method="POST")
           if medicoLogueado
@@ -358,12 +360,23 @@ block content
             textarea#tratamiento.form-control(name="tratamiento" rows="3" required placeholder="Indique el tratamiento o cuidado que debe realizar enfermería...")
 
           .form-group
+            label(for="id_tipo_estudio") Solicitar un estudio junto con la evolución (opcional)
+            select#id_tipo_estudio.form-control(name="id_tipo_estudio")
+              option(value="") Ninguno
+              each tipo in tiposEstudio
+                option(value=tipo.id_tipo_estudio)= tipo.nombre
+
+          .form-group
+            label(for="descripcion_estudio") Descripción / indicación del estudio
+            textarea#descripcion_estudio.form-control(name="descripcion_estudio" rows="2" placeholder="Solo si seleccionaste un estudio arriba. Ej.: hemograma completo, radiografía de tórax...")
+
+          .form-group
             button.btn.btn-primary(type="submit") Guardar evolución médica
       else
         .alert.alert-warning Tu usuario no tiene un perfil de médico asociado. Contactá al administrador.
 
       if partes && partes.length > 0
-        h3 Evoluciones anteriores
+        h3(data-paginar=".parte-card" data-por="5") Evoluciones anteriores
         each parte in partes
           .parte-card(style=parte.estado === 'anulada' ? 'opacity:0.7;' : '')
             .evaluacion-header
@@ -390,7 +403,7 @@ block content
       h2 Indicaciones a enfermería
       if indicaciones && indicaciones.length > 0
         div(style="overflow-x:auto;")
-          table.estudios-table
+          table.estudios-table.tabla-dt
             thead
               tr
                 th Indicación
@@ -430,31 +443,10 @@ block content
       if estudioError
         .alert.alert-danger= estudioError
 
-      h3 Solicitar nuevo estudio
-      form(method='POST' action=`/personal-medico/estudios/${internacion.id_internacion}`)
-        if esAdmin
-          .form-group
-            label(for='id_medico_estudio') Médico solicitante
-            select#id_medico_estudio.form-control(name='id_medico' required)
-              option(value='' disabled selected) Seleccione un médico...
-              each medico in medicos
-                option(value=medico.id_medico) #{medico.apellido}, #{medico.nombre}
-        .form-group
-          label(for='id_tipo_estudio') Tipo de estudio
-          select#id_tipo_estudio.form-control(name='id_tipo_estudio' required)
-            option(value='' disabled selected) Seleccione un tipo...
-            each tipo in tiposEstudio
-              option(value=tipo.id_tipo_estudio)= tipo.nombre
-        .form-group
-          label(for='descripcion_estudio') Descripción / indicación
-          textarea#descripcion_estudio.form-control(name='descripcion' rows='2' required placeholder='Ej: hemograma completo, radiografía de tórax...')
-        .form-group
-          button.btn.btn-primary(type='submit') Solicitar estudio
-
       h3 Estudios de la internación
       if estudios && estudios.length > 0
         div(style="overflow-x:auto;")
-          table.estudios-table
+          table.estudios-table.tabla-dt
             thead
               tr
                 th Tipo
@@ -492,3 +484,12 @@ block content
                           button.btn-anular(type='submit') Anular estudio
       else
         p(style="color:#777;") No hay estudios solicitados para esta internación.
+
+    //- DataTables: paginado y buscador en las tablas clínicas.
+    link(rel='stylesheet', href='https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css')
+    script(src='https://code.jquery.com/jquery-3.6.0.min.js')
+    script(src='https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js')
+    script.
+      $(function () {
+        $('.tabla-dt').DataTable({ responsive: true, language: { url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' } });
+      });

@@ -12,11 +12,10 @@ const sequelize = require('../config/db');
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 
-// Para validar que el documento sea único entre todo el personal.
-// (El email vive solo en la cuenta de usuario, cuya unicidad ya garantiza la base.)
+
 const MODELOS_PERSONAL = [Medico, Enfermero, Recepcionista];
 
-// Configuración de cada tipo de personal: modelo, campos del formulario y columnas del listado.
+// Configuración de cada tipo de personal: modelo, campos del formulario y columnas del listado
 const CONFIG = {
   medicos: {
     modelo: Medico,
@@ -165,7 +164,7 @@ const construirDatos = (cfg, body, esEdicion = false) => {
     let valor = body[campo.name];
     if (typeof valor === 'string') valor = valor.trim();
 
-    // El documento se normaliza sin puntos ("35.123.456" → "35123456").
+    // El documento se normaliza sin puntos ejemplo ("35.123.456" → "35123456").
     if (campo.name === 'documento' && typeof valor === 'string') {
       valor = valor.replace(/\./g, '');
     }

@@ -215,6 +215,8 @@ const mostrarFormularioEvaluacion = async (req, res) => {
     res.render('medico/evaluacion', {
       mainClass: '',
       ...datos,
+      evolucionExito: req.query.evolucionExito === '1',
+      estudioSolicitado: req.query.estudioSolicitado === '1',
       estudioExito: req.query.estudioExito === '1',
       estudioError: req.query.estudioError || null,
       error: null,
@@ -228,7 +230,7 @@ const mostrarFormularioEvaluacion = async (req, res) => {
 const guardarEvaluacionMedica = async (req, res) => {
   try {
     const { id_internacion } = req.params;
-    const { id_medico, diagnostico, tratamiento } = req.body;
+    const { id_medico, diagnostico, tratamiento, id_tipo_estudio, descripcion_estudio } = req.body;
 
     const internacion = await Internacion.findByPk(id_internacion);
     if (!internacion) {
@@ -271,6 +273,21 @@ const guardarEvaluacionMedica = async (req, res) => {
     const medico = await Medico.findByPk(idMedicoFinal);
     if (!medico) {
       return renderError('El médico seleccionado no existe.');
+    }
+
+    // Estudio opcional solicitado junto con la evolución médica.
+    const pideEstudio = Boolean(String(id_tipo_estudio || '').trim());
+    const descripcionEstudio = normalizarTexto(descripcion_estudio);
+    let tipoEstudioRegistro = null;
+
+    if (pideEstudio) {
+      if (!descripcionEstudio) {
+        return renderError('Si seleccionaste un estudio, la descripción es obligatoria.');
+      }
+      tipoEstudioRegistro = await TipoEstudio.findByPk(id_tipo_estudio);
+      if (!tipoEstudioRegistro) {
+        return renderError('El tipo de estudio seleccionado no existe.');
+      }
     }
 
     const [diagnosticoRegistro] = await Diagnostico.findOrCreate({
@@ -321,9 +338,24 @@ const guardarEvaluacionMedica = async (req, res) => {
         },
         { transaction }
       );
+
+      // Si pidió un estudio junto con la evolución, se registra en el mismo acto médico.
+      if (pideEstudio) {
+        await Estudio.create(
+          {
+            id_internacion,
+            id_tipo_estudio: tipoEstudioRegistro.id_tipo_estudio,
+            id_medico: idMedicoFinal,
+            descripcion: descripcionEstudio,
+            estado: 'solicitado',
+            fecha_solicitud: new Date(),
+          },
+          { transaction }
+        );
+      }
     });
 
-    res.redirect('/medico?exito=1');
+    res.redirect(`/personal-medico/evaluar/${id_internacion}?evolucionExito=1${pideEstudio ? '&estudioSolicitado=1' : ''}`);
   } catch (error) {
     console.error('Error al guardar la evaluación médica:', error);
     res.status(500).render('errores/500', { mainClass: '', mensaje: 'Error al guardar la evaluación médica' });

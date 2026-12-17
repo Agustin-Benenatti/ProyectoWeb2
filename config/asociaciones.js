@@ -120,6 +120,10 @@ IndicacionEnfermeria.belongsTo(ParteMedico, { foreignKey: 'id_parte_medico' });
 ParteMedico.hasMany(IndicacionEnfermeria, { foreignKey: 'id_parte_medico' });
 
 IndicacionEnfermeria.belongsTo(Enfermero, { foreignKey: 'id_enfermero' });
+
+// Trazabilidad de anulaciones: quién anuló el registro clínico.
+EvaluacionEnfermeria.belongsTo(Usuario, { foreignKey: 'id_usuario_anulacion', as: 'UsuarioAnulacion' });
+IndicacionEnfermeria.belongsTo(Usuario, { foreignKey: 'id_usuario_anulacion', as: 'UsuarioAnulacion' });
 Enfermero.hasMany(IndicacionEnfermeria, { foreignKey: 'id_enfermero' });
 
 // Asociación ALERGIAS

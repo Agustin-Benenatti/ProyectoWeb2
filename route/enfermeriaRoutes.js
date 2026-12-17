@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const enfermeriaController = require('../controllers/enfermeriaController');
+const { soloRol } = require('../middlewares/auth');
+
+// Todo el módulo de enfermería es exclusivo de enfermeros y administradores
+// (el control de rol también está en la interfaz; acá se exige en el servidor).
+router.use(soloRol('admin', 'enfermero'));
 
 // 1. Mostrar la tabla principal
 router.get('/', enfermeriaController.mostrarPanelEnfermeria);
